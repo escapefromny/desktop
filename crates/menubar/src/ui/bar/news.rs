@@ -1,0 +1,192 @@
+//! What the bar hears: the app in front, its menus, and what changes on the
+//! computer.
+use std::time::Duration;
+
+use gpui::{px, size, Context, Window};
+
+use super::Bar;
+use crate::bluetooth::Bluetooth;
+use crate::bus::News;
+use crate::geometry::Spot;
+use crate::host::{Said, ToShell};
+use crate::log;
+use crate::net::Net;
+use crate::power::Power;
+use crate::rows::{self, Act, App, Row};
+use crate::settings::Settings;
+use crate::slider;
+use crate::sound::{self, Sound};
+use crate::track::{Art, Track};
+use crate::tray::TrayItem;
+use crate::ui::style;
+use crate::wifi::Wish;
+
+/// How long nobody has the focus before the last app's menus go.
+const NOBODY: Duration = Duration::from_millis(500);
+
+impl Bar {
+    pub fn power(&mut self, power: Power, cx: &mut Context<Self>) {
+        self.power = power;
+        self.rearrange(cx);
+    }
+
+    pub fn tray(&mut self, tray: Vec<TrayItem>, cx: &mut Context<Self>) {
+        self.tray = tray;
+        self.pictures.keep(self.tray.iter().filter_map(|t| t.icon.as_ref()), cx);
+        self.rearrange(cx);
+    }
+
+    pub fn sound(&mut self, sound: Option<Sound>, cx: &mut Context<Self>) {
+        self.sound = sound;
+        self.rearrange(cx);
+    }
+
+    pub fn net(&mut self, net: Net, cx: &mut Context<Self>) {
+        // It is told again and again, and is mostly the same.
+        if self.net != net {
+            self.net = net;
+            self.rearrange(cx);
+        }
+    }
+
+    pub fn bluetooth(&mut self, bluetooth: Option<Bluetooth>, cx: &mut Context<Self>) {
+        if self.bluetooth != bluetooth {
+            self.bluetooth = bluetooth;
+            self.rearrange(cx);
+        }
+    }
+
+    /// Looks for networks each time their menu opens.
+    pub(super) fn look_around(&mut self) {
+        let open = self.track.title().is_some_and(|i| matches!(self.track.titles[i].art, Art::Net(_)));
+        if open && !self.scanned {
+            let _ = self.doors.wifi.try_send(Wish::Scan);
+        }
+        self.scanned = open;
+    }
+
+    /// Scrolling over the speaker turns the volume without opening anything.
+    pub fn scroll(&mut self, p: Spot, dy: f32, cx: &mut Context<Self>) {
+        let over = self.track.title_at(p).map(|i| &self.track.titles[i].art);
+        if let (None, Some(Art::Sound(_)), Some(sound)) = (self.track.title(), over, &self.sound) {
+            let level = slider::scrolled(sound.level.min(1.0), dy);
+            self.perform(&Act::Sound(sound::Wish::Level(level)));
+            self.rearrange(cx);
+        }
+    }
+
+    /// Lays the bar out again. An open menu goes if titles came or went, as
+    /// it would be under another one.
+    pub(super) fn rearrange(&mut self, cx: &mut Context<Self>) {
+        let before = self.track.titles.len();
+        self.lay_out();
+        if self.track.title().is_some() && self.track.titles.len() != before {
+            self.track.close();
+            self.dismiss(cx);
+        }
+        self.track.renew();
+        cx.notify();
+    }
+
+    /// Settings changed, or may have.
+    pub fn follow(&mut self, settings: Settings, cx: &mut Context<Self>) {
+        if settings == self.settings {
+            return;
+        }
+        log::line(format_args!("following {settings:?}"));
+        if settings.font != self.settings.font {
+            self.font = gpui::font(settings.font.clone());
+            let ruler = |size| style::ruler(self.text.clone(), self.font.clone(), size);
+            self.track.set_rulers(ruler(style::MENU_SIZE), ruler(style::KEYS_SIZE));
+        }
+        self.settings = settings;
+        if !self.tell_time() {
+            self.lay_out();
+        }
+        self.keep_time(cx);
+        cx.notify();
+    }
+
+    /// The shell said something.
+    pub fn told(&mut self, said: Said, window: &mut Window, cx: &mut Context<Self>) {
+        match said {
+            Said::Screen(screen) => {
+                // Its menus are laid out for another one.
+                self.track.close();
+                self.dismiss(cx);
+                window.resize(size(px(screen.width), px(style::BAR)));
+                cx.notify();
+            }
+            Said::Window(id, facts) => {
+                self.focused = (id, facts);
+                if id == 0 {
+                    self.leave_app(cx);
+                }
+            }
+            Said::Overview(shown) => {
+                if shown != self.overview {
+                    self.overview = shown;
+                    self.track.close();
+                    self.dismiss(cx);
+                    self.rearrange(cx);
+                }
+            }
+            Said::End => cx.quit(),
+        }
+    }
+
+    /// No window has the focus. If that is still so in a moment, there is no
+    /// app to show: between two windows, or a menu and its app, it is not.
+    fn leave_app(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |bar, cx| {
+            cx.background_executor().timer(NOBODY).await;
+            let _ = bar.update(cx, |bar, cx| {
+                if bar.focused.0 == 0 && bar.shown.is_some() && bar.track.title().is_none() {
+                    bar.shown = None;
+                    bar.rearrange(cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// The app that is shown, and how its window is.
+    pub(super) fn app(&self) -> App<'_> {
+        let (window, name) = self.shown.as_ref().map_or((0, ""), |s| (s.window, &s.reply.app_name));
+        let facts = self.focused.1.as_ref().filter(|_| self.focused.0 == window);
+        App { name, hosted: self.doors.host.is_some().then_some(facts) }
+    }
+
+    pub fn hear(&mut self, news: News, cx: &mut Context<Self>) {
+        match news {
+            News::Shown(shown) => {
+                if self.shown.as_ref() == Some(&shown) {
+                    return;
+                }
+                let labels = |t: &Track| t.titles.iter().map(|t| t.label.clone()).collect::<Vec<_>>();
+                let (window, before) = (self.shown.as_ref().map(|s| s.window), labels(&self.track));
+                let same = window == Some(shown.window);
+                self.shown = Some(shown);
+                self.lay_out();
+                // An open menu survives only if the bar around it did not change.
+                if self.track.title().is_some() && !(same && before == labels(&self.track)) {
+                    self.track.close();
+                    self.dismiss(cx);
+                }
+                cx.notify();
+            }
+            News::Keys { window, keys } => match &self.doors.host {
+                Some(host) => drop(host.try_send(ToShell::Keys { window, keys })),
+                None => log::line(format_args!("it is only done by its keys {keys}, which take a shell to press")),
+            },
+            News::Items { ticket, items } => {
+                // A late answer has another ticket, and `fill` drops it.
+                let rows = items.map(|items| rows::rows(self.track.asked(), self.app(), &items));
+                let rows = rows.unwrap_or_else(|| vec![Row::note("Not Available")]);
+                if self.track.fill(ticket, rows) {
+                    cx.notify();
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "uuid": "probe@gtk4-menus.escapefromny",
+  "name": "gtk4-menus test probe",
+  "description": "Test-only (crates/gtk4-menus/tests): reports what Mutter knows about each window. Loaded only into the nested headless shell of the tests.",
+  "shell-version": ["50"]
+}

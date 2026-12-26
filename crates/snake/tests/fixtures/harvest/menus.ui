@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture written for snake's harvester tests. -->
+<!DOCTYPE interface [
+  <!ELEMENT interface ANY>
+]>
+<interface domain="example-app">
+  <requires lib="gtk" version="4.0"/>
+  <object class="GtkMenuButton" id="menu_button">
+    <property name="menu-model">primary_menu</property>
+  </object>
+  <menu id="primary_menu">
+    <section>
+      <item>
+        <attribute name="custom">zoom</attribute>
+      </item>
+    </section>
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">_New Window</attribute>
+        <attribute name="action">app.new-window</attribute>
+        <attribute name="accel">&lt;Primary&gt;n</attribute>
+      </item>
+      <item>
+        <attribute name="action">win.open</attribute>
+        <attribute translatable="yes" context="menu" name="label">_Open…</attribute>
+      </item>
+      <item>
+        <attribute name="id">save-as</attribute>
+        <attribute name="label" translatable="true">Save _As...</attribute>
+        <attribute name="action">win.save-as</attribute>
+      </item>
+    </section>
+    <section>
+      <attribute name="label" translatable="yes">Rotate</attribute>
+      <attribute name="display-hint">inline-buttons</attribute>
+      <item>
+        <attribute name="custom">rotate-left</attribute>
+      </item>
+    </section>
+    <section>
+      <item>
+        <attribute name="label">Fullscreen</attribute>
+        <attribute name="action">win.fullscreen</attribute>
+        <attribute name="hidden-when">action-disabled</attribute>
+      </item>
+      <submenu>
+        <attribute name="label" translatable="yes">_Sort By</attribute>
+        <section>
+          <item>
+            <attribute name="label" translatable="yes">_Name</attribute>
+            <attribute name="action">win.sort</attribute>
+            <attribute name="target">name</attribute>
+          </item>
+          <item>
+            <attribute name="label" translatable="yes">_Size</attribute>
+            <attribute name="action">win.sort</attribute>
+            <attribute name="target" type="s">'size'</attribute>
+          </item>
+        </section>
+        <item>
+          <attribute name="label"><![CDATA[Reverse <Order> & More]]></attribute>
+          <attribute name="action">win.reverse</attribute>
+          <attribute name="target" type="b">true</attribute>
+        </item>
+      </submenu>
+      <item>
+        <attribute name="label" translatable="yes">_Export</attribute>
+        <link name="submenu">
+          <item>
+            <attribute name="label">As _PDF</attribute>
+            <attribute name="action">win.export-pdf</attribute>
+          </item>
+        </link>
+      </item>
+    </section>
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">_Keyboard Shortcuts</attribute>
+        <attribute name="action">app.shortcuts</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">_About Example</attribute>
+        <attribute name="action">app.about</attribute>
+      </item>
+    </section>
+  </menu>
+  <menu id="context_menu">
+    <item>
+      <attribute name="label" translatable="yes">_Copy</attribute>
+      <attribute name="action">win.copy</attribute>
+    </item>
+    <item>
+      <attribute name="label" translatable="yes">_Close</attribute>
+      <attribute name="action">win.close</attribute>
+    </item>
+  </menu>
+</interface>

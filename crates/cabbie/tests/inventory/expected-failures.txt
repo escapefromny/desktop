@@ -1,0 +1,4 @@
+# Inventory cases that cannot pass yet. One per line: the case id, then why.
+# Every case named here must still fail; tests/inventory.rs fails when one
+# starts passing, so take it off the list then. Never change a generated
+# expectation to make a case pass.

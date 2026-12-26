@@ -1,0 +1,15 @@
+/target/
+
+# Editors and OS cruft
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+\#*\#
+.\#*
+
+# tools/toshy-parity: its reports are private and never committed
+toshy-parity-report*
+__pycache__/

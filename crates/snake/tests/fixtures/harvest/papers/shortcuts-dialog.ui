@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modelled on Papers' /org/gnome/papers/shortcuts-dialog.ui: an item with
+     both an accelerator and an action name, and title-only items. -->
+<interface>
+  <object class="AdwShortcutsDialog">
+    <child>
+      <object class="AdwShortcutsSection">
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Digital Signing</property><property name="accelerator">&lt;Ctrl&gt;&lt;Alt&gt;s</property><property name="action-name">doc.digital-signing</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Print Current Document</property><property name="accelerator">&lt;Ctrl&gt;P</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Find</property><property name="accelerator">&lt;Primary&gt;F slash</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Close Window</property><property name="action-name">win.close</property></object></child>
+      </object>
+    </child>
+  </object>
+</interface>

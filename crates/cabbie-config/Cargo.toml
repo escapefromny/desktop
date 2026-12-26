@@ -1,0 +1,13 @@
+[package]
+name = "cabbie-config"
+description = "TOML config model and validation for cabbie"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+regex = "1.12"
+toml = { version = "1.1", default-features = false, features = ["std", "parse"] }

@@ -1,0 +1,86 @@
+//! The one popup: a menu or a stack's view, opened, tracked and dismissed.
+use super::*;
+
+impl DockView {
+    /// Takes the popup away at once, and any on its way.
+    pub(super) fn dismiss(&mut self, cx: &mut Context<Self>) {
+        self.asked += 1;
+        if let Some(p) = self.popup.take() {
+            let _ = p.window().update(cx, |_, window, _| window.remove_window());
+        }
+    }
+
+    pub(super) fn in_view(
+        &self,
+        cx: &mut Context<Self>,
+        f: impl FnOnce(&mut StackView, &mut Window, &mut Context<StackView>),
+    ) {
+        if let Some(Open::View(w, v)) = &self.popup {
+            let v = v.clone();
+            let _ = w.update(cx, |_, window, cx| v.update(cx, |s, cx| f(s, window, cx)));
+        }
+    }
+
+    pub(super) fn open_stack(&mut self, request: StackRequest, cx: &mut Context<Self>) {
+        let Some(parent) = self.window else { return };
+        self.dismiss(cx);
+        let (page, tile, screen) = (request.page.clone(), request.tile, request.screen);
+        // Its text and turned icons take a while: made off the UI thread.
+        let body = cx
+            .background_executor()
+            .spawn(async move { first_body(&page, tile, &screen) });
+        let (height, outbox, mine) = (self.dock.height(), self.outbox.clone(), self.asked + 1);
+        let opening = cx.spawn(async move |this, cx| {
+            let body = body.await;
+            let open = |d: &mut DockView, cx: &mut Context<DockView>| {
+                (d.asked == mine)
+                    .then(|| stack::open(request, body, parent.into(), height, outbox, cx))
+            };
+            this.update(cx, open).ok().flatten()
+        });
+        self.track(
+            opening,
+            |h, cx| {
+                let any: AnyWindowHandle = h.into();
+                let view = any
+                    .update(cx, |root, _, _| root.downcast::<StackView>().ok())
+                    .ok()??;
+                Some(Open::View(any, view))
+            },
+            cx,
+        );
+    }
+
+    /// Records the popup `opening` makes, unless another was asked for by
+    /// the time it is up.
+    pub(super) fn track<V: 'static + Render>(
+        &mut self,
+        opening: Task<Option<Task<gpui::Result<WindowHandle<V>>>>>,
+        record: impl FnOnce(WindowHandle<V>, &mut Context<Self>) -> Option<Open> + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        self.asked += 1;
+        let mine = self.asked;
+        cx.spawn(async move |this, cx| {
+            let Some(window) = opening.await else { return };
+            let handle: WindowHandle<V> = match window.await {
+                Ok(handle) => handle,
+                Err(e) => {
+                    log::line(format_args!("could not open a popup: {e:#}"));
+                    return;
+                }
+            };
+            let _ = this.update(cx, |d, cx| {
+                let any: AnyWindowHandle = handle.into();
+                match (d.asked == mine).then(|| record(handle, cx)).flatten() {
+                    Some(open) => d.popup = Some(open),
+                    None => {
+                        let _ = any.update(cx, |_, window, _| window.remove_window());
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+}

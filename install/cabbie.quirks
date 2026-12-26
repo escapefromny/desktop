@@ -1,0 +1,16 @@
+# cabbie: mark cabbie's virtual keyboard as built in, so libinput pairs it
+# with the touchpad and disable-while-typing keeps working on laptops
+# (keys.md, Permissions and install).
+#
+# Matches the uinput device named "cabbie keyboard", the output keyboard
+# `cabbie serve` creates. Test mode names its outputs cabbie-test*, which
+# this section does not match. Syntax: libinput "Device quirks"
+# documentation (https://wayland.freedesktop.org/libinput/doc/latest/device-quirks.html).
+#
+# `just install` merges this section into /etc/libinput/local-overrides.quirks
+# between the "cabbie begin" and "cabbie end" lines, the file libinput
+# reserves for local quirks and reads after its own.
+[cabbie virtual keyboard]
+MatchUdevType=keyboard
+MatchName=cabbie keyboard
+AttrKeyboardIntegration=internal

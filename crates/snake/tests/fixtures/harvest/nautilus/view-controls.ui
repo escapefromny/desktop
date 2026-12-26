@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modelled on Nautilus 49's nautilus-view-controls.ui: the view options
+     menu, shown by a split button's popover menu inside a template. -->
+<interface>
+  <requires lib="gtk" version="4.0"/>
+  <menu id="view_menu">
+    <section>
+      <attribute name="label" translatable="yes">Icon Size</attribute>
+      <attribute name="display-hint">inline-buttons</attribute>
+      <item>
+        <attribute name="custom">zoom-out</attribute>
+      </item>
+      <item>
+        <attribute name="custom">zoom-in</attribute>
+      </item>
+    </section>
+    <section>
+      <attribute name="label" translatable="yes" context="menu item">Sort</attribute>
+    </section>
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">Show _Hidden Files</attribute>
+        <attribute name="action">view.show-hidden-files</attribute>
+        <attribute name="accel">&lt;control&gt;h</attribute>
+      </item>
+    </section>
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">_Visible Columns…</attribute>
+        <attribute name="action">view.visible-columns</attribute>
+        <attribute name="hidden-when">action-disabled</attribute>
+      </item>
+    </section>
+  </menu>
+  <template class="NautilusViewControls" parent="AdwBin">
+    <property name="child">
+      <object class="AdwSplitButton" id="view_split_button">
+        <property name="action-name">slot.files-view-mode-toggle</property>
+        <property name="popover">
+          <object class="GtkPopoverMenu">
+            <property name="menu-model">view_menu</property>
+            <child type="zoom-out">
+              <object class="GtkButton">
+                <property name="action-name">view.zoom-out</property>
+              </object>
+            </child>
+          </object>
+        </property>
+      </object>
+    </property>
+  </template>
+</interface>

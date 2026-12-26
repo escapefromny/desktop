@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modelled on Nautilus 50's /org/gnome/nautilus/shortcuts-dialog.ui
+     (excerpts in the r7 research report): action-name-only items, whose
+     key libadwaita fills in at runtime; an LTR/RTL pair; alternatives,
+     a range, and a key listed under two titles. -->
+<interface>
+  <object class="AdwShortcutsDialog">
+    <child>
+      <object class="AdwShortcutsSection">
+        <property name="title" translatable="yes">General</property>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">New Window</property><property name="action-name">app.clone-window</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">New Tab</property><property name="action-name">win.new-tab</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Close Window or Tab</property><property name="action-name">win.close-current-view</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Quit</property><property name="action-name">app.quit</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Show Preferences</property><property name="action-name">app.preferences</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Undo</property><property name="action-name">win.undo</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Redo</property><property name="action-name">win.redo</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Shortcuts</property><property name="action-name">app.shortcuts</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Show Help</property><property name="action-name">app.help</property></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="AdwShortcutsSection">
+        <property name="title" translatable="yes">Navigation</property>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Go Back</property><property name="accelerator">&lt;alt&gt;Left</property><property name="direction">1</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Go Back</property><property name="accelerator">&lt;alt&gt;Right</property><property name="direction">2</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Open Tab</property><property name="accelerator">&lt;alt&gt;0...8</property></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="AdwShortcutsSection">
+        <property name="title" translatable="yes">Files and Folders</property>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Open</property><property name="accelerator">Return &lt;Primary&gt;O</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Open With Default App</property><property name="accelerator">&lt;Primary&gt;O &lt;alt&gt;Down</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Show/Hide Hidden Files</property><property name="accelerator">&lt;Primary&gt;H</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Select All</property><property name="accelerator">&lt;Primary&gt;A</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Search Current Folder</property><property name="accelerator">&lt;Primary&gt;F</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcuts dialog">Location Bar With Root Location</property><property name="accelerator">slash</property></object></child>
+      </object>
+    </child>
+  </object>
+</interface>

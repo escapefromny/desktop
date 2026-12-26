@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modelled on Loupe's inline LpPrint document (the print dialog): its
+     managed controller closes the dialog on Escape or Ctrl+W. -->
+<interface>
+  <template class="LpPrint" parent="AdwDialog">
+    <child>
+      <object class="GtkBox">
+        <child>
+          <object class="GtkShortcutController">
+            <property name="scope">managed</property>
+            <child><object class="GtkShortcut"><property name="trigger">Escape|&lt;Ctrl&gt;w</property><property name="action">action(window.close)</property></object></child>
+          </object>
+        </child>
+      </object>
+    </child>
+  </template>
+</interface>

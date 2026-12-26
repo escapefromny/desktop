@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modelled on Nautilus 49's nautilus-toolbar.ui: the header bar holds
+     the view controls template, whose menu button is in another file. -->
+<interface>
+  <requires lib="gtk" version="4.0"/>
+  <template class="NautilusToolbar" parent="AdwBin">
+    <child>
+      <object class="AdwHeaderBar">
+        <child type="end">
+          <object class="NautilusViewControls"/>
+        </child>
+        <child type="end">
+          <object class="GtkButton" id="new_folder_button">
+            <property name="action-name">view.new-folder</property>
+          </object>
+        </child>
+      </object>
+    </child>
+  </template>
+</interface>

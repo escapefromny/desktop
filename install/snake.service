@@ -1,0 +1,24 @@
+# snake: the EscapeFromNY menu daemon, as a systemd user unit.
+#
+# Installed to /usr/local/lib/systemd/user/snake.service and enabled per
+# user with `systemctl --user enable snake.service`. Syntax:
+# systemd.unit(5), systemd.service(5).
+[Unit]
+Description=snake, the EscapeFromNY global menu daemon
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# snake claims com.canonical.AppMenu.Registrar, then com.escapefromny.snake
+# (src/bus_names.rs), so owning the second means it owns both.
+Type=dbus
+BusName=com.escapefromny.snake
+ExecStart=/usr/local/bin/snake
+Restart=on-failure
+RestartSec=1s
+# 69: a name is already owned by another process; restarting cannot help.
+RestartPreventExitStatus=69
+TimeoutStopSec=5
+
+[Install]
+WantedBy=graphical-session.target

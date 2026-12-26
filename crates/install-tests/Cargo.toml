@@ -1,0 +1,13 @@
+[package]
+name = "install-tests"
+description = "Tests of install/install.sh against a fake checkout, stub commands and a scratch root"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+# SHIPPED_ROOT, which the installer's keys path is held to.
+cabbie-config = { path = "../cabbie-config" }

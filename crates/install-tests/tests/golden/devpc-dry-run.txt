@@ -1,0 +1,86 @@
+# Mac keys: installed, so upgraded (--without-keys removes them)
+# GTK 4 menus: not installed, and left out (--with-gtk4-menus adds them)
+# build EscapeFromNY 0.2.0 from <scratch>/repo
++ mkdir -p <scratch>/home/.cache/escapefromny
++ mktemp -d <scratch>/home/.cache/escapefromny/build.XXXXXX
++ cargo build --release --locked --manifest-path <scratch>/repo/Cargo.toml --target-dir <scratch>/home/.cache/escapefromny/build.XXXXXX/cargo -p escapefromny -p efny-dock -p efny-menubar -p cabbie
++ <scratch>/repo/extension/node_modules/.bin/tsc -p <scratch>/repo/extension/tsconfig.json --outDir <scratch>/home/.cache/escapefromny/build.XXXXXX/extension
++ cp -R <scratch>/repo/extension/resources/. <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/
++ mkdir -p <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/roundedCorners/effect/shader
++ cp <scratch>/repo/extension/src/roundedCorners/effect/shader/rounded.frag <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/roundedCorners/effect/shader/
++ mkdir -p <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/schemas
++ cp <scratch>/repo/extension/schemas/org.gnome.shell.extensions.escapefromny.gschema.xml <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/schemas/
++ glib-compile-schemas --strict <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/schemas
+# check the keys data: <scratch>/home/.cache/escapefromny/build.XXXXXX/cargo/release/cabbie check <scratch>/configs/keys (after the build, which a dry run does not do)
+# replace <scratch>/root/usr/local/bin/efny-dock with the one built in <scratch>/home/.cache/escapefromny/build.XXXXXX
++ sudo rm -f <scratch>/root/usr/local/bin/.efny-dock.new
++ sudo install -D -m 0755 <scratch>/home/.cache/escapefromny/build.XXXXXX/cargo/release/efny-dock <scratch>/root/usr/local/bin/.efny-dock.new
++ sudo mv -fT <scratch>/root/usr/local/bin/.efny-dock.new <scratch>/root/usr/local/bin/efny-dock
+# replace <scratch>/root/usr/local/bin/efny-menubar with the one built in <scratch>/home/.cache/escapefromny/build.XXXXXX
++ sudo rm -f <scratch>/root/usr/local/bin/.efny-menubar.new
++ sudo install -D -m 0755 <scratch>/home/.cache/escapefromny/build.XXXXXX/cargo/release/efny-menubar <scratch>/root/usr/local/bin/.efny-menubar.new
++ sudo mv -fT <scratch>/root/usr/local/bin/.efny-menubar.new <scratch>/root/usr/local/bin/efny-menubar
+# replace <scratch>/root/usr/share/escapefromny/menus with <scratch>/configs/menus
++ sudo rm -rf <scratch>/root/usr/share/escapefromny/.menus.new <scratch>/root/usr/share/escapefromny/.menus.old
++ sudo install -d -m 0755 <scratch>/root/usr/share/escapefromny
++ sudo install -d -m 0755 <scratch>/root/usr/share/escapefromny/.menus.new
++ sudo install -m 0644 <scratch>/configs/menus/names.json <scratch>/configs/menus/org.x.App.json <scratch>/root/usr/share/escapefromny/.menus.new/
++ sudo mv <scratch>/root/usr/share/escapefromny/menus <scratch>/root/usr/share/escapefromny/.menus.old
++ sudo mv <scratch>/root/usr/share/escapefromny/.menus.new <scratch>/root/usr/share/escapefromny/menus
++ sudo rm -rf <scratch>/root/usr/share/escapefromny/.menus.old
+# replace <scratch>/root/usr/share/escapefromny/accels with <scratch>/configs/accels
++ sudo rm -rf <scratch>/root/usr/share/escapefromny/.accels.new <scratch>/root/usr/share/escapefromny/.accels.old
++ sudo install -d -m 0755 <scratch>/root/usr/share/escapefromny
++ sudo install -d -m 0755 <scratch>/root/usr/share/escapefromny/.accels.new
++ sudo install -m 0644 <scratch>/configs/accels/org.x.App.json <scratch>/root/usr/share/escapefromny/.accels.new/
++ sudo mv <scratch>/root/usr/share/escapefromny/accels <scratch>/root/usr/share/escapefromny/.accels.old
++ sudo mv <scratch>/root/usr/share/escapefromny/.accels.new <scratch>/root/usr/share/escapefromny/accels
++ sudo rm -rf <scratch>/root/usr/share/escapefromny/.accels.old
+# replace <scratch>/root/usr/share/escapefromny/borders with <scratch>/configs/borders
++ sudo rm -rf <scratch>/root/usr/share/escapefromny/.borders.new <scratch>/root/usr/share/escapefromny/.borders.old
++ sudo install -d -m 0755 <scratch>/root/usr/share/escapefromny
++ sudo install -d -m 0755 <scratch>/root/usr/share/escapefromny/.borders.new
++ sudo install -m 0644 <scratch>/configs/borders/RustDesk.json <scratch>/root/usr/share/escapefromny/.borders.new/
++ sudo mv <scratch>/root/usr/share/escapefromny/.borders.new <scratch>/root/usr/share/escapefromny/borders
++ sudo rm -rf <scratch>/root/usr/share/escapefromny/.borders.old
+# replace <scratch>/root/usr/share/escapefromny/keys with <scratch>/configs/keys
++ sudo rm -rf <scratch>/root/usr/share/escapefromny/.keys.new <scratch>/root/usr/share/escapefromny/.keys.old
++ sudo install -d -m 0755 <scratch>/root/usr/share/escapefromny
++ sudo cp -RP <scratch>/configs/keys <scratch>/root/usr/share/escapefromny/.keys.new
++ sudo find <scratch>/root/usr/share/escapefromny/.keys.new ! -type d ! -type f -exec rm -f {} +
++ sudo find <scratch>/root/usr/share/escapefromny/.keys.new -type f ( ! -name *.toml -o -name .* ) -exec rm -f {} +
++ sudo find <scratch>/root/usr/share/escapefromny/.keys.new -type d -exec chmod 0755 {} +
++ sudo find <scratch>/root/usr/share/escapefromny/.keys.new -type f -exec chmod 0644 {} +
++ sudo mv <scratch>/root/usr/share/escapefromny/keys <scratch>/root/usr/share/escapefromny/.keys.old
++ sudo mv <scratch>/root/usr/share/escapefromny/.keys.new <scratch>/root/usr/share/escapefromny/keys
++ sudo rm -rf <scratch>/root/usr/share/escapefromny/.keys.old
++ sudo install -D -m 0755 <scratch>/home/.cache/escapefromny/build.XXXXXX/cargo/release/snake <scratch>/root/usr/local/bin/snake
++ sudo install -D -m 0644 <scratch>/repo/install/snake.service <scratch>/root/usr/local/lib/systemd/user/snake.service
++ sudo install -D -m 0755 <scratch>/home/.cache/escapefromny/build.XXXXXX/cargo/release/cabbie <scratch>/root/usr/local/bin/cabbie
++ sudo install -D -m 0644 <scratch>/repo/install/70-cabbie-input.rules <scratch>/root/etc/udev/rules.d/70-cabbie-input.rules
++ sudo install -D -m 0644 <scratch>/repo/install/uinput.conf <scratch>/root/etc/modules-load.d/uinput.conf
+unchanged: <scratch>/root/etc/modprobe.d/cabbie-hid-apple.conf
+# merge cabbie's section into <scratch>/root/etc/libinput/local-overrides.quirks
++ sudo install -D -m 0644 <scratch>/tmp/<quirks temp file> <scratch>/root/etc/libinput/local-overrides.quirks
++ sudo install -D -m 0644 <scratch>/repo/install/cabbie.service <scratch>/root/usr/local/lib/systemd/user/cabbie.service
+# replace the extension <scratch>/home/.local/share/gnome-shell/extensions/snake@escapefromny with the one built in <scratch>/home/.cache/escapefromny/build.XXXXXX/extension
++ mkdir -p <scratch>/home/.local/share/gnome-shell/extensions
++ mv <scratch>/home/.local/share/gnome-shell/extensions/snake@escapefromny <scratch>/home/.cache/escapefromny/build.XXXXXX/extension.old
++ cp -R <scratch>/home/.cache/escapefromny/build.XXXXXX/extension <scratch>/home/.local/share/gnome-shell/extensions/snake@escapefromny
++ systemctl --user daemon-reload
++ systemctl --user enable snake.service
++ systemctl --user try-restart snake.service
++ sudo udevadm control --reload
++ sudo udevadm trigger --subsystem-match=input
++ sudo udevadm trigger --sysname-match=uinput
++ sudo modprobe uinput
++ sudo sh -c 'echo 1 ><scratch>/root/sys/module/hid_apple/parameters/fnmode'
+# <scratch>/root/boot/initrd.img-<release> holds hid_apple and <scratch>/root/etc/modprobe.d/cabbie-hid-apple.conf is unchanged, so it needs no rebuild
++ systemctl --user enable cabbie.service
++ systemctl --user try-restart cabbie.service
+unchanged: org.gnome.mutter overlay-key is ''
+unchanged: org.gnome.shell.keybindings toggle-overview is ['<Shift><Control>space']
++ gnome-extensions enable snake@escapefromny
+# /org/gnome/shell/extensions/escapefromny/keyboard-enabled has no user value, and its default may be off: set it
++ gsettings --schemadir <scratch>/home/.local/share/gnome-shell/extensions/snake@escapefromny/schemas set org.gnome.shell.extensions.escapefromny keyboard-enabled true
+dry run: nothing was changed.

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modelled on Text Editor 50's editor-window.ui (excerpts in the r7
+     research report): the primary menu with its accel attributes, the
+     tab menu, and the window template's own GtkShortcutController. -->
+<interface>
+  <menu id="primary_menu_model">
+    <section>
+      <item><attribute name="label" translatable="yes">_New Window</attribute><attribute name="action">app.new-window</attribute><attribute name="accel">&lt;control&gt;n</attribute></item>
+    </section>
+    <section>
+      <item><attribute name="label" translatable="yes">_Save</attribute><attribute name="action">page.save</attribute><attribute name="accel">&lt;control&gt;s</attribute></item>
+      <item><attribute name="label" translatable="yes">Save _As…</attribute><attribute name="action">page.save-as</attribute><attribute name="accel">&lt;control&gt;&lt;shift&gt;s</attribute></item>
+      <item><attribute name="label" translatable="yes">_Discard Changes</attribute><attribute name="action">page.discard-changes</attribute></item>
+    </section>
+    <section>
+      <item><attribute name="label" translatable="yes">_Find/Replace…</attribute><attribute name="action">page.begin-search</attribute><attribute name="accel">&lt;control&gt;f</attribute></item>
+      <item><attribute name="label" translatable="yes">_Print…</attribute><attribute name="action">page.print</attribute><attribute name="accel">&lt;control&gt;p</attribute></item>
+      <item><attribute name="label" translatable="yes">_Fullscreen</attribute><attribute name="action">win.fullscreen</attribute><attribute name="accel">F11</attribute><attribute name="hidden-when">action-disabled</attribute></item>
+    </section>
+    <section>
+      <item><attribute name="label" translatable="yes">P_references</attribute><attribute name="action">win.show-preferences</attribute><attribute name="accel">&lt;control&gt;comma</attribute></item>
+      <item><attribute name="label" translatable="yes">_Keyboard Shortcuts</attribute><attribute name="action">app.shortcuts</attribute></item>
+      <item><attribute name="label" translatable="yes">_About Text Editor</attribute><attribute name="action">app.about</attribute></item>
+    </section>
+  </menu>
+  <menu id="tab_menu">
+    <section>
+      <item><attribute name="label" translatable="yes">Move _Left</attribute><attribute name="action">page.move-left</attribute><attribute name="accel">&lt;control&gt;&lt;shift&gt;&lt;alt&gt;Page_Up</attribute></item>
+    </section>
+    <section>
+      <item><attribute name="label" translatable="yes">_Close</attribute><attribute name="action">win.close-current-page</attribute><attribute name="accel">&lt;control&gt;w</attribute></item>
+    </section>
+  </menu>
+  <template class="EditorWindow" parent="AdwApplicationWindow">
+    <child>
+      <object class="GtkShortcutController">
+        <child><object class="GtkShortcut"><property name="trigger">F11</property><property name="action">action(win.toggle-fullscreen)</property></object></child>
+        <child><object class="GtkShortcut"><property name="trigger">&lt;Alt&gt;w</property><property name="action">action(settings.wrap-text)</property></object></child>
+      </object>
+    </child>
+    <property name="content">
+      <object class="AdwToolbarView">
+        <child type="top">
+          <object class="AdwHeaderBar">
+            <child type="end">
+              <object class="GtkMenuButton">
+                <property name="menu-model">primary_menu_model</property>
+                <child>
+                  <object class="GtkShortcutController">
+                    <child><object class="GtkShortcut"><property name="trigger">F9</property><property name="action">activate</property></object></child>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+        <property name="content">
+          <object class="AdwTabView"><property name="menu-model">tab_menu</property></object>
+        </property>
+      </object>
+    </property>
+  </template>
+</interface>

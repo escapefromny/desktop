@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "app_id": "org.gnome.Nautilus",
+  "_note": "Test fixture modelled on the keys Nautilus 50's opened shortcuts dialog shows (r7 section 2); the build-id is the fixture draft's, not a real binary's.",
+  "builds": [
+    {
+      "build_id": "0a27a4a6000000000000000000000000000000b7",
+      "tool": "snake probe-accels 0.1.0",
+      "date": "2026-12-08",
+      "accels": [
+        { "action": "win.close-current-view", "accel": "<Primary>w" },
+        { "action": "app.quit", "accel": "<Primary>q" },
+        { "action": "app.preferences", "accel": "<Primary>comma" },
+        { "action": "win.undo", "accel": "<Primary>z" },
+        { "action": "win.redo", "accel": "<Primary><Shift>z" },
+        { "action": "app.clone-window", "accel": "<Primary>n" },
+        { "action": "win.new-tab", "accel": "<Primary>t" },
+        { "action": "win.restore-tab", "accel": "<Primary><Shift>t" },
+        { "action": "app.shortcuts", "accel": "<Primary>question" },
+        { "action": "app.help", "accel": "F1" }
+      ]
+    }
+  ]
+}

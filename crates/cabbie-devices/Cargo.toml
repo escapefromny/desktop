@@ -1,0 +1,35 @@
+[package]
+name = "cabbie-devices"
+description = "Input device classification and the Linux evdev/uinput backend for cabbie"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+cabbie-config = { path = "../cabbie-config" }
+cabbie-core = { path = "../cabbie-core" }
+# keys.md, Constraints: evdev for input and uinput, notify for hotplug.
+# evdev's tokio feature stays off.
+evdev = { version = "0.13.2", default-features = false }
+log = "0.4"
+# Already in the tree through evdev; the poll feature lets a device thread
+# wait on its device and a stop pipe at once, without unsafe code.
+nix = { version = "0.29", default-features = false, features = ["poll"] }
+notify = { version = "9", default-features = false }
+
+# Device tests only: a child process that runs as `cabbie serve` runs takes
+# SIGTERM the way it does, and the parent sends it (tests/device/child.rs).
+[dev-dependencies]
+nix = { version = "0.29", default-features = false, features = ["poll", "signal"] }
+signal-hook = { version = "0.4", default-features = false, features = ["iterator"] }
+
+# Device integration tests create real uinput devices. `test = false` keeps
+# the target out of plain `cargo test`; `just device-tests` runs it by name
+# (scripts/device-tests.sh).
+[[test]]
+name = "device"
+path = "tests/device.rs"
+test = false

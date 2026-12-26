@@ -1,0 +1,6 @@
+{
+  "uuid": "probe@menubar",
+  "name": "Menu bar probe",
+  "description": "Drives efny-menubar with a real pointer and keyboard. Nested shell only.",
+  "shell-version": ["50"]
+}

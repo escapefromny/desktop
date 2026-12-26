@@ -1,0 +1,18 @@
+[package]
+name = "cabbie-dbus"
+description = "Session-bus control interface for cabbie"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+cabbie-config = { path = "../cabbie-config" }
+# inotify on Linux; the default features only add macOS backends.
+notify = { version = "9", default-features = false }
+toml = { version = "1.1", default-features = false, features = ["std", "parse"] }
+# Blocking API on zbus's own async-io executor; never the tokio feature.
+# zbus 6 dropped the blocking API the spec builds on, so this stays on 5.
+zbus = { version = "5.19", default-features = false, features = ["async-io", "blocking-api"] }

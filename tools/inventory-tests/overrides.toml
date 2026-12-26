@@ -1,0 +1,99 @@
+# Hand-kept inputs to generate.py.
+#
+# [notify] holds cabbie's own wording for the inventory's notification
+# placeholders; keys/keymaps/15-option-chars.toml in the configs repo
+# uses the same text.
+#
+# Each [[case]] replaces the expected output of one generated case where
+# cabbie intentionally differs from the inventory. Every entry names its
+# reason; generate.py fails if an entry names no generated case.
+
+[notify]
+font_hint = "This character shows only in a font that has the Apple logo"
+
+# gaps.md G11: with multi_lang on, the inventory leaves some right-hand keys
+# without a role. Brandon decided multi_lang follows keys.md as written:
+# right Cmd and right Option become their own roles (right Option emits
+# Right Alt), and every other right-hand key keeps its multi_lang-off role
+# (crates/cabbie-core/src/roles.rs). The probe key F5 has no row, so each
+# case shows the role's default output.
+
+[[case]]
+id = "roles.apple.gui-multi-lang/RightMeta"
+expect = ["Ctrl-F5"]
+reason = "G11 divergence: right Cmd is its own role and sends Ctrl"
+
+[[case]]
+id = "roles.apple.gui-multi-lang/RightCtrl"
+expect = ["Super-F5"]
+reason = "G11 divergence: right Ctrl keeps the Ctrl role (Super in GUI apps)"
+
+[[case]]
+id = "roles.apple.terminal-multi-lang/RightMeta"
+expect = ["Ctrl-F5"]
+reason = "G11 divergence: right Cmd is its own role and sends Ctrl"
+
+[[case]]
+id = "roles.apple.terminal-multi-lang/RightCtrl"
+expect = ["Ctrl-F5"]
+reason = "G11 divergence: right Ctrl keeps the Ctrl role"
+
+[[case]]
+id = "roles.windows.gui-multi-lang/RightMeta"
+expect = ["AltGr-F5"]
+reason = "G11 divergence: the right Windows key is right Option, its own role, sending Right Alt"
+
+[[case]]
+id = "roles.windows.gui-multi-lang/RightCtrl"
+expect = ["Super-F5"]
+reason = "G11 divergence: right Ctrl keeps the Ctrl role (Super in GUI apps)"
+
+[[case]]
+id = "roles.windows.terminal-multi-lang/RightMeta"
+expect = ["AltGr-F5"]
+reason = "G11 divergence: the right Windows key is right Option, its own role, sending Right Alt"
+
+[[case]]
+id = "roles.windows.terminal-multi-lang/RightCtrl"
+expect = ["Ctrl-F5"]
+reason = "G11 divergence: right Ctrl keeps the Ctrl role"
+
+[[case]]
+id = "roles.ibm.gui-multi-lang/RightCtrl"
+expect = ["AltGr-F5"]
+reason = "G11 divergence: right Ctrl keeps the right Option role, sending Right Alt"
+
+[[case]]
+id = "roles.chromebook.gui-multi-lang/RightCtrl"
+expect = ["AltGr-F5"]
+reason = "G11 divergence: right Ctrl keeps the right Option role, sending Right Alt"
+
+# Each [[structure]] replaces the structure tree's tables for one section
+# (README.md, Structure) where the shipped tree writes the section as other
+# tables on purpose. `tables` is TOML written into the structure tree as
+# is; every table in it must be named by the section id. `literal` names
+# the context whose table keeps the rows' targets as the rows write them.
+# generate.py fails if an entry names no section, or splits it other than
+# by context (README.md, Structure).
+
+[[structure]]
+section = "modmaps.esc-and-lctrl"
+# The row writes raw(LeftCtrl), the GUI half.
+literal = "gui"
+reason = """the row's Effect, and keys.md (Modmaps, raw targets), hold a plain \
+Linux Ctrl in GUI apps only and the Ctrl role in terminals; its Linux output \
+column writes raw(LeftCtrl) for both, so the shipped tree splits the section \
+by context"""
+tables = """
+[[multipurpose]]
+name = "modmaps.esc-and-lctrl"
+when = { context = "gui", kbtype = ["apple", "windows"], setting = { capslock_mode = "esc_and_lctrl" } }
+[multipurpose.map]
+CAPSLOCK = { tap = "ESC", hold = { raw = "LEFTCTRL" } }
+
+[[multipurpose]]
+name = "modmaps.esc-and-lctrl"
+when = { context = "terminal", kbtype = ["apple", "windows"], setting = { capslock_mode = "esc_and_lctrl" } }
+[multipurpose.map]
+CAPSLOCK = { tap = "ESC", hold = "Ctrl" }
+"""

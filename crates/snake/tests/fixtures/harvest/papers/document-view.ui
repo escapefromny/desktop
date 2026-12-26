@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modelled on Papers' /org/gnome/papers/ui/document-view.ui (excerpts in
+     the r7 research report): a LOCAL controller on the split view that
+     fills the document view. -->
+<interface>
+  <template class="PpsDocumentView" parent="AdwBin">
+    <property name="child">
+      <object class="AdwOverlaySplitView">
+        <child>
+          <object class="GtkShortcutController">
+            <child><object class="GtkShortcut"><property name="trigger">&lt;Ctrl&gt;F|slash|KP_Divide</property><property name="action">action(doc.find)</property></object></child>
+            <child><object class="GtkShortcut"><property name="trigger">&lt;Ctrl&gt;z</property><property name="action">action(doc.undo)</property></object></child>
+            <child><object class="GtkShortcut"><property name="trigger">&lt;Ctrl&gt;&lt;Shift&gt;z</property><property name="action">action(doc.redo)</property></object></child>
+            <child><object class="GtkShortcut"><property name="trigger">&lt;Ctrl&gt;P</property><property name="action">action(doc.print)</property></object></child>
+            <child><object class="GtkShortcut"><property name="trigger">w</property><property name="action">action(doc.sizing-mode)</property><property name="arguments">'fit-width'</property></object></child>
+          </object>
+        </child>
+      </object>
+    </property>
+  </template>
+</interface>

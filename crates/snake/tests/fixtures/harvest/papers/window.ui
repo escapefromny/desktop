@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modelled on Papers' window.ui: the main window template holds the
+     document view (whose own template binds the view's keys) and shows the
+     document menu from its header bar. -->
+<interface>
+  <menu id="document_menu">
+    <section>
+      <item><attribute name="label" translatable="yes">_Print…</attribute><attribute name="action">doc.print</attribute></item>
+      <item><attribute name="label" translatable="yes">Sign _Digitally…</attribute><attribute name="action">doc.digital-signing</attribute></item>
+      <item><attribute name="label" translatable="yes">Fit _Width</attribute><attribute name="action">doc.sizing-mode</attribute><attribute name="target">fit-width</attribute></item>
+    </section>
+  </menu>
+  <template class="PpsWindow" parent="AdwApplicationWindow">
+    <property name="content">
+      <object class="AdwToolbarView">
+        <child type="top">
+          <object class="AdwHeaderBar">
+            <child type="end">
+              <object class="GtkMenuButton"><property name="menu-model">document_menu</property></object>
+            </child>
+          </object>
+        </child>
+        <property name="content">
+          <object class="PpsDocumentView" id="document_view"/>
+        </property>
+      </object>
+    </property>
+  </template>
+</interface>

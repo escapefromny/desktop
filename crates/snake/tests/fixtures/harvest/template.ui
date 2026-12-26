@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <template class="ExImageWindow" parent="AdwBin">
+    <child>
+      <object class="GtkMenuButton">
+        <property name="menu-model">image_menu</property>
+      </object>
+    </child>
+  </template>
+  <menu id="image_menu">
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">_Print…</attribute>
+        <attribute name="action">win.print</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">_Set as Background…</attribute>
+        <attribute name="action">win.set-background</attribute>
+      </item>
+    </section>
+  </menu>
+</interface>

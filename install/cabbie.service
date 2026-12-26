@@ -1,0 +1,22 @@
+# cabbie: the remapping daemon, as a systemd user unit (keys.md, Permissions
+# and install).
+#
+# Installed to /usr/local/lib/systemd/user/cabbie.service and enabled per
+# user with `systemctl --user enable cabbie.service`. Syntax:
+# systemd.unit(5), systemd.service(5).
+[Unit]
+Description=cabbie Mac-style keyboard remapping
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=com.escapefromny.cabbie
+ExecStart=/usr/local/bin/cabbie serve
+Restart=on-failure
+RestartSec=1s
+# A stop that hangs must not hold the keyboards for systemd's default 90 s.
+TimeoutStopSec=5
+
+[Install]
+WantedBy=graphical-session.target

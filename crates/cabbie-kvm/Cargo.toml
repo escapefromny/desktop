@@ -1,0 +1,13 @@
+[package]
+name = "cabbie-kvm"
+description = "Keyboard-sharing (KVM) screen-focus watcher for cabbie"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+notify = { version = "9", default-features = false }

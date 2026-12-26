@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modelled on Text Editor 50's /org/gnome/TextEditor/shortcuts-dialog.ui:
+     accelerator-only items (no action names), one key listed twice. -->
+<interface>
+  <object class="AdwShortcutsDialog">
+    <child>
+      <object class="AdwShortcutsSection">
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">New window</property><property name="accelerator">&lt;control&gt;n</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Close document</property><property name="accelerator">&lt;control&gt;w</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Show preferences</property><property name="accelerator">&lt;ctrl&gt;comma</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Show keyboard shortcuts</property><property name="accelerator">&lt;ctrl&gt;question</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Show help</property><property name="accelerator">F1</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Find/Replace</property><property name="accelerator">&lt;control&gt;f</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Search within the document</property><property name="accelerator">&lt;ctrl&gt;f</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Undo previous command</property><property name="accelerator">&lt;ctrl&gt;z</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Select all</property><property name="accelerator">&lt;ctrl&gt;a</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="accelerator">&lt;ctrl&gt;&lt;shift&gt;a</property><property name="title" translatable="yes" context="shortcut window">Unselect all</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="accelerator">&lt;ctrl&gt;&lt;shift&gt;a</property><property name="title" translatable="yes" context="shortcut window">Increment number at cursor</property></object></child>
+      </object>
+    </child>
+  </object>
+</interface>

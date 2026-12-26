@@ -1,0 +1,36 @@
+//! Unit tests for the AT-SPI client against an in-memory tree (no bus).
+
+mod budgets;
+mod client;
+mod client_errors;
+mod fake;
+mod fake_ctl;
+mod focus;
+mod focus_moves;
+mod focus_refusals;
+mod focus_wait;
+mod gtk3_back;
+mod gtk3_bars;
+mod gtk3_bars_chain;
+mod gtk3_client;
+mod gtk3_default_name;
+mod gtk3_fake;
+mod gtk3_fake_ctl;
+mod gtk3_guards;
+mod gtk3_keys;
+mod gtk3_owners;
+mod gtk3_pages;
+mod gtk3_popover_owners;
+mod gtk3_read;
+mod gtk3_scene;
+mod gtk3_scope;
+mod gtk3_stale;
+mod gtk3_timeouts;
+mod gtk3_titles;
+mod map;
+mod refocus;
+mod source_guard;
+mod timeouts;
+mod timers;
+mod union;
+mod walk;

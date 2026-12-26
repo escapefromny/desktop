@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+# cabbie's crates (crates/cabbie*) and snake (crates/snake, package
+# escapefromny). snake keeps edition 2021 and does not opt into
+# [workspace.lints]; cabbie's gate (scripts/check.sh) leaves it out, and it
+# keeps its own (see README.md).
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unused_qualifications = "warn"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = "symbols"

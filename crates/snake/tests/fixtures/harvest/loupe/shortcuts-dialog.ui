@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modelled on Loupe's /org/gnome/Loupe/shortcuts-dialog.ui: GtkWindow's
+     own window.close named with no accelerator. -->
+<interface>
+  <object class="AdwShortcutsDialog">
+    <child>
+      <object class="AdwShortcutsSection">
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Close Window</property><property name="action-name">window.close</property></object></child>
+        <child><object class="AdwShortcutsItem"><property name="title" translatable="yes" context="shortcut window">Toggle Fullscreen</property><property name="accelerator">F11</property></object></child>
+      </object>
+    </child>
+  </object>
+</interface>
