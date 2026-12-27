@@ -74,6 +74,9 @@ impl Store {
             s.menubar_hidden_icons = v;
         }
 
+        if let Some(v) = self.get_int(keys::DOCK_ICON_SIZE) {
+            s.dock_icon_size = v.clamp(16, 128);
+        }
         if let Some(v) = self.get_int(keys::DOCK_MAGNIFICATION) {
             s.dock_magnification = v.clamp(0, 128);
         }

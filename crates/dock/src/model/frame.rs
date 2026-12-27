@@ -6,9 +6,7 @@ use gpui::{Bounds, Pixels};
 use super::dock::Dock;
 use super::tile::Kind;
 use crate::art::Picture;
-use crate::geometry::magnify::{
-    DOT, EDGE_MARGIN, ICON, LABEL_OFFSET, PADDING, SEPARATOR_RATIO, THICK,
-};
+use crate::geometry::magnify::{DOT, EDGE_MARGIN, LABEL_OFFSET, PADDING, SEPARATOR_RATIO};
 use crate::geometry::motion::{BOUNCE_RATIO, bounce_end, hop};
 use crate::geometry::rect;
 use crate::protocol::AppState;
@@ -59,12 +57,17 @@ impl Dock {
             moving: !self.ramp.done(now) || !self.bounces.is_empty() || !self.gap.done(),
             ..Frame::default()
         };
-        let (height, left) = (self.height(), self.left());
+        let (height, left, icon_size, thick) =
+            (self.height(), self.left(), self.icon_size(), self.thick());
         // Clicks above the resting dock go to the window behind, until
         // icons grow there.
         let grown = m > 0.0 || self.ramp.target() == 1.0;
-        let reach = if grown { self.magnified() - ICON } else { 0.0 };
-        let top = height - EDGE_MARGIN - THICK - reach;
+        let reach = if grown {
+            self.magnified() - icon_size
+        } else {
+            0.0
+        };
+        let top = height - EDGE_MARGIN - thick - reach;
         f.region = rect(left, top, self.track.length, height - top);
 
         let base = height - EDGE_MARGIN - PADDING;
@@ -72,9 +75,9 @@ impl Dock {
         for (i, (t, &(c, s))) in self.tiles.iter().zip(&self.track.tiles).enumerate() {
             let c = left + c + self.gap.shift(i);
             if t.kind == Kind::Separator {
-                let long = ICON * SEPARATOR_RATIO;
+                let long = icon_size * SEPARATOR_RATIO;
                 f.separators
-                    .push(rect(c - 0.5, base - (ICON + long) / 2.0, 1.0, long));
+                    .push(rect(c - 0.5, base - (icon_size + long) / 2.0, 1.0, long));
                 continue;
             }
             if dots
@@ -92,17 +95,17 @@ impl Dock {
             let lift = self
                 .bounces
                 .get(&t.key)
-                .map_or(0.0, |b| hop(now - b.0) * ICON * BOUNCE_RATIO);
+                .map_or(0.0, |b| hop(now - b.0) * icon_size * BOUNCE_RATIO);
             if let Some(icon) = &t.icon {
-                let (x, y, d) = icon.fit.place(c, base - lift, ICON * s);
+                let (x, y, d) = icon.fit.place(c, base - lift, icon_size * s);
                 f.icons.push((rect(x, y, d, d), icon.image.clone()));
             }
         }
         f.back = Some(rect(
             left + self.track.start - self.gap.total() / 2.0,
-            height - EDGE_MARGIN - THICK,
+            height - EDGE_MARGIN - thick,
             self.track.end - self.track.start + self.gap.total(),
-            THICK,
+            thick,
         ));
         let hot = (self.ramp.target() == 1.0 && !busy)
             .then(|| self.track.tile_at(self.x))
@@ -116,7 +119,7 @@ impl Dock {
             Some((
                 label_text(&t.name),
                 left + c,
-                base - ICON * s - LABEL_OFFSET,
+                base - icon_size * s - LABEL_OFFSET,
             ))
         });
         f

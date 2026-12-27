@@ -33,6 +33,7 @@ export interface DragDock {
     readonly strip: Clutter.Actor;
     reach(): Rect | null;
     tiles(): readonly Tile[];
+    iconSize(): number;
     /** Opens a gap before that tile, or closes it (null). */
     gap(place: number | null): void;
 }
@@ -118,6 +119,7 @@ export class DockDrag {
             reach: this.#dock.reach(),
             tiles: this.#dock.tiles(),
             pinned: AppFavorites.getAppFavorites().getFavorites().map(a => a.get_id()),
+            iconSize: this.#dock.iconSize(),
         });
     }
 

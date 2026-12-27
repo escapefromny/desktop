@@ -5,9 +5,13 @@
  */
 
 import {STACK_KEYS} from './stacks/keys.js';
-import {MAGNIFICATION_DEFAULT, MAGNIFICATION_MAX, MAGNIFICATION_MIN, MAGNIFICATION_OFF} from './tuning.js';
+import {
+    ICON_SIZE_DEFAULT, ICON_SIZE_MAX, ICON_SIZE_MIN, MAGNIFICATION_DEFAULT, MAGNIFICATION_MAX, MAGNIFICATION_MIN,
+    MAGNIFICATION_OFF,
+} from './tuning.js';
 
 export const ENABLED_KEY = 'dock-enabled';
+export const ICON_SIZE_KEY = 'dock-icon-size';
 export const SHOW_INDICATORS_KEY = 'dock-show-indicators';
 export const MAGNIFICATION_KEY = 'dock-magnification';
 export const ANIMATE_OPENING_KEY = 'dock-animate-opening';
@@ -21,13 +25,15 @@ export const REPLACED_DOCKS_KEY = 'dock-replaced-docks';
 export const ICON_NORMALIZE_SKIP_KEY = 'dock-icon-normalize-skip';
 
 /** Keys the dock program follows itself (`config`). */
-export const CONFIG_KEYS = [MAGNIFICATION_KEY, SHOW_INDICATORS_KEY, ANIMATE_OPENING_KEY] as const;
+export const CONFIG_KEYS = [ICON_SIZE_KEY, MAGNIFICATION_KEY, SHOW_INDICATORS_KEY, ANIMATE_OPENING_KEY] as const;
 /** Keys that change which items the dock shows. */
 export const ITEM_KEYS = [SHOW_RECENT_KEY, RECENT_APPS_KEY, SHOW_APPS_BUTTON_KEY, ...STACK_KEYS] as const;
 /** Keys that change how icons are normalized. */
 export const ICON_KEYS = [ICON_NORMALIZE_SKIP_KEY] as const;
 
 export interface DockConfig {
+    /** Resting icon size, logical pixels. */
+    iconSize: number;
     showIndicators: boolean;
     /** Magnified icon size, logical pixels; 0 is Off. */
     magnification: number;
@@ -39,6 +45,12 @@ export interface DockConfig {
 export interface SettingsReader {
     get_boolean(key: string): boolean;
     get_int(key: string): number;
+}
+
+/** Resting icon size, rounded and clamped to the slider's range. */
+export function clampIconSize(value: number): number {
+    if (!Number.isFinite(value)) return ICON_SIZE_DEFAULT;
+    return Math.min(ICON_SIZE_MAX, Math.max(ICON_SIZE_MIN, Math.round(value)));
 }
 
 /**
@@ -54,6 +66,7 @@ export function clampMagnification(value: number): number {
 
 export function readConfig(settings: SettingsReader): DockConfig {
     return {
+        iconSize: clampIconSize(settings.get_int(ICON_SIZE_KEY)),
         showIndicators: settings.get_boolean(SHOW_INDICATORS_KEY),
         magnification: clampMagnification(settings.get_int(MAGNIFICATION_KEY)),
         animateOpening: settings.get_boolean(ANIMATE_OPENING_KEY),

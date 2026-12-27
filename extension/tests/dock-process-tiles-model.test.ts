@@ -66,18 +66,21 @@ describe('dock host tiles: faces', () => {
 });
 
 describe('dock host tiles: config', () => {
-    const settings = (mag: number, dots = true, anim = false) => ({
-        get_int: (k: string) => (k === 'dock-magnification' ? mag : 0),
+    const settings = (mag: number, size = 48, dots = true, anim = false) => ({
+        get_int: (k: string) => (k === 'dock-magnification' ? mag : k === 'dock-icon-size' ? size : 0),
         get_boolean: (k: string) => (k === 'dock-show-indicators' ? dots : k === 'dock-animate-opening' ? anim : false),
     });
 
-    test('magnification clamped as the in-shell dock clamps it', () => {
-        assert.deepEqual(configOf(settings(88)), {magnification: 88, showIndicators: true, animateOpening: false});
+    test('icon size and magnification clamped as the dock clamps them', () => {
+        assert.deepEqual(configOf(settings(88)), {iconSize: 48, magnification: 88, showIndicators: true, animateOpening: false});
+        assert.equal(configOf(settings(88, 0)).iconSize, 16);
+        assert.equal(configOf(settings(88, 64)).iconSize, 64);
+        assert.equal(configOf(settings(88, 500)).iconSize, 128);
         assert.equal(configOf(settings(0)).magnification, 0);
         assert.equal(configOf(settings(3)).magnification, 16);
         assert.equal(configOf(settings(500)).magnification, 128);
         assert.equal(configOf(settings(-4)).magnification, 0);
-        for (const m of [0, 3, 16, 88, 128, 500]) assert.ok(encodeHost({type: 'config', ...configOf(settings(m))}).ok);
+        for (const m of [0, 3, 16, 88, 128, 500]) assert.ok(encodeHost({type: 'config', ...configOf(settings(m, 64))}).ok);
     });
 });
 

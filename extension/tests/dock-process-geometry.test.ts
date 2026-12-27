@@ -25,6 +25,7 @@ describe('dock host geometry', () => {
     test('the dock\'s width: padding and each tile\'s slot', () => {
         assert.equal(dockWidth([]), 12);
         assert.equal(dockWidth([app('a'), app('b'), sep(), app('trash')]), 12 + 3 * 54 + 12);
+        assert.equal(dockWidth([app('a'), app('b')], 64), 12 + 2 * 70);
     });
 
     test('the reach: centred in the frame, at its bottom; taller while magnified', () => {
@@ -35,6 +36,8 @@ describe('dock host geometry', () => {
         assert.equal(reachOf(frame, tiles, true, 0)!.height, 64, 'no magnification: never shorter than the band (the spike made it 16)');
         assert.equal(reachOf(frame, tiles, true, 40)!.height, 64);
         assert.equal(reachOf(null, tiles, false, 88), null);
+        assert.deepEqual(reachOf(frame, tiles, false, 88, 64), {x: 100 + (1000 - 152) / 2, y: 700 - 80, width: 152, height: 80});
+        assert.equal(reachOf(frame, tiles, true, 88, 64)!.height, 80 + 24);
     });
 
     test('inside: left and top in, right and bottom out, null is nowhere', () => {
@@ -68,6 +71,7 @@ describe('dock host geometry', () => {
 
     test('the strut: the band along the monitor\'s bottom', () => {
         assert.deepEqual(strutRect(monitor), {x: 1920, y: 1440 - 64, width: 2560, height: 64});
+        assert.deepEqual(strutRect(monitor, 64), {x: 1920, y: 1440 - 80, width: 2560, height: 80});
     });
 
     test('the screen: from the monitor\'s corner, and it encodes', () => {

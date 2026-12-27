@@ -38,6 +38,13 @@ impl SettingsView {
             )
             .into_any_element(),
             action_row(
+                "Size",
+                Some("Resting size of icons in the dock"),
+                self.render_slider(SliderKind::DockIconSize, s.dock_icon_size, cx),
+                &palette,
+            )
+            .into_any_element(),
+            action_row(
                 "Magnification",
                 Some("Icon size under the pointer (0 turns magnification off)"),
                 self.render_slider(SliderKind::DockMagnification, s.dock_magnification, cx),

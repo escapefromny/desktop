@@ -9,15 +9,35 @@ const EASE: f64 = 45.0;
 /// Closer than this to where it is going, it is there.
 const SNAP: f64 = 0.1;
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct Gap {
     place: Option<usize>,
     /// The width open before each tile; the last is after the last tile.
     widths: Vec<f64>,
+    width: f64,
     last: f64,
 }
 
+impl Default for Gap {
+    fn default() -> Self {
+        Self::with_width(WIDTH)
+    }
+}
+
 impl Gap {
+    pub fn with_width(width: f64) -> Self {
+        Self {
+            place: None,
+            widths: Vec::new(),
+            width,
+            last: 0.0,
+        }
+    }
+
+    pub fn set_width(&mut self, width: f64) {
+        self.width = width;
+    }
+
     /// Makes room before tile `place` of `tiles` (`tiles` is after the last
     /// one, and more is the same), or closes it.
     pub fn head(&mut self, place: Option<usize>, tiles: usize, now: f64) {
@@ -30,7 +50,11 @@ impl Gap {
     }
 
     fn target(&self, i: usize) -> f64 {
-        if self.place == Some(i) { WIDTH } else { 0.0 }
+        if self.place == Some(i) {
+            self.width
+        } else {
+            0.0
+        }
     }
 
     pub fn step(&mut self, now: f64) {

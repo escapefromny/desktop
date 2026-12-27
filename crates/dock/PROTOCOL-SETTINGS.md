@@ -9,6 +9,7 @@ dock program runs.
 
 | Key | Owner | How |
 |---|---|---|
+| `dock-icon-size` | program | `config.iconSize` (the host clamps it as `clampIconSize` and sizes its strut and reach by it) |
 | `dock-magnification` | program | `config.magnification` (the host clamps it as `clampMagnification`) |
 | `dock-show-indicators` | program | `config.showIndicators` |
 | `dock-animate-opening` | program | `config.animateOpening` |
@@ -16,7 +17,6 @@ dock program runs.
 | `dock-show-apps-button`, `dock-show-recent`, `dock-recent-apps` | host | which tiles it sends |
 | `dock-stacks`, `dock-stacks-*` | host | which stack tiles, their faces and pages, `view`, `display` (a `list` view opens as a grid) |
 | `dock-replaced-docks` | host | coexistence with other docks; nothing to send |
-| `dock-icon-size` | not yet | the ported geometry has the icon size as a constant, and the dock does not shrink to fit a narrow monitor; adding it is a version bump |
 | `dock-position` | not yet | the host never reads it: the dock window is placed at the bottom centre of the primary monitor (`window-shell.ts`) and the program lays out along the bottom only; side docks are a version bump |
 | `dock-autohide` | not yet | the host never reads it: the dock is always shown, and the host's strip along its edge keeps maximized windows off it |
 | `dock-debug-overlay` | not yet | the host never reads it and the program draws no overlay; it stays the in-shell dock's |

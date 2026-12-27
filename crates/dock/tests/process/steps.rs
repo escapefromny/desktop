@@ -27,9 +27,9 @@ const FONT: &str = "found the labels' font";
 #[test]
 fn with_debug_the_start_says_each_step_it_reached_once_in_order() {
     let s = Scratch::new("steps");
-    let hello = "{\"type\":\"hello\",\"version\":1}\n";
+    let hello = format!("{{\"type\":\"hello\",\"version\":{VERSION}}}\n");
     let debug = ("EFNY_DOCK_DEBUG", "1");
-    let out = talk(&s, hello, &[debug]);
+    let out = talk(&s, &hello, &[debug]);
     assert_eq!(code(&out), exit::NO_DISPLAY);
     only_hello(&out);
     let stderr = text(&out.stderr);
@@ -43,7 +43,7 @@ fn with_debug_the_start_says_each_step_it_reached_once_in_order() {
     // found: if they are, it is said once, after the host's hello.
     let out = talk(
         &s,
-        hello,
+        &hello,
         &[debug, ("WAYLAND_DISPLAY", "efny-dock-test-nowhere")],
     );
     assert_eq!(code(&out), exit::NO_DISPLAY);
@@ -59,7 +59,7 @@ fn with_debug_the_start_says_each_step_it_reached_once_in_order() {
     );
     assert!(all.iter().position(|s| s == FONT).is_none_or(|i| i >= 2));
     // And none of it without debug.
-    let out = talk(&s, hello, &[("WAYLAND_DISPLAY", "efny-dock-test-nowhere")]);
+    let out = talk(&s, &hello, &[("WAYLAND_DISPLAY", "efny-dock-test-nowhere")]);
     assert!(steps(&text(&out.stderr)).is_empty());
 }
 
@@ -126,9 +126,8 @@ fn with_debug_the_labels_font_is_said_found_once_it_has_been_looked_up() {
     let mut child = c.spawn().unwrap();
     // stdin stays open: its end would quit the program.
     let mut stdin = child.stdin.take().unwrap();
-    stdin
-        .write_all(b"{\"type\":\"hello\",\"version\":1}\n")
-        .unwrap();
+    let hello = format!("{{\"type\":\"hello\",\"version\":{VERSION}}}\n");
+    stdin.write_all(hello.as_bytes()).unwrap();
     let out = wait_for(&log, "the labels' font is");
     let _ = child.kill();
     let _ = child.wait();

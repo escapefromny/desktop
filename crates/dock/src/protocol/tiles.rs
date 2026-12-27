@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use super::fields::{At, Obj};
-use super::{DecodeError, MAGNIFICATION_MAX, MAGNIFICATION_MIN};
+use super::{DecodeError, ICON_SIZE_MAX, ICON_SIZE_MIN, MAGNIFICATION_MAX, MAGNIFICATION_MIN};
 
 type Result<T> = std::result::Result<T, DecodeError>;
 
@@ -21,6 +21,8 @@ pub struct Screen {
 /// The settings the program follows itself; the host follows the rest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Config {
+    /// Resting icon size, 16 to 128.
+    pub icon_size: u32,
     /// The size icons grow to, 0 for none, else 16 to 128.
     pub magnification: u32,
     pub show_indicators: bool,
@@ -138,12 +140,14 @@ impl Screen {
 
 impl Config {
     pub(crate) fn decode(o: &Obj<'_>) -> Result<Config> {
+        let icon_size = o.uint("iconSize", ICON_SIZE_MIN, ICON_SIZE_MAX)?;
         let magnification = o.uint("magnification", 0, MAGNIFICATION_MAX)?;
         if magnification != 0 && magnification < MAGNIFICATION_MIN {
             let detail = format!("expected 0 or {MAGNIFICATION_MIN} to {MAGNIFICATION_MAX}");
             return Err(DecodeError::field("magnification", detail));
         }
         Ok(Config {
+            icon_size,
             magnification,
             show_indicators: o.bool("showIndicators")?,
             animate_opening: o.bool("animateOpening")?,
@@ -152,6 +156,7 @@ impl Config {
 
     pub(crate) fn encode(&self) -> Value {
         json!({
+            "iconSize": self.icon_size,
             "magnification": self.magnification,
             "showIndicators": self.show_indicators,
             "animateOpening": self.animate_opening,

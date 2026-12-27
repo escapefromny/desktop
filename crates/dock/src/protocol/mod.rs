@@ -34,7 +34,7 @@ pub use tiles::{AppState, Config, Face, Layer, Screen, Tile};
 
 /// The protocol's version, sent in both `hello`s. Both ends must speak the
 /// same one; `protocol-fixtures.jsonl` and the TypeScript end carry it too.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 
 /// The longest line either end accepts or writes, in bytes, without its
 /// `\n`.
@@ -56,6 +56,12 @@ pub const INBOX_LEN: usize = 16;
 /// Messages the program holds for stdout while the host is not reading;
 /// more are dropped (and counted), never waited for on the UI thread.
 pub const OUTBOX_LEN: usize = 64;
+
+/// The smallest resting icon size (as the extension's `clampIconSize`).
+pub const ICON_SIZE_MIN: u32 = 16;
+
+/// The largest resting icon size.
+pub const ICON_SIZE_MAX: u32 = 128;
 
 /// The smallest magnified icon size; 0 is no magnification (as the
 /// extension's `clampMagnification`).

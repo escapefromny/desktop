@@ -32,6 +32,7 @@ import type {HostMessage} from './protocol-host.js';
 import type {ProgramMessage} from './protocol-program.js';
 import {reachOf} from './reach.js';
 import {Session} from './session.js';
+import {ICON_SIZE_KEY} from './settings.js';
 import {DockPlacement} from './window-shell.js';
 
 export const LOG_PREFIX = '[escapefromny] dock process:';
@@ -75,10 +76,16 @@ export function startProcessDock(settings: Gio.Settings, onGaveUp: (reason: stri
         const placement = new DockPlacement({
             screen: screen => send({type: 'screen', ...screen}),
             window: win => overview?.window(win),
-        }, logs);
+        }, logs, content.config().iconSize);
         made.push(() => placement.destroy());
-        const reach = (magnified: boolean) => reachOf(placement.window?.get_frame_rect() ?? null, content.tiles, magnified,
-            content.config().magnification);
+        const sizeChanged = settings.connect(`changed::${ICON_SIZE_KEY}`,
+            logs.guard('failed:icon-size', 'following dock-icon-size', () => placement.setIconSize(content.config().iconSize)));
+        made.push(() => settings.disconnect(sizeChanged));
+        const reach = (magnified: boolean) => {
+            const cfg = content.config();
+            return reachOf(placement.window?.get_frame_rect() ?? null, content.tiles, magnified,
+                cfg.magnification, cfg.iconSize);
+        };
         const o = new DockInOverview({
             get window() {
                 return placement.window;
@@ -93,6 +100,7 @@ export function startProcessDock(settings: Gio.Settings, onGaveUp: (reason: stri
         made.push(() => o.destroy());
         const drag = new DockDrag({
             layer: o.layer, strip: placement.strut, reach: () => reach(o.out), tiles: () => content.tiles,
+            iconSize: () => content.config().iconSize,
             gap: place => send({type: 'gap', place}),
         }, logs);
         made.push(() => drag.destroy());

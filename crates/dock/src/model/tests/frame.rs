@@ -191,3 +191,31 @@ fn a_pile_far_over_the_layer_bound_is_kept_as_what_is_drawn() {
     let _ = tile::prepare(&[stack(50_000, "a", "g")], 1.0, &mut pictures);
     assert_eq!(pictures.kept(), (0, 2), "another front, another face");
 }
+
+#[test]
+fn changing_icon_size_rebuilds_track_scales_band_and_resizes_when_taller() {
+    let mut d = dock(vec![
+        app("a", AppState::Running),
+        sep("s"),
+        app("b", AppState::Stopped),
+    ]);
+    let before = d.frame(0.0, false);
+    assert_eq!(f64::from(before.back.unwrap().size.height), 60.0);
+    let len_48 = d.track.length;
+
+    // Larger resting size still under magnification (88): track widens, band thickens, window height stays the same.
+    let effects = d.hear(config_with_size(64, 88, true, true), 0.0);
+    assert!(kinds(&effects).is_empty());
+    assert!(d.track.length > len_48);
+    let f64_frame = d.frame(0.0, false);
+    assert_eq!(f64::from(f64_frame.back.unwrap().size.height), 76.0);
+    assert_eq!(f64::from(f64_frame.separators[0].size.height), 48.0);
+
+    // Resting size above magnification (0 = off): window resizes to fit the taller icons.
+    let effects = d.hear(config_with_size(96, 0, true, true), 0.0);
+    assert_eq!(kinds(&effects), ["resize"]);
+    let f96 = d.frame(0.0, false);
+    assert_eq!(f64::from(f96.back.unwrap().size.height), 108.0);
+    assert_eq!(d.magnified(), 96.0);
+    assert_eq!(d.max_scale(), 1.0);
+}

@@ -4,7 +4,9 @@
  * order; writers build the canonical object (all fields, nothing else).
  */
 
-import {MAGNIFICATION_MAX, MAGNIFICATION_MIN, MAGNIFICATION_OFF} from './tuning.js';
+import {
+    ICON_SIZE_MAX, ICON_SIZE_MIN, MAGNIFICATION_MAX, MAGNIFICATION_MIN, MAGNIFICATION_OFF,
+} from './tuning.js';
 import {ANY, asNumber, asObj, type Obj} from './protocol-fields.js';
 import {reject, type Json, type JsonObject} from './protocol.js';
 
@@ -19,6 +21,8 @@ export interface Screen {
 
 /** The settings the program follows itself (PROTOCOL.md "Settings"). */
 export interface Config {
+    /** Resting icon size, ICON_SIZE_MIN to ICON_SIZE_MAX (`clampIconSize`). */
+    readonly iconSize: number;
     /** 0 for none, else MAGNIFICATION_MIN to MAGNIFICATION_MAX (`clampMagnification`). */
     readonly magnification: number;
     readonly showIndicators: boolean;
@@ -68,16 +72,22 @@ export function screenJson(s: Screen): JsonObject {
 }
 
 export function readConfig(o: Obj): Config {
+    const iconSize = o.uint('iconSize', ICON_SIZE_MIN, ICON_SIZE_MAX);
     const magnification = o.uint('magnification', MAGNIFICATION_OFF, MAGNIFICATION_MAX);
     if (magnification !== MAGNIFICATION_OFF && magnification < MAGNIFICATION_MIN) {
         reject('bad-field', `expected ${MAGNIFICATION_OFF} or ${MAGNIFICATION_MIN} to ${MAGNIFICATION_MAX}`,
             o.at('magnification'));
     }
-    return {magnification, showIndicators: o.bool('showIndicators'), animateOpening: o.bool('animateOpening')};
+    return {
+        iconSize, magnification, showIndicators: o.bool('showIndicators'), animateOpening: o.bool('animateOpening'),
+    };
 }
 
 export function configJson(c: Config): JsonObject {
-    return {magnification: c.magnification, showIndicators: c.showIndicators, animateOpening: c.animateOpening};
+    return {
+        iconSize: c.iconSize, magnification: c.magnification, showIndicators: c.showIndicators,
+        animateOpening: c.animateOpening,
+    };
 }
 
 function readLayer(v: Json, path: string): Layer {

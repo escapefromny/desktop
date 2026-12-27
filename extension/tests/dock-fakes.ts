@@ -10,6 +10,7 @@ type Value = boolean | number | string | readonly string[];
 export class FakeDockSettings {
     values = new Map<string, Value>([
         ['dock-enabled', false],
+        ['dock-icon-size', 48],
         ['dock-show-indicators', true],
         ['dock-magnification', 88],
         ['dock-animate-opening', true],

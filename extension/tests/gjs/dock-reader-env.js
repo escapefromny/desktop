@@ -39,9 +39,9 @@ export function rss() {
     return Number((/VmRSS:\s+(\d+)/.exec(status) ?? [0, 0])[1]) / 1024;
 }
 
-export const HELLO = '{"type":"hello","version":1}';
+export const HELLO = '{"type":"hello","version":2}';
 /** Says hello, then answers every ping, from stdin to its end. */
-export const PONGER = 'exec perl -e \'$|=1; print "{\\"type\\":\\"hello\\",\\"version\\":1}\\n"; '
+export const PONGER = 'exec perl -e \'$|=1; print "{\\"type\\":\\"hello\\",\\"version\\":2}\\n"; '
     + 'while (<STDIN>) { print "{\\"type\\":\\"pong\\",\\"id\\":$1}\\n" if /"ping"/ && /"id":(\\d+)/ }\'';
 /** Says hello, then reads stdin to its end and answers nothing. */
 export const MUTE = `printf '%s\\n' '${HELLO}'; exec cat >/dev/null`;

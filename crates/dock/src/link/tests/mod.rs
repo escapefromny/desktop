@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use super::{Event, Outbox, Rejections, Start, handshake, inbox, spawn, write_hello};
 use crate::protocol::{
-    DecodeError, HostMessage, INBOX_LEN, LineReader, OUTBOX_LEN, ProgramMessage, Reject,
+    DecodeError, HostMessage, INBOX_LEN, LineReader, OUTBOX_LEN, ProgramMessage, Reject, VERSION,
     decode_host,
 };
 
@@ -20,16 +20,17 @@ fn first(text: &str) -> Start {
 
 #[test]
 fn the_handshake_takes_only_a_hello_of_this_version() {
-    assert_eq!(first("{\"type\":\"hello\",\"version\":1}\n"), Start::Go);
-    assert_eq!(
-        first("{\"version\":1,\"type\":\"hello\",\"x\":[]}\r\n"),
-        Start::Go
-    );
-    let Start::Mismatch(why) = first("{\"type\":\"hello\",\"version\":2}\n") else {
+    let ok_hello = format!("{{\"type\":\"hello\",\"version\":{VERSION}}}\n");
+    assert_eq!(first(&ok_hello), Start::Go);
+    let ok_crlf = format!("{{\"version\":{VERSION},\"type\":\"hello\",\"x\":[]}}\r\n");
+    assert_eq!(first(&ok_crlf), Start::Go);
+    let other = VERSION + 1;
+    let bad_hello = format!("{{\"type\":\"hello\",\"version\":{other}}}\n");
+    let Start::Mismatch(why) = first(&bad_hello) else {
         panic!()
     };
     assert!(
-        why.contains("version 2") && why.contains("program 1"),
+        why.contains(&format!("version {other}")) && why.contains(&format!("program {VERSION}")),
         "{why}"
     );
     let Start::Mismatch(why) = first("{\"type\":\"ping\",\"id\":1}\n") else {
@@ -48,8 +49,9 @@ fn the_handshake_takes_only_a_hello_of_this_version() {
         "{start:?}"
     );
     assert!(matches!(first(""), Start::End(_)));
+    let no_nl = format!("{{\"type\":\"hello\",\"version\":{VERSION}}}");
     assert!(
-        matches!(first("{\"type\":\"hello\",\"version\":1}"), Start::End(_)),
+        matches!(first(&no_nl), Start::End(_)),
         "no newline: incomplete"
     );
 }
@@ -62,12 +64,7 @@ fn the_programs_hello_is_one_whole_line() {
     assert_eq!(end, b"\n");
     assert!(!line.contains(&b'\n'));
     let hello = crate::protocol::decode_program(line).unwrap();
-    assert_eq!(
-        hello,
-        ProgramMessage::Hello {
-            version: crate::protocol::VERSION
-        }
-    );
+    assert_eq!(hello, ProgramMessage::Hello { version: VERSION });
 }
 
 /// A stdin that counts the bytes taken from it.

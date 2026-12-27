@@ -111,4 +111,4 @@ export function recordingLog(): {log: LogOnce; lines: string[]} {
 }
 
 export const bytes = (text: string) => new TextEncoder().encode(text);
-export const HELLO = '{"type":"hello","version":1}\n';
+export const HELLO = '{"type":"hello","version":2}\n';

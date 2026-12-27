@@ -24,9 +24,20 @@ export const SLOT = ICON + GAP;
 /** The strip maximized windows keep out of: the dock at rest and its margin. */
 export const RESERVED = PADDING + ICON + PADDING + EDGE_MARGIN;
 
+/** A tile's width with the space after it at `iconSize`. */
+export function slotFor(iconSize = ICON): number {
+    return iconSize + GAP;
+}
+
+/** The strip maximized windows keep out of at `iconSize`: the dock at rest and its margin. */
+export function reservedFor(iconSize = ICON): number {
+    return PADDING + iconSize + PADDING + EDGE_MARGIN;
+}
+
 /** The dock's width for these tiles. */
-export function dockWidth(tiles: readonly Pick<Tile, 'kind'>[]): number {
-    return 2 * PADDING + tiles.reduce((w, t) => w + (t.kind === 'separator' ? SEPARATOR : SLOT), 0);
+export function dockWidth(tiles: readonly Pick<Tile, 'kind'>[], iconSize = ICON): number {
+    const slot = slotFor(iconSize);
+    return 2 * PADDING + tiles.reduce((w, t) => w + (t.kind === 'separator' ? SEPARATOR : slot), 0);
 }
 
 /**
@@ -36,10 +47,11 @@ export function dockWidth(tiles: readonly Pick<Tile, 'kind'>[]): number {
  * none). Null without a window.
  */
 export function reachOf(frame: Rect | null, tiles: readonly Pick<Tile, 'kind'>[], magnified: boolean,
-    magnification: number): Rect | null {
+    magnification: number, iconSize = ICON): Rect | null {
     if (!frame) return null;
-    const width = dockWidth(tiles);
-    const height = magnified ? RESERVED + Math.max(0, magnification - ICON) : RESERVED;
+    const width = dockWidth(tiles, iconSize);
+    const reserved = reservedFor(iconSize);
+    const height = magnified ? reserved + Math.max(0, magnification - iconSize) : reserved;
     return {x: frame.x + (frame.width - width) / 2, y: frame.y + frame.height - height, width, height};
 }
 
@@ -59,8 +71,9 @@ export function windowPlace(monitor: Rect, frame: {height: number}): {x: number;
 }
 
 /** The shell's own strip along the bottom of the monitor that keeps maximized windows off the dock. */
-export function strutRect(monitor: Rect): Rect {
-    return {x: monitor.x, y: monitor.y + monitor.height - RESERVED, width: monitor.width, height: RESERVED};
+export function strutRect(monitor: Rect, iconSize = ICON): Rect {
+    const reserved = reservedFor(iconSize);
+    return {x: monitor.x, y: monitor.y + monitor.height - reserved, width: monitor.width, height: reserved};
 }
 
 /** What the program is told: the monitor's size and scale, and its work area from the monitor's corner. */

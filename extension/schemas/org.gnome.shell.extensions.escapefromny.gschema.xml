@@ -46,6 +46,13 @@
       <description>Draw a small dot on the screen-edge side of each running app's icon.</description>
     </key>
 
+    <key name="dock-icon-size" type="i">
+      <range min="16" max="128"/>
+      <default>48</default>
+      <summary>Dock icon size (px)</summary>
+      <description>Resting size in logical pixels of icons in the dock.</description>
+    </key>
+
     <key name="dock-magnification" type="i">
       <range min="0" max="128"/>
       <default>88</default>

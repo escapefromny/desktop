@@ -21,7 +21,7 @@ import type {LogOnce} from '../program/log-once.js';
 import type {ProgramProcess} from '../program/process-shell.js';
 import type {Rect} from './geometry.js';
 import type {Screen} from './protocol-tiles.js';
-import {sameScreen, screenOf, strutRect, windowPlace} from './reach.js';
+import {ICON, sameScreen, screenOf, strutRect, windowPlace} from './reach.js';
 import {roleOf} from './windows.js';
 
 type Source = {connect(signal: string, callback: (...args: never[]) => unknown): number; disconnect(id: number): void};
@@ -45,10 +45,12 @@ export class DockPlacement {
     #dock: {win: Meta.Window; ids: number[]} | null = null;
     readonly #popups = new Map<Meta.Window, number>();
     #told: Screen | null = null;
+    #iconSize = ICON;
 
-    constructor(events: PlacementEvents, log: LogOnce) {
+    constructor(events: PlacementEvents, log: LogOnce, iconSize = ICON) {
         this.#events = events;
         this.#log = log;
+        this.#iconSize = iconSize;
         Main.layoutManager.addChrome(this.#strut, {affectsStruts: true});
         const on = (source: Source, signal: string, run: (...args: never[]) => void) =>
             this.#signals.push([source, source.connect(signal, this.#guard(signal, run))]);
@@ -82,6 +84,13 @@ export class DockPlacement {
         if (!m) return null;
         const work = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
         return screenOf(rectOf(m), rectOf(work), global.display.get_monitor_scale(m.index));
+    }
+
+    /** Updates the resting icon size used to reserve the shell's bottom strut. */
+    setIconSize(iconSize: number): void {
+        if (iconSize === this.#iconSize) return;
+        this.#iconSize = iconSize;
+        this.#layout();
     }
 
     /** A new program run (or none): its windows are the ones to adopt; the last one's are forgotten. */
@@ -159,7 +168,7 @@ export class DockPlacement {
         const m = Main.layoutManager.primaryMonitor;
         this.#strut.visible = m !== null;
         if (m) {
-            const r = strutRect(rectOf(m));
+            const r = strutRect(rectOf(m), this.#iconSize);
             this.#strut.set_position(r.x, r.y);
             this.#strut.set_size(r.width, r.height);
         }

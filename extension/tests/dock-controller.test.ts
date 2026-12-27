@@ -23,7 +23,7 @@ describe('dock controller', () => {
         assert.equal(view.shown.length, 1);
         assert.deepEqual(keys(view), ['show-apps', 'app:f', 'app:r', 'separator:trash', 'trash']);
         assert.deepEqual(view.last.config, {
-            showIndicators: true, magnification: 88, animateOpening: true, showAppsButton: true,
+            iconSize: 48, showIndicators: true, magnification: 88, animateOpening: true, showAppsButton: true,
         });
         assert.equal(ctl.state?.items, view.last.items);
     });

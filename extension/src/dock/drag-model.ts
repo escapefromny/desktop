@@ -9,7 +9,7 @@
 import type {FavoriteChange} from './favorites.js';
 import type {Rect} from './geometry.js';
 import type {Tile} from './protocol-tiles.js';
-import {PADDING, SLOT} from './reach.js';
+import {ICON, PADDING, slotFor} from './reach.js';
 
 /** What a drag source carries, if it is an app: the shell's app icons have `app`, a `Shell.App`. */
 export interface DraggedApp {
@@ -31,8 +31,8 @@ export function draggedApp(source: unknown): DraggedApp | null {
 }
 
 /** The place among `count` pinned tiles nearest to `x`, from the first one's left edge. */
-export function placeAt(x: number, count: number): number {
-    return Math.max(0, Math.min(count, Math.round(x / SLOT)));
+export function placeAt(x: number, count: number, iconSize = ICON): number {
+    return Math.max(0, Math.min(count, Math.round(x / slotFor(iconSize))));
 }
 
 /** What dropping at `place` does to an app pinned at `own` (-1: it is not), or null when nothing would change. */
@@ -54,6 +54,8 @@ export interface DropFacts {
     readonly tiles: readonly Pick<Tile, 'kind' | 'key'>[];
     /** Pinned app ids in order. */
     readonly pinned: readonly string[];
+    /** Resting icon size in logical px (defaults to `ICON`). */
+    readonly iconSize?: number;
 }
 
 /**
@@ -67,8 +69,10 @@ export function dropPlan(f: DropFacts): {gap: number; change: FavoriteChange | n
     const app = f.app;
     const reach = f.reach;
     if (!app || app.windowBacked || !f.writable || !reach) return null;
-    if (f.pointerX < reach.x - SLOT || f.pointerX > reach.x + reach.width + SLOT) return null;
+    const iconSize = f.iconSize ?? ICON;
+    const slot = slotFor(iconSize);
+    if (f.pointerX < reach.x - slot || f.pointerX > reach.x + reach.width + slot) return null;
     const lead = f.tiles.length > 0 && f.tiles[0].key === 'show-apps' ? 1 : 0;
-    const place = placeAt(f.pointerX - reach.x - PADDING - lead * SLOT, f.pinned.length);
+    const place = placeAt(f.pointerX - reach.x - PADDING - lead * slot, f.pinned.length, iconSize);
     return {gap: lead + place, change: changeFor(app.id, f.pinned.indexOf(app.id), place)};
 }

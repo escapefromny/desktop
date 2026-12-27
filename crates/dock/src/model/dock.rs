@@ -8,6 +8,7 @@ use gpui::{Bounds, Pixels};
 use super::menu;
 use super::screen::sane;
 use super::tile::{Kind, Tile};
+pub use super::types::{Effect, Popup, StackRequest};
 use crate::art::page::Page;
 use crate::exit;
 use crate::geometry::gap::Gap;
@@ -15,7 +16,7 @@ use crate::geometry::magnify::{self, EDGE_MARGIN, ICON, PADDING, SEPARATOR, Trac
 use crate::geometry::motion::Ramp;
 use crate::link::Event;
 use crate::log;
-use crate::protocol::{AppState, Config, HostMessage, MenuEntry, ProgramMessage, Screen};
+use crate::protocol::{AppState, Config, HostMessage, ProgramMessage, Screen};
 
 /// Room above the tallest icon for its label and the bounce.
 const HEADROOM: f64 = 40.0;
@@ -30,53 +31,6 @@ pub(super) const UNNAMED_PAGES: usize = 64;
 /// at scale 2 sent just before their tiles, where 64 of them would hold
 /// 2 GB.
 pub(super) const UNNAMED_BYTES: usize = 64 * 1024 * 1024;
-
-/// What the UI has open, as it tells the dock.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Popup {
-    None,
-    Menu,
-    /// A stack's view; `closing` once its close has begun.
-    View {
-        closing: bool,
-    },
-}
-
-/// A stack to open, with where.
-#[derive(Clone, Debug)]
-pub struct StackRequest {
-    pub page: Arc<Page>,
-    pub screen: Screen,
-    /// The tile's centre on the monitor, raised as far as it has grown.
-    pub tile: (f64, f64),
-    /// The dock's strip of the monitor: x, y, width, height.
-    pub strip: [f64; 4],
-}
-
-/// What the UI is to do.
-#[derive(Clone, Debug)]
-pub enum Effect {
-    Say(ProgramMessage),
-    /// Open the dock's window: everything to show it has come.
-    Show,
-    /// The window's size changed.
-    Resize,
-    /// Close whatever is open, at once.
-    Dismiss,
-    /// Close the open view, with its animation.
-    CloseView,
-    OpenMenu {
-        key: String,
-        entries: Vec<MenuEntry>,
-        anchor: Bounds<Pixels>,
-    },
-    OpenStack(StackRequest),
-    /// For the open view, if it is still showing the grid that asked.
-    Subfolder(Arc<Page>),
-    /// Exit with this status ([`crate::exit`]): `OK` when stdin ended,
-    /// `FAILURE` when it could not be read.
-    Quit(u8),
-}
 
 #[derive(Debug, Default)]
 pub struct Dock {
@@ -101,26 +55,36 @@ pub struct Dock {
     pub(super) asked: Option<(String, Bounds<Pixels>)>,
 }
 
-pub fn track_for(tiles: &[Tile]) -> Track {
+pub fn track_for(tiles: &[Tile], icon: f64) -> Track {
     let extent = |t: &Tile| {
         if t.is_separator() {
             SEPARATOR
         } else {
-            ICON + magnify::GAP
+            icon + magnify::GAP
         }
     };
-    Track::new(&tiles.iter().map(extent).collect::<Vec<_>>())
+    Track::new_with_icon(&tiles.iter().map(extent).collect::<Vec<_>>(), icon)
 }
 
 impl Dock {
+    /// The resting icon size (default before any config).
+    pub fn icon_size(&self) -> f64 {
+        self.config.map_or(ICON, |c| f64::from(c.icon_size))
+    }
+
+    /// The background's thickness across the dock.
+    pub fn thick(&self) -> f64 {
+        magnify::thick(self.icon_size())
+    }
+
     /// The setting's largest icon scale (1 before any config).
     pub fn max_scale(&self) -> f64 {
-        magnify::max_scale(self.config.map_or(0, |c| c.magnification))
+        magnify::max_scale_for(self.config.map_or(0, |c| c.magnification), self.icon_size())
     }
 
     /// The size icons grow to: the rest size when magnification is off.
     pub fn magnified(&self) -> f64 {
-        ICON * self.max_scale()
+        self.icon_size() * self.max_scale()
     }
 
     pub fn width(&self) -> f64 {
@@ -182,9 +146,9 @@ impl Dock {
         let same = tiles.len() == self.tiles.len()
             && tiles.iter().zip(&self.tiles).all(|(a, b)| a.key == b.key);
         if !same {
-            self.gap = Gap::default();
+            self.gap = Gap::with_width(self.icon_size() + magnify::GAP);
         }
-        self.track = track_for(&tiles);
+        self.track = track_for(&tiles, self.icon_size());
         self.x = self.x.min(self.track.length);
         self.pages
             .retain(|key, _| tiles.iter().any(|t| t.key == *key));
@@ -232,11 +196,17 @@ impl Dock {
     fn host(&mut self, message: HostMessage, now: f64, effects: &mut Vec<Effect>) {
         match message {
             HostMessage::Config(c) => {
-                let height = self.height();
+                let (old_icon, height) = (self.icon_size(), self.height());
                 if !c.animate_opening {
                     self.bounces.clear();
                 }
                 self.config = Some(c);
+                let icon = self.icon_size();
+                if icon != old_icon {
+                    self.track = track_for(&self.tiles, icon);
+                    self.x = self.x.min(self.track.length);
+                    self.gap.set_width(icon + magnify::GAP);
+                }
                 if self.shown && self.height() != height {
                     effects.push(Effect::Resize);
                 }

@@ -9,7 +9,9 @@ import {skipped} from './icon-fit.js';
 import {encodeHost} from './protocol-host.js';
 import type {Display, Does, Item, Page, PageKind, View} from './protocol-page.js';
 import type {AppState, Config, Face, Layer, Tile} from './protocol-tiles.js';
-import {ANIMATE_OPENING_KEY, clampMagnification, MAGNIFICATION_KEY, SHOW_INDICATORS_KEY} from './settings.js';
+import {
+    ANIMATE_OPENING_KEY, clampIconSize, clampMagnification, ICON_SIZE_KEY, MAGNIFICATION_KEY, SHOW_INDICATORS_KEY,
+} from './settings.js';
 import {glyphRect} from './stacks/apps-model.js';
 import type {FolderStatus} from './stacks/folder-state.js';
 import {EMPTY_LABEL, isBrokenLink, statusNote, type FileFacts} from './stacks/list-model.js';
@@ -62,6 +64,7 @@ export function faceOf<I>(face: IconFace<I>, path: (icon: I) => string, fallback
 /** The settings the program follows itself (PROTOCOL.md "Settings"). */
 export function configOf(settings: {get_int(key: string): number; get_boolean(key: string): boolean}): Config {
     return {
+        iconSize: clampIconSize(settings.get_int(ICON_SIZE_KEY)),
         magnification: clampMagnification(settings.get_int(MAGNIFICATION_KEY)),
         showIndicators: settings.get_boolean(SHOW_INDICATORS_KEY),
         animateOpening: settings.get_boolean(ANIMATE_OPENING_KEY),

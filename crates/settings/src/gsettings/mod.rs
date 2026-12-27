@@ -33,6 +33,7 @@ pub mod keys {
     pub const MENUBAR_OPACITY: &str = "menubar-opacity";
     pub const MENUBAR_HIDDEN_ICONS: &str = "menubar-hidden-icons";
 
+    pub const DOCK_ICON_SIZE: &str = "dock-icon-size";
     pub const DOCK_MAGNIFICATION: &str = "dock-magnification";
     pub const DOCK_SHOW_INDICATORS: &str = "dock-show-indicators";
     pub const DOCK_ANIMATE_OPENING: &str = "dock-animate-opening";
@@ -141,6 +142,7 @@ pub struct DesktopSettings {
     pub menubar_hidden_icons: Vec<String>,
 
     // Dock
+    pub dock_icon_size: i32,
     pub dock_magnification: i32,
     pub dock_show_indicators: bool,
     pub dock_animate_opening: bool,
@@ -173,6 +175,7 @@ impl Default for DesktopSettings {
             menubar_opacity: 100,
             menubar_hidden_icons: Vec::new(),
 
+            dock_icon_size: 48,
             dock_magnification: 88,
             dock_show_indicators: true,
             dock_animate_opening: true,

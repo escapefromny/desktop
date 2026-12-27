@@ -2,7 +2,7 @@
 //! dropped files.
 use super::dock::{Dock, Effect, Popup, StackRequest, track_for};
 use super::tile::Kind;
-use crate::geometry::magnify::{EDGE_MARGIN, ICON, PADDING, THICK};
+use crate::geometry::magnify::{EDGE_MARGIN, PADDING};
 use crate::geometry::rect;
 use crate::log;
 use crate::protocol::ProgramMessage;
@@ -73,15 +73,16 @@ impl Dock {
     fn stack(&self, i: usize) -> Option<StackRequest> {
         let page = self.pages.get(&self.tiles.get(i)?.key)?.clone();
         let screen = self.screen?;
-        let mut rest = track_for(&self.tiles);
+        let icon_size = self.icon_size();
+        let mut rest = track_for(&self.tiles, icon_size);
         rest.compute(0.0, 0.0, 1.0);
         // It opens as far above the tile as the tile has grown.
-        let grown = ICON * (self.track.tiles.get(i)?.1 - 1.0).max(0.0);
+        let grown = icon_size * (self.track.tiles.get(i)?.1 - 1.0).max(0.0);
         let tile = (
             self.left() + rest.tiles.get(i)?.0,
-            screen.height - EDGE_MARGIN - PADDING - ICON / 2.0 - grown,
+            screen.height - EDGE_MARGIN - PADDING - icon_size / 2.0 - grown,
         );
-        let tall = EDGE_MARGIN + THICK + self.magnified() - ICON;
+        let tall = EDGE_MARGIN + self.thick() + self.magnified() - icon_size;
         let strip = [self.left(), screen.height - tall, self.track.length, tall];
         Some(StackRequest {
             page,
@@ -101,12 +102,13 @@ impl Dock {
             return effects;
         };
         // Where the icon ends up, even if it is still growing.
-        let mut full = track_for(&self.tiles);
+        let icon_size = self.icon_size();
+        let mut full = track_for(&self.tiles, icon_size);
         full.compute(self.x, 1.0, self.max_scale());
         let Some(&(c, s)) = full.tiles.get(i) else {
             return effects;
         };
-        let side = ICON * s;
+        let side = icon_size * s;
         let top = self.height() - EDGE_MARGIN - PADDING - side;
         let anchor = rect(self.left() + c - side / 2.0, top, side, side);
         let key = self.tiles[i].key.clone();

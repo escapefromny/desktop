@@ -34,12 +34,17 @@ fn stack(key: &str) -> Tile {
     }
 }
 
-fn config(magnification: u32, dots: bool, animate: bool) -> Event {
+fn config_with_size(icon_size: u32, magnification: u32, dots: bool, animate: bool) -> Event {
     Event::Host(HostMessage::Config(Config {
+        icon_size,
         magnification,
         show_indicators: dots,
         animate_opening: animate,
     }))
+}
+
+fn config(magnification: u32, dots: bool, animate: bool) -> Event {
+    config_with_size(48, magnification, dots, animate)
 }
 
 const SCREEN: Screen = Screen {
@@ -111,7 +116,7 @@ fn kinds(effects: &[Effect]) -> Vec<&'static str> {
 
 /// The window's x of tile `i`'s resting centre.
 fn at(d: &Dock, i: usize) -> f64 {
-    let mut rest = super::dock::track_for(&d.tiles);
+    let mut rest = super::dock::track_for(&d.tiles, d.icon_size());
     rest.compute(0.0, 0.0, 1.0);
     d.left() + rest.tiles[i].0
 }

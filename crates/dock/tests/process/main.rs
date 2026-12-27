@@ -170,8 +170,10 @@ fn stdin_that_cannot_be_read_is_a_failure_that_says_so() {
 #[test]
 fn a_first_line_that_is_not_this_hello_exits_with_the_protocol_status() {
     let s = Scratch::new("mismatch");
+    let other = VERSION + 1;
+    let wrong = format!("{{\"type\":\"hello\",\"version\":{other}}}\n");
     let lines = [
-        "{\"type\":\"hello\",\"version\":2}\n",
+        wrong.as_str(),
         "{\"type\":\"hello\",\"version\":0}\n",
         "{\"type\":\"ping\",\"id\":1}\n",
         "garbage\n",
@@ -188,9 +190,9 @@ fn a_first_line_that_is_not_this_hello_exits_with_the_protocol_status() {
         assert_eq!(stderr.lines().count(), 1, "one line for {line:?}: {stderr}");
         assert!(stderr.starts_with("efny-dock: "), "{stderr}");
     }
-    let out = talk(&s, "{\"type\":\"hello\",\"version\":2}\n", &[]);
+    let out = talk(&s, &wrong, &[]);
     assert!(
-        text(&out.stderr).contains("version 2"),
+        text(&out.stderr).contains(&format!("version {other}")),
         "{}",
         text(&out.stderr)
     );
@@ -199,8 +201,8 @@ fn a_first_line_that_is_not_this_hello_exits_with_the_protocol_status() {
 #[test]
 fn without_a_display_it_says_so_and_exits_with_its_own_status() {
     let s = Scratch::new("nodisplay");
-    let hello = "{\"type\":\"hello\",\"version\":1}\n";
-    let out = talk(&s, hello, &[]);
+    let hello = format!("{{\"type\":\"hello\",\"version\":{VERSION}}}\n");
+    let out = talk(&s, &hello, &[]);
     assert_eq!(code(&out), exit::NO_DISPLAY);
     only_hello(&out);
     let stderr = text(&out.stderr);
@@ -208,7 +210,7 @@ fn without_a_display_it_says_so_and_exits_with_its_own_status() {
     assert!(stderr.contains("WAYLAND_DISPLAY"), "{stderr}");
     // A display named but not there: gpui's connect fails inside it, and
     // that is the same status, one line and no panic message.
-    let out = talk(&s, hello, &[("WAYLAND_DISPLAY", "efny-dock-test-nowhere")]);
+    let out = talk(&s, &hello, &[("WAYLAND_DISPLAY", "efny-dock-test-nowhere")]);
     assert_eq!(code(&out), exit::NO_DISPLAY);
     only_hello(&out);
     let stderr = text(&out.stderr);

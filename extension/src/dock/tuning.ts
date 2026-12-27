@@ -17,6 +17,11 @@ export const TRASH_ICON = 'user-trash';
 export const TRASH_FULL_ICON = 'user-trash-full';
 export const TRASH_URI = 'trash:///';
 
+/** Resting icon size (`dock-icon-size`) in logical px. */
+export const ICON_SIZE_MIN = 16;
+export const ICON_SIZE_MAX = 128;
+export const ICON_SIZE_DEFAULT = 48;
+
 /**
  * Magnification (`dock-magnification`): magnified icon size in logical px,
  * 0 for Off.

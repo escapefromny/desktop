@@ -8,8 +8,10 @@ pub mod menu;
 mod pointer;
 pub mod screen;
 pub mod tile;
+mod types;
 
 #[cfg(test)]
 mod tests;
 
-pub use dock::{Dock, Effect, Popup, StackRequest};
+pub use dock::Dock;
+pub use types::{Effect, Popup, StackRequest};

@@ -4,10 +4,13 @@ import {readFileSync} from 'node:fs';
 
 import {skipped} from '../src/dock/icon-fit.js';
 import {
-    ANIMATE_OPENING_KEY, clampMagnification, CONFIG_KEYS, ENABLED_KEY, ICON_KEYS, ICON_NORMALIZE_SKIP_KEY, ITEM_KEYS,
-    MAGNIFICATION_KEY, readConfig, SHOW_APPS_BUTTON_KEY, SHOW_INDICATORS_KEY,
+    ANIMATE_OPENING_KEY, clampIconSize, clampMagnification, CONFIG_KEYS, ENABLED_KEY, ICON_KEYS,
+    ICON_NORMALIZE_SKIP_KEY, ICON_SIZE_KEY, ITEM_KEYS, MAGNIFICATION_KEY, readConfig, SHOW_APPS_BUTTON_KEY,
+    SHOW_INDICATORS_KEY,
 } from '../src/dock/settings.js';
-import {MAGNIFICATION_DEFAULT, MAGNIFICATION_MAX, MAGNIFICATION_MIN} from '../src/dock/tuning.js';
+import {
+    ICON_SIZE_DEFAULT, ICON_SIZE_MAX, ICON_SIZE_MIN, MAGNIFICATION_DEFAULT, MAGNIFICATION_MAX, MAGNIFICATION_MIN,
+} from '../src/dock/tuning.js';
 import {FakeDockSettings} from './dock-fakes.js';
 
 const SCHEMA = readFileSync('schemas/org.gnome.shell.extensions.escapefromny.gschema.xml', 'utf8');
@@ -19,15 +22,27 @@ function keyBlock(name: string): string {
 }
 
 describe('dock settings: parsing', () => {
-    test('readConfig reads the active dock config keys and clamps magnification', () => {
+    test('readConfig reads the active dock config keys and clamps size and magnification', () => {
         const s = new FakeDockSettings();
+        s.values.set(ICON_SIZE_KEY, 64);
         s.values.set(SHOW_INDICATORS_KEY, false);
         s.values.set(MAGNIFICATION_KEY, 300);
         s.values.set(ANIMATE_OPENING_KEY, false);
         s.values.set(SHOW_APPS_BUTTON_KEY, false);
         assert.deepEqual(readConfig(s), {
-            showIndicators: false, magnification: 128, animateOpening: false, showAppsButton: false,
+            iconSize: 64, showIndicators: false, magnification: 128, animateOpening: false, showAppsButton: false,
         });
+    });
+
+    test('icon size is clamped to 16-128 and rounded', () => {
+        assert.equal(clampIconSize(0), ICON_SIZE_MIN);
+        assert.equal(clampIconSize(-4), ICON_SIZE_MIN);
+        assert.equal(clampIconSize(15), 16);
+        assert.equal(clampIconSize(48), 48);
+        assert.equal(clampIconSize(63.6), 64);
+        assert.equal(clampIconSize(128), 128);
+        assert.equal(clampIconSize(129), ICON_SIZE_MAX);
+        assert.equal(clampIconSize(Number.NaN), ICON_SIZE_DEFAULT);
     });
 
     test('magnification: 0 is Off, the rest is clamped to 16-128 and rounded', () => {
@@ -44,7 +59,7 @@ describe('dock settings: parsing', () => {
     });
 
     test('key groups stay disjoint', () => {
-        assert.deepEqual([...CONFIG_KEYS], [MAGNIFICATION_KEY, SHOW_INDICATORS_KEY, ANIMATE_OPENING_KEY]);
+        assert.deepEqual([...CONFIG_KEYS], [ICON_SIZE_KEY, MAGNIFICATION_KEY, SHOW_INDICATORS_KEY, ANIMATE_OPENING_KEY]);
         assert.deepEqual([...ICON_KEYS], [ICON_NORMALIZE_SKIP_KEY]);
         for (const k of CONFIG_KEYS) {
             assert.ok(!(ITEM_KEYS as readonly string[]).includes(k));
@@ -66,6 +81,14 @@ describe('dock settings: schema', () => {
         const k = keyBlock(ENABLED_KEY);
         assert.match(k, /type=b/);
         assert.match(k, /<default>true<\/default>/);
+    });
+
+    test('dock-icon-size: 16 to 128, default 48', () => {
+        const k = keyBlock(ICON_SIZE_KEY);
+        assert.match(k, /type=i/);
+        assert.match(k, new RegExp(`<range min="${ICON_SIZE_MIN}" max="${ICON_SIZE_MAX}"/>`));
+        assert.match(k, new RegExp(`<default>${ICON_SIZE_DEFAULT}</default>`));
+        assert.equal(ICON_SIZE_DEFAULT, 48);
     });
 
     test('dock-magnification: 0 (Off) to 128, default 88', () => {
@@ -91,7 +114,7 @@ describe('dock settings: schema', () => {
     });
 
     test('dropped in-shell keys are absent from the schema', () => {
-        for (const dropped of ['dock-renderer', 'dock-position', 'dock-icon-size', 'dock-autohide', 'dock-debug-overlay']) {
+        for (const dropped of ['dock-renderer', 'dock-position', 'dock-autohide', 'dock-debug-overlay']) {
             assert.doesNotMatch(SCHEMA, new RegExp(`<key name="${dropped}"`));
         }
     });

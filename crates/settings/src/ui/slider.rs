@@ -17,24 +17,29 @@ const KNOB_SIZE: Pixels = px(16.0);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SliderKind {
     MenubarOpacity,
+    DockIconSize,
     DockMagnification,
 }
 
 impl SliderKind {
     pub fn min(self) -> i32 {
-        0
+        match self {
+            Self::DockIconSize => 16,
+            Self::MenubarOpacity | Self::DockMagnification => 0,
+        }
     }
 
     pub fn max(self) -> i32 {
         match self {
             Self::MenubarOpacity => 100,
-            Self::DockMagnification => 128,
+            Self::DockIconSize | Self::DockMagnification => 128,
         }
     }
 
     pub fn id(self) -> &'static str {
         match self {
             Self::MenubarOpacity => "slider-menubar-opacity",
+            Self::DockIconSize => "slider-dock-icon-size",
             Self::DockMagnification => "slider-dock-magnification",
         }
     }
@@ -42,6 +47,7 @@ impl SliderKind {
     pub fn format_value(self, value: i32) -> String {
         match self {
             Self::MenubarOpacity => format!("{value}%"),
+            Self::DockIconSize => format!("{value} px"),
             Self::DockMagnification => {
                 if value <= 0 {
                     "Off".to_owned()
@@ -57,6 +63,7 @@ impl SliderKind {
 #[derive(Debug, Default)]
 pub struct SliderState {
     pub opacity_bounds: Rc<Cell<Bounds<Pixels>>>,
+    pub icon_size_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub mag_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub active: Option<SliderKind>,
 }
@@ -65,6 +72,7 @@ impl SliderState {
     pub fn bounds_for(&self, kind: SliderKind) -> &Rc<Cell<Bounds<Pixels>>> {
         match kind {
             SliderKind::MenubarOpacity => &self.opacity_bounds,
+            SliderKind::DockIconSize => &self.icon_size_bounds,
             SliderKind::DockMagnification => &self.mag_bounds,
         }
     }
@@ -164,6 +172,7 @@ impl SettingsView {
         let val = value_at(x, track, kind.min(), kind.max());
         match kind {
             SliderKind::MenubarOpacity => self.settings.menubar_opacity = val,
+            SliderKind::DockIconSize => self.settings.dock_icon_size = val,
             SliderKind::DockMagnification => self.settings.dock_magnification = val,
         }
         cx.notify();
@@ -188,6 +197,10 @@ impl SettingsView {
             SliderKind::MenubarOpacity => {
                 let value = self.settings.menubar_opacity;
                 self.write_gsetting(move |store| store.set_int(keys::MENUBAR_OPACITY, value));
+            }
+            SliderKind::DockIconSize => {
+                let value = self.settings.dock_icon_size;
+                self.write_gsetting(move |store| store.set_int(keys::DOCK_ICON_SIZE, value));
             }
             SliderKind::DockMagnification => {
                 let value = self.settings.dock_magnification;
@@ -252,6 +265,9 @@ mod tests {
     fn magnification_formats_zero_as_off() {
         assert_eq!(SliderKind::DockMagnification.format_value(0), "Off");
         assert_eq!(SliderKind::DockMagnification.format_value(88), "88 px");
+        assert_eq!(SliderKind::DockIconSize.format_value(48), "48 px");
+        assert_eq!(SliderKind::DockIconSize.min(), 16);
+        assert_eq!(SliderKind::DockIconSize.max(), 128);
         assert_eq!(SliderKind::MenubarOpacity.format_value(75), "75%");
     }
 }
