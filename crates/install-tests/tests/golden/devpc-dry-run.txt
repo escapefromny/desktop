@@ -6,8 +6,6 @@
 + cargo build --release --locked --manifest-path <scratch>/repo/Cargo.toml --target-dir <scratch>/home/.cache/escapefromny/build.XXXXXX/cargo -p escapefromny -p efny-dock -p efny-menubar -p cabbie
 + <scratch>/repo/extension/node_modules/.bin/tsc -p <scratch>/repo/extension/tsconfig.json --outDir <scratch>/home/.cache/escapefromny/build.XXXXXX/extension
 + cp -R <scratch>/repo/extension/resources/. <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/
-+ mkdir -p <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/roundedCorners/effect/shader
-+ cp <scratch>/repo/extension/src/roundedCorners/effect/shader/rounded.frag <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/roundedCorners/effect/shader/
 + mkdir -p <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/schemas
 + cp <scratch>/repo/extension/schemas/org.gnome.shell.extensions.escapefromny.gschema.xml <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/schemas/
 + glib-compile-schemas --strict <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/schemas

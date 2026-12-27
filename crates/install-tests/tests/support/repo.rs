@@ -62,10 +62,6 @@ pub fn fake_checkout(s: &Scratch) {
         &ext.join("schemas/org.gnome.shell.extensions.escapefromny.gschema.xml"),
         "<schemalist/>\n",
     );
-    write(
-        &ext.join("src/roundedCorners/effect/shader/rounded.frag"),
-        "// frag\n",
-    );
     write(&ext.join("src/extension.ts"), "// not compiled here\n");
     write_exec(
         &ext.join("node_modules/.bin/tsc"),
@@ -74,7 +70,6 @@ pub fn fake_checkout(s: &Scratch) {
              while [ $# -gt 0 ]; do case $1 in --outDir) out=$2; shift ;; esac; shift; done\n\
              mkdir -p \"$out/window-buttons\" || exit 1\n\
              echo '// built' >\"$out/extension.js\"\n\
-             echo '// built' >\"$out/prefs.js\"\n\
              echo '// reset' >\"$out/window-buttons/reset.js\"\n",
             log = s.dir.join("build.log").display()
         ),

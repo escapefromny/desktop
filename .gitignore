@@ -1,4 +1,7 @@
 /target/
+extension/node_modules/
+extension/build/
+extension/target/
 
 # Editors and OS cruft
 .DS_Store

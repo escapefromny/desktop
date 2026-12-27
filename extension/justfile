@@ -1,0 +1,111 @@
+# The build and the unit tests need node.
+# The D-Bus and gjs tests need gjs on Linux.
+
+set shell := ['bash', '-c']
+
+buildDir := './build'
+uuid := 'snake@escapefromny'
+
+# Linux host and directory for `test-dbus-remote`. Never point the directory
+# at a Syncthing folder such as /home/tester/work.
+remoteHost := env_var_or_default('EFNY_REMOTE_HOST', 'buildserver')
+remoteDir := env_var_or_default('EFNY_REMOTE_DIR', '/home/tester/build/escapefromny/extension')
+
+# Compile the extension
+build: clean
+  npm install
+  npx tsc --outDir {{buildDir}}
+
+  # Copy non-TS resources
+  cp -r ./resources/* {{buildDir}}
+
+  # Compile GSettings schemas
+  mkdir -p {{buildDir}}/schemas
+  cp ./schemas/*.xml {{buildDir}}/schemas/
+  glib-compile-schemas --strict {{buildDir}}/schemas/
+
+# Installing is the repository's installer's job: `sh install/install.sh
+# install` from the repository root builds, installs and enables the
+# extension (install/README.md).
+
+# Delete the build directory
+clean:
+  rm -rf {{buildDir}}
+
+# Compile and run the unit tests (pure logic only; no GNOME needed)
+test:
+  rm -rf ./target/test
+  npm install
+  npx tsc -p tsconfig.test.json
+  node --test './target/test/tests/**/*.test.js'
+
+# Window buttons' Gio layer, the Flatpak overrides edit through GLib's
+# key-file code, and the uninstall reset, against a scratch HOME,
+# XDG dirs and GSETTINGS_BACKEND=memory, with no display or bus (Linux with
+# gjs; builds into the scratch dir). Loads no GTK.
+test-window-buttons:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  s=$(mktemp -d "${TMPDIR:-/tmp}/efny-wb-test.XXXXXX")
+  trap 'trap - EXIT INT TERM; rm -r "$s"' EXIT
+  ./node_modules/.bin/tsc -p tsconfig.json --outDir "$s/build"
+  mkdir -p "$s/tests" "$s/home" "$s/cfg" "$s/data" "$s/state" "$s/cache" "$s/run"
+  cp -r tests/gjs "$s/tests/"
+  chmod 700 "$s/run"
+  cd "$s"
+  for t in window-buttons-io window-buttons-keyfile window-buttons-reset; do
+    env -i PATH=/usr/bin:/bin LANG=C.UTF-8 HOME="$s/home" \
+      XDG_CONFIG_HOME="$s/cfg" XDG_DATA_HOME="$s/data" XDG_STATE_HOME="$s/state" \
+      XDG_CACHE_HOME="$s/cache" XDG_RUNTIME_DIR="$s/run" GSETTINGS_BACKEND=memory \
+      timeout -k 5 60 gjs -m "tests/gjs/$t.js"
+  done
+
+# The dock host's reader and writer of the program's pipes, and its
+# deadlines, over real pipes with sh, perl and yes children, with no display
+# or bus (Linux with gjs; builds into the scratch dir). Each case runs alone,
+# its child killed at its end, within 30 s and 8 GiB of address space.
+test-dock-reader:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  s=$(mktemp -d "${TMPDIR:-/tmp}/efny-reader-test.XXXXXX")
+  trap 'trap - EXIT INT TERM; rm -r "$s"' EXIT
+  ./node_modules/.bin/tsc -p tsconfig.json --outDir "$s/build"
+  mkdir -p "$s/tests" "$s/home"
+  cp -r tests/gjs "$s/tests/"
+  cd "$s"
+  run() {
+    env -i PATH=/usr/bin:/bin LANG=C.UTF-8 HOME="$s/home" \
+      prlimit --core=1:1 --as=$((8*1024*1024*1024)) -- timeout -k 5 30 gjs -m "tests/gjs/$1.js" "$2"
+  }
+  for c in frames frames-busy memory bytes stop; do run dock-reader "$c"; done
+  for c in full order hung now ends memory; do run dock-writer "$c"; done
+  for c in stall overrun busy hello-stall hung silent; do run dock-deadlines "$c"; done
+
+# Opt-in: the GTK 3/4 parse check of the shipped window-button stylesheets.
+# It loads GTK with no display (every url() parsed as none, so no image is
+# loaded); prefer running it inside a headless session. Scrubbed env and
+# scratch dirs as above.
+test-window-buttons-css:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  s=$(mktemp -d "${TMPDIR:-/tmp}/efny-wb-css.XXXXXX")
+  trap 'trap - EXIT INT TERM; rm -r "$s"' EXIT
+  mkdir -p "$s/build" "$s/tests" "$s/home" "$s/cfg" "$s/data" "$s/state" "$s/cache" "$s/run"
+  cp -r ./resources/* "$s/build/"
+  cp -r tests/gjs "$s/tests/"
+  chmod 700 "$s/run"
+  cd "$s"
+  env -i PATH=/usr/bin:/bin LANG=C.UTF-8 HOME="$s/home" \
+    XDG_CONFIG_HOME="$s/cfg" XDG_DATA_HOME="$s/data" XDG_STATE_HOME="$s/state" \
+    XDG_CACHE_HOME="$s/cache" XDG_RUNTIME_DIR="$s/run" GSETTINGS_BACKEND=memory \
+    timeout -k 5 60 gjs -m tests/gjs/window-buttons-css.js
+
+# D-Bus integration test on a private bus (Linux with gjs; needs build/ from `just build`)
+test-dbus:
+  dbus-run-session -- timeout -k 5 60 gjs -m tests/gjs/dbus-integration.js
+
+# Build here, then run the D-Bus integration test on the Linux host (EFNY_REMOTE_HOST, EFNY_REMOTE_DIR)
+test-dbus-remote: build
+  ssh {{remoteHost}} mkdir -p {{remoteDir}}
+  rsync -aR --delete ./build ./tests/gjs {{remoteHost}}:{{remoteDir}}/
+  ssh {{remoteHost}} 'cd {{remoteDir}} && dbus-run-session -- timeout -k 5 60 gjs -m tests/gjs/dbus-integration.js'

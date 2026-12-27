@@ -1,0 +1,9 @@
+{
+    "name": "Escape from New York",
+    "description": "macOS-like experience for GNOME Shell.",
+    "uuid": "snake@escapefromny",
+    "version-name": "0.2.0",
+    "url": "",
+    "shell-version": ["50"],
+    "settings-schema": "org.gnome.shell.extensions.escapefromny"
+}

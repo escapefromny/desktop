@@ -1,5 +1,6 @@
 //! The files the installer installs as they are, held to what reads them:
-//! its paths block to these tests' paths, and snake's unit to snake.
+//! its paths block to these tests' paths, snake's unit to snake, and the
+//! dock and menu bar hosts' program paths to theirs.
 
 mod support;
 
@@ -117,4 +118,40 @@ fn the_cabbie_unit_starts_the_installed_binary() {
         format!("{CABBIE_EXE} serve")
     );
     assert!(asset("cabbie.service").contains(&format!("# Installed to {CABBIE_UNIT} ")));
+}
+
+/// The dock host (extension/src/dock/program.ts) starts the dock from one
+/// fixed path; it must be where the installer puts it.
+#[test]
+fn the_dock_host_starts_the_installed_dock() {
+    let program = fs::read_to_string(repo_root().join("extension/src/dock/program.ts")).unwrap();
+    let paths: Vec<&str> = program
+        .lines()
+        .filter_map(|l| l.strip_prefix("export const PROGRAM_PATH = '"))
+        .filter_map(|rest| rest.strip_suffix("';"))
+        .collect();
+    assert_eq!(
+        paths,
+        [EFNY_DOCK_EXE],
+        "dock/program.ts declares PROGRAM_PATH once"
+    );
+    assert_eq!(paths_block()["EFNY_DOCK_EXE"], EFNY_DOCK_EXE);
+}
+
+/// The menu bar host (extension/src/menubar/program.ts) starts the menu bar
+/// from one fixed path; it must be where the installer puts it.
+#[test]
+fn the_menubar_host_starts_the_installed_menubar() {
+    let program = fs::read_to_string(repo_root().join("extension/src/menubar/program.ts")).unwrap();
+    let paths: Vec<&str> = program
+        .lines()
+        .filter_map(|l| l.strip_prefix("export const PROGRAM_PATH = '"))
+        .filter_map(|rest| rest.strip_suffix("';"))
+        .collect();
+    assert_eq!(
+        paths,
+        [EFNY_MENUBAR_EXE],
+        "menubar/program.ts declares PROGRAM_PATH once"
+    );
+    assert_eq!(paths_block()["EFNY_MENUBAR_EXE"], EFNY_MENUBAR_EXE);
 }

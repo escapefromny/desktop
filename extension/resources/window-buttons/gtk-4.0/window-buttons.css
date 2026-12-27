@@ -1,0 +1,144 @@
+/* EscapeFromNY window buttons, GTK 4 (plain GTK, libadwaita and Mutter's
+ * X11 window frames).
+ *
+ * Imported from the user's gtk.css. User CSS outranks the theme for every
+ * property it sets, so each rule sets every property a theme styles on the
+ * title buttons. The button keeps its full size as the hit target; the
+ * 12 px circle is drawn on its image. Glyphs are background images of the
+ * image, shown while the pointer is anywhere over the button group.
+ */
+
+@define-color efny_close #FF5F57;
+@define-color efny_close_ring #E2463F;
+@define-color efny_minimize #FEBC2E;
+@define-color efny_minimize_ring #E1A116;
+@define-color efny_zoom #28C840;
+@define-color efny_zoom_ring #12AC28;
+@define-color efny_backdrop_light #D4D4D4;
+@define-color efny_backdrop_light_ring #BDBDBD;
+@define-color efny_backdrop_dark #545454;
+@define-color efny_backdrop_dark_ring #474747;
+
+windowcontrols {
+  border-spacing: 0;
+}
+
+/* 12 px content plus 4 px padding: a 20 px button, so centres are 20 px
+ * apart and the whole 20 px square is clickable. */
+windowcontrols > button.close,
+windowcontrols > button.minimize,
+windowcontrols > button.maximize {
+  min-width: 12px;
+  min-height: 12px;
+  padding: 4px;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  color: inherit;
+  opacity: 1;
+  filter: none;
+  transition: none;
+}
+
+windowcontrols > button.close > image,
+windowcontrols > button.minimize > image,
+windowcontrols > button.maximize > image {
+  min-width: 12px;
+  min-height: 12px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 50%;
+  outline: none;
+  opacity: 1;
+  filter: none;
+  transition: none;
+  /* The stock symbolic icon is drawn in `color`: hide it. */
+  color: transparent;
+  -gtk-icon-size: 12px;
+  -gtk-icon-shadow: none;
+  background-image: none;
+  background-position: center;
+  background-size: 12px 12px;
+  background-repeat: no-repeat;
+}
+
+windowcontrols > button.close > image {
+  background-color: @efny_close;
+  box-shadow: inset 0 0 0 1px @efny_close_ring;
+}
+
+windowcontrols > button.minimize > image {
+  background-color: @efny_minimize;
+  box-shadow: inset 0 0 0 1px @efny_minimize_ring;
+}
+
+windowcontrols > button.maximize > image {
+  background-color: @efny_zoom;
+  box-shadow: inset 0 0 0 1px @efny_zoom_ring;
+}
+
+/* Unfocused window: flat grey circles, no glyphs. */
+windowcontrols:backdrop > button.close > image,
+windowcontrols:backdrop > button.minimize > image,
+windowcontrols:backdrop > button.maximize > image {
+  background-color: @efny_backdrop_light;
+  background-image: none;
+  box-shadow: inset 0 0 0 1px @efny_backdrop_light_ring;
+}
+
+@media (prefers-color-scheme: dark) {
+  windowcontrols:backdrop > button.close > image,
+  windowcontrols:backdrop > button.minimize > image,
+  windowcontrols:backdrop > button.maximize > image {
+    background-color: @efny_backdrop_dark;
+    box-shadow: inset 0 0 0 1px @efny_backdrop_dark_ring;
+  }
+}
+
+/* Pointer over the group, focused or not: colour and all three glyphs. */
+windowcontrols:hover > button.close > image,
+windowcontrols:backdrop:hover > button.close > image {
+  background-color: @efny_close;
+  background-image: url("close.svg");
+  box-shadow: inset 0 0 0 1px @efny_close_ring;
+}
+
+windowcontrols:hover > button.minimize > image,
+windowcontrols:backdrop:hover > button.minimize > image {
+  background-color: @efny_minimize;
+  background-image: url("minimize.svg");
+  box-shadow: inset 0 0 0 1px @efny_minimize_ring;
+}
+
+windowcontrols:hover > button.maximize > image,
+windowcontrols:backdrop:hover > button.maximize > image {
+  background-color: @efny_zoom;
+  background-image: url("zoom.svg");
+  box-shadow: inset 0 0 0 1px @efny_zoom_ring;
+}
+
+/* Pressed: the button darkens by 15 %; no size change. */
+windowcontrols:hover > button.close:active > image,
+windowcontrols:backdrop:hover > button.close:active > image {
+  background-color: mix(@efny_close, black, 0.15);
+  background-image: url("close.svg");
+  box-shadow: inset 0 0 0 1px mix(@efny_close_ring, black, 0.15);
+}
+
+windowcontrols:hover > button.minimize:active > image,
+windowcontrols:backdrop:hover > button.minimize:active > image {
+  background-color: mix(@efny_minimize, black, 0.15);
+  background-image: url("minimize.svg");
+  box-shadow: inset 0 0 0 1px mix(@efny_minimize_ring, black, 0.15);
+}
+
+windowcontrols:hover > button.maximize:active > image,
+windowcontrols:backdrop:hover > button.maximize:active > image {
+  background-color: mix(@efny_zoom, black, 0.15);
+  background-image: url("zoom.svg");
+  box-shadow: inset 0 0 0 1px mix(@efny_zoom_ring, black, 0.15);
+}

@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.escapefromny"
+          path="/org/gnome/shell/extensions/escapefromny/">
+
+    <key name="menubar-enabled" type="b">
+      <default>true</default>
+      <summary>Replace the panel with the EscapeFromNY menu bar</summary>
+      <description>Run efny-menubar in the place of GNOME's top panel. The panel comes back when it is off, or when the menu bar cannot be kept running.</description>
+    </key>
+
+    <key name="keyboard-enabled" type="b">
+      <default>false</default>
+      <summary>Enable Mac keys</summary>
+      <description>Have the cabbie daemon remap keyboard shortcuts for a macOS-like experience. Off sends SetEnabled(false) to cabbie and stops pushing window focus to it.</description>
+    </key>
+
+    <key name="window-buttons-enabled" type="b">
+      <default>true</default>
+      <summary>Enable Mac window buttons</summary>
+      <description>Give GTK 3 and GTK 4 apps macOS-style close, minimize and zoom buttons on the left: adds one import line to ~/.config/gtk-3.0/gtk.css and ~/.config/gtk-4.0/gtk.css, sets the button layout, and lets Flatpak apps read those directories. Off removes exactly what was added and restores the previous button layout unless it was changed since. Applies to apps started afterwards. Open apps, Flatpak apps included, change when restarted; X11 window frames change after the next login.</description>
+    </key>
+
+    <key name="dock-enabled" type="b">
+      <default>true</default>
+      <summary>Enable the dock</summary>
+      <description>Show a macOS-style dock on the primary monitor with pinned favorites, running apps, Show Apps and Trash.</description>
+    </key>
+
+    <key name="dock-show-indicators" type="b">
+      <default>true</default>
+      <summary>Show indicators for open applications</summary>
+      <description>Draw a small dot on the screen-edge side of each running app's icon.</description>
+    </key>
+
+    <key name="dock-magnification" type="i">
+      <range min="0" max="128"/>
+      <default>88</default>
+      <summary>Dock magnification (px)</summary>
+      <description>Size in logical pixels an icon grows to under the pointer; 0 turns magnification off. Values from 1 to 15 count as 16. A size at or below the icon size does not magnify.</description>
+    </key>
+
+    <key name="dock-animate-opening" type="b">
+      <default>true</default>
+      <summary>Animate opening applications</summary>
+      <description>Bounce an app's icon in the dock while the app starts.</description>
+    </key>
+
+    <key name="dock-show-recent" type="b">
+      <default>true</default>
+      <summary>Show suggested and recent apps in Dock</summary>
+      <description>Show the last three apps launched that are not pinned, after a separator.</description>
+    </key>
+
+    <key name="dock-show-apps-button" type="b">
+      <default>true</default>
+      <summary>Show Apps button in Dock</summary>
+      <description>Show the Show Apps tile, which opens the app grid, at the start of the dock. When off the dock starts with its first app, or with Trash when there are none; the app grid is still reachable with Super+A.</description>
+    </key>
+
+    <key name="dock-recent-apps" type="as">
+      <default>[]</default>
+      <summary>Recent apps (internal)</summary>
+      <description>App IDs of the last apps launched that are not pinned, newest first, at most three. Kept by the dock.</description>
+    </key>
+
+    <key name="dock-replaced-docks" type="as">
+      <default>[]</default>
+      <summary>Docks turned off by this dock (internal)</summary>
+      <description>UUIDs of the other dock extensions (Ubuntu Dock, Dash to Dock) this dock turned off while it is on, so they are turned back on when it goes off. Kept by the dock.</description>
+    </key>
+
+    <key name="dock-icon-normalize-skip" type="as">
+      <default>[]</default>
+      <summary>Dock icons drawn without normalizing (hidden)</summary>
+      <description>App IDs (with or without .desktop, or show-apps and trash for the dock's own items) whose icons the dock draws exactly as their artwork comes. Every other icon is scaled so its visible part fills the same share of its tile, and moved so its visible edge toward the screen edge lines up with the others.</description>
+    </key>
+
+    <key name="dock-stacks" type="aa{ss}">
+      <default>[{'path': 'xdg:download', 'sort': 'date-created', 'order': 'descending', 'display': 'stack', 'view': 'fan'}]</default>
+      <summary>Folder stacks in the dock</summary>
+      <description>The folders shown as stacks between the dock's separator and Trash, in dock order. Each entry is a dictionary of strings: path (an absolute folder path, or xdg:download for the Downloads folder named in user-dirs.dirs), sort (name, date-modified, date-created or kind), order (ascending or descending), display (folder or stack) and view (fan, grid or list). A missing or unknown value takes that folder's default: Date Created, newest first, Stack and Fan for Downloads; Name, A to Z, Folder and Grid for other folders. Entries without a path, and a second entry for the same folder, are ignored. Other fields are kept as they are.</description>
+    </key>
+
+    <key name="dock-stacks-show-applications" type="b">
+      <default>true</default>
+      <summary>Show Applications stack</summary>
+      <description>Show a stack of the installed apps first among the dock's stacks.</description>
+    </key>
+
+    <key name="dock-stacks-applications-order" type="s">
+      <choices>
+        <choice value="ascending"/>
+        <choice value="descending"/>
+      </choices>
+      <default>'ascending'</default>
+      <summary>Applications stack order</summary>
+      <description>The Applications stack is sorted by name: ascending is A to Z, descending Z to A.</description>
+    </key>
+
+    <key name="dock-stacks-applications-display" type="s">
+      <choices>
+        <choice value="folder"/>
+        <choice value="stack"/>
+      </choices>
+      <default>'folder'</default>
+      <summary>Applications stack tile</summary>
+      <description>What the Applications stack's tile shows: folder draws an applications folder icon, stack piles its first few apps.</description>
+    </key>
+
+    <key name="dock-stacks-applications-view" type="s">
+      <choices>
+        <choice value="fan"/>
+        <choice value="grid"/>
+        <choice value="list"/>
+      </choices>
+      <default>'grid'</default>
+      <summary>Applications stack view</summary>
+      <description>How the Applications stack opens: as a fan, a grid or a list.</description>
+    </key>
+
+    <key name="toggle-mac-keys" type="as">
+      <default>[]</default>
+      <summary>Toggle Mac keys</summary>
+      <description>Keybinding that does what clicking the Mac keys Quick Settings tile does. Unbound by default.</description>
+    </key>
+
+    <key name="quit-app" type="as">
+      <default>['&lt;Control&gt;&lt;Alt&gt;&lt;Super&gt;q']</default>
+      <summary>Quit the focused app</summary>
+      <description>Keybinding that asks the focused app to quit, or closes its windows. cabbie maps Cmd-Q to it.</description>
+    </key>
+
+    <key name="hide-app" type="as">
+      <default>['&lt;Control&gt;&lt;Alt&gt;&lt;Super&gt;h']</default>
+      <summary>Hide the focused app</summary>
+      <description>Keybinding that minimizes every window of the focused app. cabbie maps Cmd-H to it.</description>
+    </key>
+
+    <key name="hide-others" type="as">
+      <default>['&lt;Control&gt;&lt;Shift&gt;&lt;Alt&gt;&lt;Super&gt;h']</default>
+      <summary>Hide the other apps</summary>
+      <description>Keybinding that minimizes the normal windows of every app but the focused one. cabbie maps Option-Cmd-H to it.</description>
+    </key>
+
+    <!-- Mission Control and Launchpad keys -->
+    <key name="keys-enabled" type="b">
+      <default>true</default>
+      <summary>Mission Control and Launchpad keys</summary>
+      <description>Binds the Mission Control and Launchpad keys.</description>
+    </key>
+
+    <key name="key-mission-control" type="as">
+      <default>['XF86LaunchA']</default>
+      <summary>Mission Control</summary>
+      <description>Keybinding that opens or closes the overview. Active while keys-enabled is on. An empty list unbinds it.</description>
+    </key>
+
+    <key name="key-launchpad" type="as">
+      <default>['XF86LaunchB']</default>
+      <summary>Launchpad</summary>
+      <description>Keybinding that shows the app grid, or closes the overview when the app grid is showing. Active while keys-enabled is on. An empty list unbinds it.</description>
+    </key>
+
+  </schema>
+</schemalist>

@@ -1,0 +1,13 @@
+{
+    "name": "escapefromny-extension",
+    "version": "0.2.0",
+    "description": "GNOME Shell extension for Escape from New York daemon",
+    "author": "Brandon Sneed",
+    "license": "GPL-3.0-or-later",
+    "type": "module",
+    "main": "src/extension.ts",
+    "devDependencies": {
+        "@girs/gnome-shell": "^49.0.1",
+        "typescript": "^5.7.2"
+    }
+}

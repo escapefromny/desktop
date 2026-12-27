@@ -239,9 +239,6 @@ fn a_dry_run_builds_nothing_and_prints_the_build() {
                 "+ {repo}/extension/node_modules/.bin/tsc -p {repo}/extension/tsconfig.json --outDir {cache}/build.XXXXXX/extension\n"
             ),
             &format!("+ cp -R {repo}/extension/resources/. {cache}/build.XXXXXX/extension/\n"),
-            &format!(
-                "+ cp {repo}/extension/src/roundedCorners/effect/shader/rounded.frag {cache}/build.XXXXXX/extension/roundedCorners/effect/shader/\n"
-            ),
             &format!("+ glib-compile-schemas --strict {cache}/build.XXXXXX/extension/schemas\n"),
             "(after the build, which a dry run does not do)\n",
         ],

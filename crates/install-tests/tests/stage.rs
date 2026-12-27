@@ -97,8 +97,6 @@ fn stages_everything(shell: &str, keys: bool) {
         [
             "extension.js",
             "metadata.json",
-            "prefs.js",
-            "roundedCorners/effect/shader/rounded.frag",
             "schemas/gschemas.compiled",
             "schemas/org.gnome.shell.extensions.escapefromny.gschema.xml",
             "stylesheet.css",
@@ -109,7 +107,7 @@ fn stages_everything(shell: &str, keys: bool) {
     );
     assert_eq!(
         tree_files(&s.dest()).len(),
-        files.len() + 9,
+        files.len() + 7,
         "{shell}: nothing outside the root and the extension"
     );
     assert_eq!(s.calls(), "", "{shell}: nothing live may run under DESTDIR");

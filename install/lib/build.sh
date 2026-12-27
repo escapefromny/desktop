@@ -80,11 +80,6 @@ build_all() {
     out=$build/extension
     run "$tsc" -p "$src/tsconfig.json" --outDir "$out"
     run cp -R "$src/resources/." "$out/"
-    set -- "$src"/src/roundedCorners/effect/shader/*.frag
-    if present "$1"; then
-        run mkdir -p "$out/roundedCorners/effect/shader"
-        run cp "$@" "$out/roundedCorners/effect/shader/"
-    fi
     run mkdir -p "$out/schemas"
     run cp "$src"/schemas/*.xml "$out/schemas/"
     run glib-compile-schemas --strict "$out/schemas"
