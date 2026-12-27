@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use gpui::{App, Context, Entity, FocusHandle, Subscription, Window, prelude::*};
 
 use crate::adwaita::{Appearance, Palette};
-use crate::cabbie_status::{self, CabbieStatus};
 use crate::gsettings::{DesktopSettings, Monitor, Store};
+use crate::health::HealthSnapshot;
 use crate::tray_config::{self, LiveTrayItem, TrayConfig};
 use crate::window;
 
@@ -17,6 +17,7 @@ mod dock_path;
 mod dock_stacks;
 mod dropdown;
 mod general;
+mod health;
 mod keyboard;
 mod menubar;
 mod segmented;
@@ -40,10 +41,11 @@ pub enum Section {
     MenuBar,
     Dock,
     Keyboard,
+    Health,
 }
 
 impl Section {
-    pub(super) const ALL: [Self; 4] = [Self::General, Self::MenuBar, Self::Dock, Self::Keyboard];
+    pub(super) const MAIN: [Self; 4] = [Self::General, Self::MenuBar, Self::Dock, Self::Keyboard];
 
     pub(super) fn title(self) -> &'static str {
         match self {
@@ -51,6 +53,7 @@ impl Section {
             Self::MenuBar => "Menu Bar",
             Self::Dock => "Dock",
             Self::Keyboard => "Keyboard",
+            Self::Health => "Health",
         }
     }
 
@@ -60,6 +63,7 @@ impl Section {
             Self::MenuBar => "▬",
             Self::Dock => "⊞",
             Self::Keyboard => "⌨",
+            Self::Health => "♥",
         }
     }
 }
@@ -90,8 +94,8 @@ pub struct SettingsView {
     pub(super) sliders: SliderState,
     pub(super) open_dropdown: Option<DropdownId>,
     pub(super) recording_shortcut: Option<ShortcutSlot>,
-    pub(super) cabbie: Option<CabbieStatus>,
-    pub(super) cabbie_loading: bool,
+    pub(super) health: Option<HealthSnapshot>,
+    pub(super) health_loading: bool,
     pub(super) tray_config: TrayConfig,
     pub(super) live_tray_items: Vec<LiveTrayItem>,
     pub(super) extra_tray_apps: Vec<String>,
@@ -157,8 +161,8 @@ impl SettingsView {
             sliders: SliderState::default(),
             open_dropdown: None,
             recording_shortcut: None,
-            cabbie: None,
-            cabbie_loading: false,
+            health: None,
+            health_loading: false,
             tray_config,
             live_tray_items: Vec::new(),
             extra_tray_apps: Vec::new(),
@@ -170,7 +174,7 @@ impl SettingsView {
             _monitor: monitor,
             _subscriptions: vec![tray_sub, folder_sub],
         };
-        view.refresh_cabbie(cx);
+        view.refresh_health(cx);
         view.refresh_tray_items(cx);
         view
     }
@@ -244,18 +248,24 @@ impl SettingsView {
         }
     }
 
-    pub(super) fn refresh_cabbie(&mut self, cx: &mut Context<Self>) {
-        if self.cabbie_loading {
+    pub fn set_live_tray_items(&mut self, items: Vec<LiveTrayItem>, cx: &mut Context<Self>) {
+        self.live_tray_items = items;
+        self.tray_loading = false;
+        cx.notify();
+    }
+
+    pub(super) fn refresh_health(&mut self, cx: &mut Context<Self>) {
+        if self.health_loading {
             return;
         }
-        self.cabbie_loading = true;
+        self.health_loading = true;
         cx.notify();
-        let rx = cabbie_status::snapshot_async();
+        let rx = crate::health::snapshot_async(self.settings.clone());
         cx.spawn(async move |this, cx| {
-            if let Ok(status) = rx.recv().await {
+            if let Ok(snapshot) = rx.recv().await {
                 let _ = this.update(cx, |view, cx| {
-                    view.cabbie = Some(status);
-                    view.cabbie_loading = false;
+                    view.health = Some(snapshot);
+                    view.health_loading = false;
                     cx.notify();
                 });
             }

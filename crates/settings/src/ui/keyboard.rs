@@ -19,7 +19,7 @@ impl SettingsView {
         let hoverable = title_bar::mouse_is_inside(window);
         let s = &self.settings;
 
-        let (cabbie_label, cabbie_color) = match &self.cabbie {
+        let (cabbie_label, cabbie_color) = match self.health.as_ref().map(|h| &h.cabbie) {
             None => ("Checking cabbie…", palette.muted_fg),
             Some(st) if !st.installed => ("cabbie not installed", palette.destructive_bg),
             Some(st) if st.service_active => ("cabbie active", palette.success_fg),

@@ -47,7 +47,7 @@ impl SettingsView {
             })
             .children(lights);
 
-        let nav_items = Section::ALL.into_iter().map(|section| {
+        let nav_row = |section: Section, cx: &mut Context<Self>| {
             let selected = self.section == section;
             div()
                 .id(SharedString::from(format!("nav-{section:?}")))
@@ -73,11 +73,17 @@ impl SettingsView {
                     view.section = section;
                     view.open_dropdown = None;
                     view.recording_shortcut = None;
+                    if section == Section::Health {
+                        view.refresh_health(cx);
+                    }
                     cx.notify();
                 }))
                 .child(div().w(px(18.0)).text_center().child(section.icon()))
                 .child(section.title())
-        });
+        };
+
+        let main_nav: Vec<_> = Section::MAIN.into_iter().map(|s| nav_row(s, cx)).collect();
+        let health_nav = nav_row(Section::Health, cx);
 
         div()
             .flex()
@@ -95,10 +101,20 @@ impl SettingsView {
                 div()
                     .flex()
                     .flex_col()
+                    .flex_1()
                     .gap(px(3.0))
                     .px(px(10.0))
                     .py(px(6.0))
-                    .children(nav_items),
+                    .children(main_nav),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .border_t_1()
+                    .border_color(palette.sidebar_border)
+                    .px(px(10.0))
+                    .py(px(10.0))
+                    .child(health_nav),
             )
     }
 
@@ -173,6 +189,7 @@ impl SettingsView {
             Section::MenuBar => self.render_menubar(window, cx),
             Section::Dock => self.render_dock(window, cx),
             Section::Keyboard => self.render_keyboard(window, cx),
+            Section::Health => self.render_health(window, cx),
         };
 
         div()

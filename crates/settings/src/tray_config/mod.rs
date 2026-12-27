@@ -1,6 +1,7 @@
 //! Reading/writing `menubar/tray.toml` and querying live StatusNotifierWatcher items.
 
 mod live;
+mod watch;
 
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -12,6 +13,7 @@ use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
 
 pub use live::{LiveTrayItem, discover_live_items, discover_live_items_async};
+pub use watch::watch_live_items;
 
 /// Keeps a filesystem watcher alive for `tray.toml` changes.
 #[derive(Debug)]

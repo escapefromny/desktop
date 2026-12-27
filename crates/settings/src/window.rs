@@ -10,6 +10,7 @@ use gpui::{
 use crate::adwaita;
 use crate::gsettings::Store;
 use crate::title_bar;
+use crate::tray_config;
 use crate::ui::SettingsView;
 use crate::window_frame::WindowFrame;
 
@@ -24,6 +25,7 @@ pub const MIN_SIZE: Size<Pixels> = size(px(720.0), px(520.0));
 pub fn open_window(store: Store, tray_path: PathBuf, cx: &mut App) {
     let appearance = adwaita::read_appearance();
     let appearance_rx = adwaita::watch_appearance();
+    let tray_rx = tray_config::watch_live_items();
     let monitor = store.watch().ok();
     let monitor_rx = monitor.as_ref().map(|m| m.receiver().clone());
     let initial = store.load();
@@ -71,6 +73,19 @@ pub fn open_window(store: Store, tray_path: PathBuf, cx: &mut App) {
             while let Ok(next) = appearance_rx.recv().await {
                 let updated = appearance_window.update(cx, |view, _, cx| {
                     view.set_appearance(next, cx);
+                });
+                if updated.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+        // Live StatusNotifierWatcher tray item updates (new/closed tray apps).
+        let tray_window = window;
+        cx.spawn(async move |cx| {
+            while let Ok(items) = tray_rx.recv().await {
+                let updated = tray_window.update(cx, |view, _, cx| {
+                    view.set_live_tray_items(items, cx);
                 });
                 if updated.is_err() {
                     break;
