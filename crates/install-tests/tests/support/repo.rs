@@ -35,7 +35,7 @@ pub fn fake_checkout(s: &Scratch) {
     let moved = paths.replace("=/", &format!("={root}/"));
     assert_eq!(
         moved.matches(&format!("={root}/")).count(),
-        20,
+        21,
         "every path in install.sh's paths block is moved"
     );
     fs::write(

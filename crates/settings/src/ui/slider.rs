@@ -1,4 +1,4 @@
-//! Horizontal libadwaita slider with smooth drag preview and release-time commit.
+//! Horizontal libadwaita slider with live coalesced GSettings updates while dragging.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -9,7 +9,8 @@ use gpui::{
 };
 
 use super::SettingsView;
-use crate::gsettings::keys;
+use super::slider_writer::SliderWriter;
+use crate::gsettings::{DesktopSettings, Store, keys};
 
 const TRACK_WIDTH: Pixels = px(180.0);
 const KNOB_SIZE: Pixels = px(16.0);
@@ -44,6 +45,30 @@ impl SliderKind {
         }
     }
 
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::MenubarOpacity => keys::MENUBAR_OPACITY,
+            Self::DockIconSize => keys::DOCK_ICON_SIZE,
+            Self::DockMagnification => keys::DOCK_MAGNIFICATION,
+        }
+    }
+
+    pub fn value_in(self, settings: &DesktopSettings) -> i32 {
+        match self {
+            Self::MenubarOpacity => settings.menubar_opacity,
+            Self::DockIconSize => settings.dock_icon_size,
+            Self::DockMagnification => settings.dock_magnification,
+        }
+    }
+
+    pub fn slot_in(self, settings: &mut DesktopSettings) -> &mut i32 {
+        match self {
+            Self::MenubarOpacity => &mut settings.menubar_opacity,
+            Self::DockIconSize => &mut settings.dock_icon_size,
+            Self::DockMagnification => &mut settings.dock_magnification,
+        }
+    }
+
     pub fn format_value(self, value: i32) -> String {
         match self {
             Self::MenubarOpacity => format!("{value}%"),
@@ -59,21 +84,47 @@ impl SliderKind {
     }
 }
 
-/// Active slider drag state, keeping track bounds and current preview value.
-#[derive(Debug, Default)]
+/// Active slider drag state, keeping track bounds and a coalescing live writer.
+#[derive(Debug)]
 pub struct SliderState {
     pub opacity_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub icon_size_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub mag_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub active: Option<SliderKind>,
+    writer: SliderWriter,
 }
 
 impl SliderState {
+    pub fn new(store: Store) -> Self {
+        Self {
+            opacity_bounds: Rc::default(),
+            icon_size_bounds: Rc::default(),
+            mag_bounds: Rc::default(),
+            active: None,
+            writer: SliderWriter::new(store),
+        }
+    }
+
     pub fn bounds_for(&self, kind: SliderKind) -> &Rc<Cell<Bounds<Pixels>>> {
         match kind {
             SliderKind::MenubarOpacity => &self.opacity_bounds,
             SliderKind::DockIconSize => &self.icon_size_bounds,
             SliderKind::DockMagnification => &self.mag_bounds,
+        }
+    }
+
+    /// Preserves active-drag or pending slider values over stale monitor reloads.
+    pub fn preserve_live(&self, current: &DesktopSettings, fresh: &mut DesktopSettings) {
+        for kind in [
+            SliderKind::MenubarOpacity,
+            SliderKind::DockIconSize,
+            SliderKind::DockMagnification,
+        ] {
+            if self.active == Some(kind) {
+                *kind.slot_in(fresh) = kind.value_in(current);
+            } else if let Some(v) = self.writer.latest(kind.key()) {
+                *kind.slot_in(fresh) = v;
+            }
         }
     }
 }
@@ -170,10 +221,10 @@ impl SettingsView {
     fn update_slider_preview(&mut self, kind: SliderKind, x: Pixels, cx: &mut Context<Self>) {
         let track = self.sliders.bounds_for(kind).get();
         let val = value_at(x, track, kind.min(), kind.max());
-        match kind {
-            SliderKind::MenubarOpacity => self.settings.menubar_opacity = val,
-            SliderKind::DockIconSize => self.settings.dock_icon_size = val,
-            SliderKind::DockMagnification => self.settings.dock_magnification = val,
+        let slot = kind.slot_in(&mut self.settings);
+        if *slot != val {
+            *slot = val;
+            self.sliders.writer.push(kind.key(), val);
         }
         cx.notify();
     }
@@ -193,20 +244,9 @@ impl SettingsView {
         let Some(kind) = self.sliders.active.take() else {
             return;
         };
-        match kind {
-            SliderKind::MenubarOpacity => {
-                let value = self.settings.menubar_opacity;
-                self.write_gsetting(move |store| store.set_int(keys::MENUBAR_OPACITY, value));
-            }
-            SliderKind::DockIconSize => {
-                let value = self.settings.dock_icon_size;
-                self.write_gsetting(move |store| store.set_int(keys::DOCK_ICON_SIZE, value));
-            }
-            SliderKind::DockMagnification => {
-                let value = self.settings.dock_magnification;
-                self.write_gsetting(move |store| store.set_int(keys::DOCK_MAGNIFICATION, value));
-            }
-        }
+        self.sliders
+            .writer
+            .push(kind.key(), kind.value_in(&self.settings));
         cx.notify();
     }
 }

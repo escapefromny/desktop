@@ -23,6 +23,7 @@ mod menubar;
 mod segmented;
 mod shortcut_slot;
 mod slider;
+mod slider_writer;
 mod text_edit;
 mod text_input;
 mod text_input_element;
@@ -151,6 +152,7 @@ impl SettingsView {
             }
         });
 
+        let sliders = SliderState::new(store.clone());
         let mut view = Self {
             store,
             tray_path,
@@ -158,7 +160,7 @@ impl SettingsView {
             settings,
             section: Section::General,
             focus_handle: cx.focus_handle(),
-            sliders: SliderState::default(),
+            sliders,
             open_dropdown: None,
             recording_shortcut: None,
             health: None,
@@ -197,17 +199,9 @@ impl SettingsView {
         cx.notify();
     }
 
-    pub fn apply_external_settings(&mut self, fresh: DesktopSettings, cx: &mut Context<Self>) {
-        let active_slider = self.sliders.active;
-        let opacity = self.settings.menubar_opacity;
-        let mag = self.settings.dock_magnification;
+    pub fn apply_external_settings(&mut self, mut fresh: DesktopSettings, cx: &mut Context<Self>) {
+        self.sliders.preserve_live(&self.settings, &mut fresh);
         self.settings = fresh;
-        if active_slider == Some(slider::SliderKind::MenubarOpacity) {
-            self.settings.menubar_opacity = opacity;
-        }
-        if active_slider == Some(slider::SliderKind::DockMagnification) {
-            self.settings.dock_magnification = mag;
-        }
         cx.notify();
     }
 
