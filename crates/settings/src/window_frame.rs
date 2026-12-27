@@ -77,6 +77,21 @@ impl WindowFrame {
             bottom_left: radius(tiling.bottom || tiling.left),
         })
     }
+    /// Corner radii for child panels inside the 1px frame border.
+    ///
+    /// GPUI's `overflow_hidden()` clips to a rectangle rather than to rounded
+    /// corners, so edge-touching child panels must round their own corners to
+    /// `radius - 1px` to share the outer border's center of curvature.
+    pub fn inner_corners(&self) -> Corners<Pixels> {
+        let inset = |r: Pixels| (r - px(1.0)).max(px(0.0));
+        let c = self.corners();
+        Corners {
+            top_left: inset(c.top_left),
+            top_right: inset(c.top_right),
+            bottom_right: inset(c.bottom_right),
+            bottom_left: inset(c.bottom_left),
+        }
+    }
 
     /// Total surface size needed to yield a visible window of `window` size.
     pub fn surface_for(window: Size<Pixels>) -> Size<Pixels> {
@@ -231,64 +246,5 @@ fn grip(edge: ResizeEdge, margins: Edges<Pixels>) -> Stateful<Div> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn tiled(top: bool, right: bool, bottom: bool, left: bool) -> WindowFrame {
-        WindowFrame {
-            tiling: Some(Tiling {
-                top,
-                left,
-                right,
-                bottom,
-            }),
-            margin: MARGIN,
-        }
-    }
-
-    const SURFACE: Size<Pixels> = Size {
-        width: px(1000.0),
-        height: px(700.0),
-    };
-
-    #[test]
-    fn free_window_has_all_margins_corners_and_grips() {
-        let frame = tiled(false, false, false, false);
-        assert_eq!(frame.margins(), Edges::all(MARGIN));
-        assert_eq!(frame.corners(), Corners::all(RADIUS));
-        assert_eq!(frame.inner_size(SURFACE), size(px(920.0), px(620.0)));
-        if !cfg!(target_os = "macos") {
-            let win = size(px(860.0), px(640.0));
-            assert_eq!(frame.inner_size(WindowFrame::surface_for(win)), win);
-        }
-        assert!(EDGES.into_iter().all(|edge| frame.can_resize(edge)));
-        let region = frame.input_region(SURFACE);
-        assert_eq!(region.origin, point(px(30.0), px(30.0)));
-        assert_eq!(region.size, size(px(940.0), px(640.0)));
-    }
-
-    #[test]
-    fn maximized_window_drops_frame() {
-        let frame = tiled(true, true, true, true);
-        assert_eq!(frame.margins(), Edges::default());
-        assert_eq!(frame.corners(), Corners::default());
-        assert_eq!(frame.inner_size(SURFACE), SURFACE);
-        assert!(!EDGES.into_iter().any(|edge| frame.can_resize(edge)));
-    }
-
-    #[test]
-    fn server_frame_is_left_alone() {
-        let frame = WindowFrame::default();
-        assert_eq!(frame.inner_size(SURFACE), SURFACE);
-        assert_eq!(frame.corners(), Corners::default());
-        assert!(!frame.can_resize(ResizeEdge::Top));
-    }
-
-    #[test]
-    fn shadow_fits_within_margin() {
-        for layer in shadow(true) {
-            let reach = layer.offset.y + layer.spread_radius + layer.blur_radius * 3.0;
-            assert!(reach <= MARGIN, "{reach:?}");
-        }
-    }
-}
+#[path = "window_frame_tests.rs"]
+mod tests;

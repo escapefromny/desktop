@@ -2,7 +2,7 @@
 //! header bar, drag regions, error banner, and scrollable content pane.
 
 use gpui::{
-    Context, Div, FontWeight, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
+    Context, Corners, Div, FontWeight, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
     ParentElement, Pixels, Render, SharedString, Styled, Window, div, prelude::*, px,
 };
 
@@ -15,7 +15,12 @@ const SIDEBAR_WIDTH: Pixels = px(210.0);
 const CONTENT_MAX_WIDTH: Pixels = px(660.0);
 
 impl SettingsView {
-    fn render_sidebar(&self, window: &Window, cx: &mut Context<Self>) -> Div {
+    fn render_sidebar(
+        &self,
+        corners: Corners<Pixels>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let palette = self.palette();
         let active = window.is_window_active();
         let hoverable = title_bar::mouse_is_inside(window);
@@ -80,6 +85,8 @@ impl SettingsView {
             .flex_none()
             .w(SIDEBAR_WIDTH)
             .h_full()
+            .rounded_tl(corners.top_left)
+            .rounded_bl(corners.bottom_left)
             .bg(palette.sidebar_bg)
             .border_r_1()
             .border_color(palette.sidebar_border)
@@ -95,7 +102,12 @@ impl SettingsView {
             )
     }
 
-    fn render_content(&self, window: &Window, cx: &mut Context<Self>) -> Div {
+    fn render_content(
+        &self,
+        corners: Corners<Pixels>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let palette = self.palette();
         let hoverable = title_bar::mouse_is_inside(window);
         let header = div()
@@ -107,6 +119,7 @@ impl SettingsView {
             .h(title_bar::HEIGHT)
             .w_full()
             .px(px(16.0))
+            .rounded_tr(corners.top_right)
             .bg(palette.headerbar_bg)
             .border_b_1()
             .border_color(palette.headerbar_border)
@@ -168,6 +181,8 @@ impl SettingsView {
             .flex_1()
             .min_w_0()
             .h_full()
+            .rounded_tr(corners.top_right)
+            .rounded_br(corners.bottom_right)
             .bg(palette.window_bg)
             .child(header)
             .child(
@@ -196,6 +211,7 @@ impl Render for SettingsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let palette = self.palette();
         let frame = WindowFrame::of(window);
+        let corners = frame.inner_corners();
 
         let shell = div()
             .key_context("Settings")
@@ -227,8 +243,8 @@ impl Render for SettingsView {
                     window.focus(&view.focus_handle, cx);
                 }),
             )
-            .child(self.render_sidebar(window, cx))
-            .child(self.render_content(window, cx));
+            .child(self.render_sidebar(corners, window, cx))
+            .child(self.render_content(corners, window, cx));
 
         frame.wrap(shell, palette.card_border, window)
     }
