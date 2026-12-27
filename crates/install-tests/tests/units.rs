@@ -37,6 +37,7 @@ fn the_paths_block_holds_the_paths_these_tests_check() {
         ("EFNY_MENUBAR_EXE", EFNY_MENUBAR_EXE),
         ("EFNY_SETTINGS_EXE", EFNY_SETTINGS_EXE),
         ("SETTINGS_DESKTOP", SETTINGS_DESKTOP),
+        ("SETTINGS_ICONS", SETTINGS_ICONS),
         ("SHARE", SHARE),
         ("RULE", RULE),
         ("MODULES", MODULES),
@@ -163,9 +164,11 @@ fn the_menubar_host_starts_the_installed_menubar() {
 fn the_settings_desktop_entry_runs_the_installed_settings_app() {
     let keys = unit_keys("org.escapefromny.Settings.desktop");
     assert_eq!(keys["Exec"], EFNY_SETTINGS_EXE);
+    assert_eq!(keys["Icon"], "org.escapefromny.Settings");
     assert_eq!(keys["StartupWMClass"], "org.escapefromny.Settings");
     assert_eq!(paths_block()["EFNY_SETTINGS_EXE"], EFNY_SETTINGS_EXE);
     assert_eq!(paths_block()["SETTINGS_DESKTOP"], SETTINGS_DESKTOP);
+    assert_eq!(paths_block()["SETTINGS_ICONS"], SETTINGS_ICONS);
 }
 
 /// The menu bar's skull menu (crates/menubar/src/system.rs) launches

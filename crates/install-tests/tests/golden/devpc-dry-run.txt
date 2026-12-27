@@ -23,6 +23,13 @@
 + sudo install -D -m 0755 <scratch>/home/.cache/escapefromny/build.XXXXXX/cargo/release/efny-settings <scratch>/root/usr/local/bin/.efny-settings.new
 + sudo mv -fT <scratch>/root/usr/local/bin/.efny-settings.new <scratch>/root/usr/local/bin/efny-settings
 + sudo install -D -m 0644 <scratch>/repo/install/org.escapefromny.Settings.desktop <scratch>/root/usr/local/share/applications/org.escapefromny.Settings.desktop
++ sudo install -D -m 0644 <scratch>/repo/install/icons/settings-16.png <scratch>/root/usr/local/share/icons/hicolor/16x16/apps/org.escapefromny.Settings.png
++ sudo install -D -m 0644 <scratch>/repo/install/icons/settings-32.png <scratch>/root/usr/local/share/icons/hicolor/32x32/apps/org.escapefromny.Settings.png
++ sudo install -D -m 0644 <scratch>/repo/install/icons/settings-48.png <scratch>/root/usr/local/share/icons/hicolor/48x48/apps/org.escapefromny.Settings.png
++ sudo install -D -m 0644 <scratch>/repo/install/icons/settings-64.png <scratch>/root/usr/local/share/icons/hicolor/64x64/apps/org.escapefromny.Settings.png
++ sudo install -D -m 0644 <scratch>/repo/install/icons/settings-128.png <scratch>/root/usr/local/share/icons/hicolor/128x128/apps/org.escapefromny.Settings.png
++ sudo install -D -m 0644 <scratch>/repo/install/icons/settings-256.png <scratch>/root/usr/local/share/icons/hicolor/256x256/apps/org.escapefromny.Settings.png
++ sudo install -D -m 0644 <scratch>/repo/install/icons/settings-512.png <scratch>/root/usr/local/share/icons/hicolor/512x512/apps/org.escapefromny.Settings.png
 # replace <scratch>/root/usr/share/escapefromny/menus with <scratch>/configs/menus
 + sudo rm -rf <scratch>/root/usr/share/escapefromny/.menus.new <scratch>/root/usr/share/escapefromny/.menus.old
 + sudo install -d -m 0755 <scratch>/root/usr/share/escapefromny

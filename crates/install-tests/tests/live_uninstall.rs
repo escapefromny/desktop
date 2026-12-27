@@ -62,11 +62,15 @@ fn live_uninstall_resets_the_extension_and_stops_both_units_before_removing_anyt
         let (me, mn) = (s.sys(EFNY_MENUBAR_EXE), s.sys(MENUBAR_NEW));
         let (xe, xn) = (s.sys(EFNY_SETTINGS_EXE), s.sys(SETTINGS_NEW));
         let (xd, ce) = (s.sys(SETTINGS_DESKTOP), s.sys(CABBIE_EXE));
+        let rm_icons: String = SETTINGS_ICON_SIZES
+            .iter()
+            .map(|&sz| format!("sudo rm -f {}\n", s.sys(&settings_icon(sz))))
+            .collect();
         let start = format!(
             "{}{}systemctl --user disable --now snake.service\n{}systemctl --user disable --now cabbie.service\n\
              sudo rm -f {su}\nsudo rm -f {cu}\nsystemctl --user daemon-reload\n\
              sudo rm -f {se}\nsudo rm -f {de} {dn}\nsudo rm -f {me} {mn}\n\
-             sudo rm -f {xe} {xn} {xd}\nsudo rm -f {ce}\n",
+             sudo rm -f {xe} {xn} {xd}\n{rm_icons}sudo rm -f {ce}\n",
             reset(&s),
             show("snake.service"),
             show("cabbie.service"),

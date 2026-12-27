@@ -79,6 +79,19 @@ fn stages_everything(shell: &str, keys: bool) {
         assert_eq!(read(&staged), *text, "{shell} {path}");
         assert_eq!(mode(&staged), *want, "{shell} {path}");
     }
+    let icons: Vec<String> = SETTINGS_ICON_SIZES
+        .iter()
+        .map(|&sz| settings_icon(sz))
+        .collect();
+    for (&sz, path) in SETTINGS_ICON_SIZES.iter().zip(&icons) {
+        let staged = s.staged(path);
+        assert_eq!(
+            fs::read(&staged).unwrap(),
+            asset_bytes(&format!("icons/settings-{sz}.png")),
+            "{shell} {path}"
+        );
+        assert_eq!(mode(&staged), 0o644, "{shell} {path}");
+    }
     for dir in ["", "/menus", "/accels", "/borders"] {
         assert_eq!(mode(&s.staged(&format!("{SHARE}{dir}"))), 0o755, "{dir}");
     }
@@ -94,7 +107,11 @@ fn stages_everything(shell: &str, keys: bool) {
         .map(|(p, _)| format!("/{p}"))
         .collect();
     staged.sort();
-    let mut want: Vec<String> = files.iter().map(|(p, ..)| p.clone()).collect();
+    let mut want: Vec<String> = files
+        .iter()
+        .map(|(p, ..)| p.clone())
+        .chain(icons.iter().cloned())
+        .collect();
     want.sort();
     assert_eq!(staged, want, "{shell}");
     // The extension, built from this checkout, in the user's directory.
@@ -117,7 +134,7 @@ fn stages_everything(shell: &str, keys: bool) {
     );
     assert_eq!(
         tree_files(&s.dest()).len(),
-        files.len() + 7,
+        files.len() + icons.len() + 7,
         "{shell}: nothing outside the root and the extension"
     );
     assert_eq!(s.calls(), "", "{shell}: nothing live may run under DESTDIR");

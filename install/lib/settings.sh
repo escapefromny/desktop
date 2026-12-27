@@ -3,6 +3,8 @@
 # Sourced by install/install.sh, which sets everything used here; not run
 # on its own and not installed.
 
+SETTINGS_ICON_SIZES="16 32 48 64 128 256 512"
+
 # The hidden name the new binary is staged under, beside the installed one,
 # so the rename below stays on one file system.
 settings_new() {
@@ -29,10 +31,17 @@ install_settings() {
         die "moving the new efny-settings into $EFNY_SETTINGS_EXE failed; it was left as it was"
     fi
     run $sudo install -D -m 0644 "$here/org.escapefromny.Settings.desktop" "$dest$SETTINGS_DESKTOP"
+    for size in $SETTINGS_ICON_SIZES; do
+        run $sudo install -D -m 0644 "$here/icons/settings-$size.png" \
+            "$dest$SETTINGS_ICONS/${size}x$size/apps/org.escapefromny.Settings.png"
+    done
 }
 
-# Removes the binary, any staged copy an interrupted install left, and the
-# desktop entry.
+# Removes the binary, any staged copy an interrupted install left, the
+# desktop entry, and the hicolor icons.
 remove_settings() {
     run $sudo rm -f "$dest$EFNY_SETTINGS_EXE" "$dest$(settings_new)" "$dest$SETTINGS_DESKTOP"
+    for size in $SETTINGS_ICON_SIZES; do
+        run $sudo rm -f "$dest$SETTINGS_ICONS/${size}x$size/apps/org.escapefromny.Settings.png"
+    done
 }

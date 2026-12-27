@@ -41,6 +41,14 @@ fn every_install_stages_settings_and_its_desktop_entry() {
             assert!(!s.staged(SETTINGS_NEW).exists(), "{shell} {args:?}");
             assert_eq!(read(&desktop), desktop_src, "{shell} {args:?}");
             assert_eq!(mode(&desktop), 0o644, "{shell} {args:?}");
+            for sz in SETTINGS_ICON_SIZES {
+                let icon = s.staged(&settings_icon(sz));
+                assert_eq!(
+                    fs::read(&icon).unwrap(),
+                    asset_bytes(&format!("icons/settings-{sz}.png"))
+                );
+                assert_eq!(mode(&icon), 0o644);
+            }
             let msg = "\nA running efny-dock, efny-menubar or efny-settings goes on with the binary it started from; each runs the new one from its next start.\nGNOME Shell loads";
             assert!(out.contains(msg), "{shell}\n{out}");
             let cargo = s.builds();
@@ -203,6 +211,9 @@ fn uninstall_removes_settings_and_its_desktop_entry_and_again_is_harmless() {
             assert!(!s.staged(EFNY_SETTINGS_EXE).exists(), "{shell}");
             assert!(!s.staged(SETTINGS_NEW).exists(), "{shell}");
             assert!(!s.staged(SETTINGS_DESKTOP).exists(), "{shell}");
+            for sz in SETTINGS_ICON_SIZES {
+                assert!(!s.staged(&settings_icon(sz)).exists(), "{shell} {sz}");
+            }
             assert_eq!(names(&s.staged("/usr/local/bin")), ["other"], "{shell}");
             assert_eq!(
                 names(&s.staged("/usr/local/share/applications")),

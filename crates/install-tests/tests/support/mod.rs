@@ -37,6 +37,12 @@ pub const EFNY_SETTINGS_EXE: &str = "/usr/local/bin/efny-settings";
 pub const SETTINGS_NEW: &str = "/usr/local/bin/.efny-settings.new";
 pub const SETTINGS_DESKTOP: &str =
     "/usr/local/share/applications/org.escapefromny.Settings.desktop";
+pub const SETTINGS_ICONS: &str = "/usr/local/share/icons/hicolor";
+pub const SETTINGS_ICON_SIZES: [u32; 7] = [16, 32, 48, 64, 128, 256, 512];
+
+pub fn settings_icon(size: u32) -> String {
+    format!("{SETTINGS_ICONS}/{size}x{size}/apps/org.escapefromny.Settings.png")
+}
 pub const SHARE: &str = "/usr/share/escapefromny";
 pub const RULE: &str = "/etc/udev/rules.d/70-cabbie-input.rules";
 pub const MODULES: &str = "/etc/modules-load.d/uinput.conf";
@@ -71,6 +77,11 @@ pub fn install_dir() -> PathBuf {
 /// A file of the real `install/`.
 pub fn asset(name: &str) -> String {
     fs::read_to_string(install_dir().join(name)).unwrap()
+}
+
+/// Raw bytes of a file in the real `install/`.
+pub fn asset_bytes(name: &str) -> Vec<u8> {
+    fs::read(install_dir().join(name)).unwrap()
 }
 
 /// cabbie's quirks section as install merges it.

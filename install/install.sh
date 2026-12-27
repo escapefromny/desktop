@@ -56,9 +56,10 @@ CABBIE_UNIT=/usr/local/lib/systemd/user/cabbie.service
 # The dock and menu bar programs; the extension's hosts run them from these paths only.
 EFNY_DOCK_EXE=/usr/local/bin/efny-dock
 EFNY_MENUBAR_EXE=/usr/local/bin/efny-menubar
-# The settings app and its desktop entry.
+# The settings app, its desktop entry, and its hicolor icons.
 EFNY_SETTINGS_EXE=/usr/local/bin/efny-settings
 SETTINGS_DESKTOP=/usr/local/share/applications/org.escapefromny.Settings.desktop
+SETTINGS_ICONS=/usr/local/share/icons/hicolor
 # The data snapshot. snake reads menus/, accels/ and borders/ here, cabbie
 # keys/ (SHIPPED_ROOT in crates/cabbie-config/src/lib.rs); tests hold
 # these to the readers.

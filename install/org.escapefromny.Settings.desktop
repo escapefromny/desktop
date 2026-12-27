@@ -2,7 +2,7 @@
 Name=EscapeFromNY Settings
 Comment=Configure EscapeFromNY desktop features
 Exec=/usr/local/bin/efny-settings
-Icon=preferences-system
+Icon=org.escapefromny.Settings
 Terminal=false
 Type=Application
 Categories=Settings;DesktopSettings;
