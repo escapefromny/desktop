@@ -32,7 +32,7 @@ pub enum Mode {
 
 /// Runs the bar until its window is closed, or its shell is gone.
 pub fn run(mode: Mode) -> Result<(), String> {
-    let (doors, changes, screen) = sources::start(mode)?;
+    let sources::Started { doors, changes, screen, prefs_watch: _prefs_watch } = sources::start(mode)?;
     let width = screen.map_or(WIDTH, |s| s.width);
     gpui_platform::application().with_assets(Assets).run(move |cx: &mut App| {
         let options = WindowOptions {
@@ -57,6 +57,7 @@ pub fn run(mode: Mode) -> Result<(), String> {
             while let Ok(change) = changes.recv().await {
                 let told = window.update(cx, |bar, window, cx| match change {
                     Change::Settings(s) => bar.follow(s, cx),
+                    Change::Prefs(p) => bar.follow_prefs(p, cx),
                     Change::Power(p) => bar.power(p, cx),
                     Change::Tray(t) => bar.tray(t, cx),
                     Change::Sound(s) => bar.sound(s, cx),

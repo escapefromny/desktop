@@ -44,7 +44,9 @@ fn removal_removes_exactly_what_was_installed() {
             if removal[0] == "install" {
                 assert_eq!(tree(&s), plain, "{what}");
                 assert!(
-                    last_cargo(&s).ends_with(" -p escapefromny -p efny-dock -p efny-menubar"),
+                    last_cargo(&s).ends_with(
+                        " -p escapefromny -p efny-dock -p efny-menubar -p efny-settings"
+                    ),
                     "{what}\n{}",
                     s.builds()
                 );

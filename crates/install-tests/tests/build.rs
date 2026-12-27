@@ -1,8 +1,9 @@
 //! The build (MR-10): every install builds snake, efny-dock, efny-menubar,
-//! cabbie and the extension from this checkout into a new directory of its
-//! own under the user's cache, outside the repository, removed when the run
-//! exits; the built binaries must report this tree's version. cargo, tsc and
-//! glib-compile-schemas are stubs (see support/stubs.rs).
+//! efny-settings, cabbie and the extension from this checkout into a new
+//! directory of its own under the user's cache, outside the repository,
+//! removed when the run exits; the built binaries must report this tree's
+//! version. cargo, tsc and glib-compile-schemas are stubs (see
+//! support/stubs.rs).
 
 mod support;
 
@@ -43,7 +44,7 @@ fn the_build_runs_from_this_checkout_into_a_new_directory_of_its_own() {
         assert_eq!(
             s.builds(),
             format!(
-                "cargo build --release --locked --manifest-path {repo}/Cargo.toml --target-dir {build}/cargo -p escapefromny -p efny-dock -p efny-menubar -p cabbie\n\
+                "cargo build --release --locked --manifest-path {repo}/Cargo.toml --target-dir {build}/cargo -p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p cabbie\n\
                  tsc -p {ext}/tsconfig.json --outDir {build}/extension\n\
                  glib-compile-schemas --strict {build}/extension/schemas\n\
                  cabbie check {}\n",
@@ -65,7 +66,7 @@ fn without_the_keys_cabbie_is_not_built() {
     ok(&s.stage(&["install"]));
     let cargo = s.builds().lines().next().unwrap().to_owned();
     assert!(
-        cargo.ends_with(" -p escapefromny -p efny-dock -p efny-menubar"),
+        cargo.ends_with(" -p escapefromny -p efny-dock -p efny-menubar -p efny-settings"),
         "{cargo}"
     );
     assert!(!s.builds().contains("cabbie check"), "{}", s.builds());
@@ -233,7 +234,7 @@ fn a_dry_run_builds_nothing_and_prints_the_build() {
             &format!("+ mkdir -p {cache}\n"),
             &format!("+ mktemp -d {cache}/build.XXXXXX\n"),
             &format!(
-                "+ cargo build --release --locked --manifest-path {repo}/Cargo.toml --target-dir {cache}/build.XXXXXX/cargo -p escapefromny -p efny-dock -p efny-menubar -p cabbie\n"
+                "+ cargo build --release --locked --manifest-path {repo}/Cargo.toml --target-dir {cache}/build.XXXXXX/cargo -p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p cabbie\n"
             ),
             &format!(
                 "+ {repo}/extension/node_modules/.bin/tsc -p {repo}/extension/tsconfig.json --outDir {cache}/build.XXXXXX/extension\n"

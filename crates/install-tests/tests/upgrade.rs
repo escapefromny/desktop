@@ -38,6 +38,16 @@ fn upgraded(s: &Scratch, keys: bool, what: &str) {
         stubs::menubar_bin("built"),
         "{what}"
     );
+    assert_eq!(
+        read(&s.staged(EFNY_SETTINGS_EXE)),
+        stubs::settings_bin("built"),
+        "{what}"
+    );
+    assert_eq!(
+        read(&s.staged(SETTINGS_DESKTOP)),
+        asset("org.escapefromny.Settings.desktop"),
+        "{what}"
+    );
     assert_eq!(tree_files(&share(s, "menus")), pairs(&MENUS), "{what}");
     assert_eq!(tree_files(&share(s, "accels")), pairs(&ACCELS), "{what}");
     assert_eq!(tree_files(&share(s, "borders")), pairs(&BORDERS), "{what}");

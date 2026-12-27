@@ -3,10 +3,14 @@ use std::path::Path;
 
 use crate::rows::{Act, Mark, Row};
 
+/// Installed path of the EscapeFromNY Settings application.
+pub const EFNY_SETTINGS_EXE: &str = "/usr/local/bin/efny-settings";
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Item {
     About,
     Settings,
+    EfnySettings,
     /// An index into `STORES`.
     AppCenter(usize),
     Sleep,
@@ -46,7 +50,12 @@ pub fn person(passwd: &str) -> &str {
 
 pub fn rows(store: Option<usize>, person: &str) -> Vec<Row> {
     let item = |item, label: &str| Row::Item { label: label.into(), keys: String::new(), mark: Mark::None, act: Some(Act::System(item)) };
-    let mut rows = vec![item(Item::About, "About This Computer"), Row::Separator, item(Item::Settings, "Settings…")];
+    let mut rows = vec![
+        item(Item::About, "About This Computer"),
+        Row::Separator,
+        item(Item::Settings, "Settings…"),
+        item(Item::EfnySettings, "EscapeFromNY Settings…"),
+    ];
     rows.extend(store.map(|i| item(Item::AppCenter(i), "App Center…")));
     let out = if person.is_empty() { "Log Out…".to_string() } else { format!("Log Out {person}…") };
     rows.extend([
@@ -66,6 +75,7 @@ pub fn command(item: Item) -> Vec<&'static str> {
     match item {
         Item::About => vec!["gnome-control-center", "system", "about"],
         Item::Settings => vec!["gnome-control-center"],
+        Item::EfnySettings => vec![EFNY_SETTINGS_EXE],
         Item::AppCenter(i) => vec!["gtk-launch", STORES[i].0],
         Item::Sleep => vec!["systemctl", "suspend"],
         Item::Restart => vec!["gnome-session-quit", "--reboot"],
@@ -108,5 +118,19 @@ mod tests {
             assert_eq!(c[0], "gnome-session-quit");
             assert!(!c.iter().any(|a| a.contains("no-prompt") || a.contains("force")), "{c:?}");
         }
+    }
+
+    #[test]
+    fn efny_settings_follows_gnome_settings_and_runs_installed_binary() {
+        let items = rows(None, "Ann");
+        let labels: Vec<&str> = items.iter().map(Row::label).collect();
+        let settings_idx = labels.iter().position(|&l| l == "Settings…").unwrap();
+        assert_eq!(labels[settings_idx + 1], "EscapeFromNY Settings…");
+        assert!(matches!(
+            &items[settings_idx + 1],
+            Row::Item { act: Some(Act::System(Item::EfnySettings)), .. }
+        ));
+        assert_eq!(command(Item::EfnySettings), vec![EFNY_SETTINGS_EXE]);
+        assert_eq!(EFNY_SETTINGS_EXE, "/usr/local/bin/efny-settings");
     }
 }

@@ -1,0 +1,257 @@
+//! Horizontal libadwaita slider with smooth drag preview and release-time commit.
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use gpui::{
+    App, Bounds, Context, DispatchPhase, Entity, IntoElement, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Styled, canvas, div, prelude::*, px,
+};
+
+use super::SettingsView;
+use crate::gsettings::keys;
+
+const TRACK_WIDTH: Pixels = px(180.0);
+const KNOB_SIZE: Pixels = px(16.0);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SliderKind {
+    MenubarOpacity,
+    DockMagnification,
+}
+
+impl SliderKind {
+    pub fn min(self) -> i32 {
+        0
+    }
+
+    pub fn max(self) -> i32 {
+        match self {
+            Self::MenubarOpacity => 100,
+            Self::DockMagnification => 128,
+        }
+    }
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::MenubarOpacity => "slider-menubar-opacity",
+            Self::DockMagnification => "slider-dock-magnification",
+        }
+    }
+
+    pub fn format_value(self, value: i32) -> String {
+        match self {
+            Self::MenubarOpacity => format!("{value}%"),
+            Self::DockMagnification => {
+                if value <= 0 {
+                    "Off".to_owned()
+                } else {
+                    format!("{value} px")
+                }
+            }
+        }
+    }
+}
+
+/// Active slider drag state, keeping track bounds and current preview value.
+#[derive(Debug, Default)]
+pub struct SliderState {
+    pub opacity_bounds: Rc<Cell<Bounds<Pixels>>>,
+    pub mag_bounds: Rc<Cell<Bounds<Pixels>>>,
+    pub active: Option<SliderKind>,
+}
+
+impl SliderState {
+    pub fn bounds_for(&self, kind: SliderKind) -> &Rc<Cell<Bounds<Pixels>>> {
+        match kind {
+            SliderKind::MenubarOpacity => &self.opacity_bounds,
+            SliderKind::DockMagnification => &self.mag_bounds,
+        }
+    }
+}
+
+impl SettingsView {
+    pub(super) fn render_slider(
+        &self,
+        kind: SliderKind,
+        value: i32,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let palette = self.palette();
+        let min = kind.min();
+        let max = kind.max();
+        let clamped = value.clamp(min, max);
+        let frac = (clamped - min) as f32 / (max - min) as f32;
+        let filled = (TRACK_WIDTH - KNOB_SIZE) * frac + KNOB_SIZE / 2.0;
+        let bounds = self.sliders.bounds_for(kind).clone();
+        let is_dragging = self.sliders.active == Some(kind);
+
+        let bar = |width| {
+            div()
+                .absolute()
+                .left_0()
+                .top(px(8.0))
+                .h(px(4.0))
+                .w(width)
+                .rounded_full()
+        };
+
+        let track = div()
+            .id(kind.id())
+            .relative()
+            .w(TRACK_WIDTH)
+            .h(px(20.0))
+            .cursor_pointer()
+            .child(
+                canvas(move |area, _, _| bounds.set(area), |_, (), _, _| {})
+                    .absolute()
+                    .size_full(),
+            )
+            .child(bar(TRACK_WIDTH).bg(palette.slider_track))
+            .child(bar(filled).bg(palette.accent_bg))
+            .child(
+                div()
+                    .absolute()
+                    .left(filled - KNOB_SIZE / 2.0)
+                    .top(px(2.0))
+                    .size(KNOB_SIZE)
+                    .rounded_full()
+                    .bg(gpui::white())
+                    .border_1()
+                    .border_color(palette.card_border)
+                    .shadow_sm(),
+            )
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |view, event: &MouseDownEvent, window, cx| {
+                    window.prevent_default();
+                    cx.stop_propagation();
+                    view.sliders.active = Some(kind);
+                    view.update_slider_preview(kind, event.position.x, cx);
+                }),
+            )
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|view, _, _, cx| {
+                    view.finish_slider_drag(cx);
+                }),
+            )
+            .on_mouse_up_out(
+                MouseButton::Left,
+                cx.listener(|view, _, _, cx| {
+                    view.finish_slider_drag(cx);
+                }),
+            );
+
+        div()
+            .flex()
+            .items_center()
+            .gap(px(12.0))
+            .child(track)
+            .child(
+                div()
+                    .w(px(48.0))
+                    .text_right()
+                    .text_size(px(12.5))
+                    .text_color(palette.muted_fg)
+                    .child(kind.format_value(clamped)),
+            )
+            .children(is_dragging.then(|| drag_listener(cx.entity())))
+    }
+
+    fn update_slider_preview(&mut self, kind: SliderKind, x: Pixels, cx: &mut Context<Self>) {
+        let track = self.sliders.bounds_for(kind).get();
+        let val = value_at(x, track, kind.min(), kind.max());
+        match kind {
+            SliderKind::MenubarOpacity => self.settings.menubar_opacity = val,
+            SliderKind::DockMagnification => self.settings.dock_magnification = val,
+        }
+        cx.notify();
+    }
+
+    fn on_slider_move(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
+        let Some(kind) = self.sliders.active else {
+            return;
+        };
+        if event.pressed_button == Some(MouseButton::Left) {
+            self.update_slider_preview(kind, event.position.x, cx);
+        } else {
+            self.finish_slider_drag(cx);
+        }
+    }
+
+    fn finish_slider_drag(&mut self, cx: &mut Context<Self>) {
+        let Some(kind) = self.sliders.active.take() else {
+            return;
+        };
+        match kind {
+            SliderKind::MenubarOpacity => {
+                let value = self.settings.menubar_opacity;
+                self.write_gsetting(move |store| store.set_int(keys::MENUBAR_OPACITY, value));
+            }
+            SliderKind::DockMagnification => {
+                let value = self.settings.dock_magnification;
+                self.write_gsetting(move |store| store.set_int(keys::DOCK_MAGNIFICATION, value));
+            }
+        }
+        cx.notify();
+    }
+}
+
+/// Computes the snapped integer slider value for horizontal pointer position `x`.
+pub fn value_at(x: Pixels, track: Bounds<Pixels>, min: i32, max: i32) -> i32 {
+    let span = track.size.width - KNOB_SIZE;
+    if span <= px(0.0) || max <= min {
+        return min;
+    }
+    let along = ((x - track.left() - KNOB_SIZE / 2.0) / span).clamp(0.0, 1.0);
+    let raw = min as f32 + along * (max - min) as f32;
+    (raw.round() as i32).clamp(min, max)
+}
+
+fn drag_listener(view: Entity<SettingsView>) -> impl IntoElement {
+    canvas(
+        |_, _, _| {},
+        move |_, (), window, _| {
+            window.on_mouse_event({
+                let view = view.clone();
+                move |event: &MouseMoveEvent, phase, _, cx: &mut App| {
+                    if phase == DispatchPhase::Capture {
+                        view.update(cx, |view, cx| view.on_slider_move(event, cx));
+                    }
+                }
+            });
+            window.on_mouse_event(move |_: &MouseUpEvent, phase, _, cx: &mut App| {
+                if phase == DispatchPhase::Capture {
+                    view.update(cx, |view, cx| view.finish_slider_drag(cx));
+                }
+            });
+        },
+    )
+    .absolute()
+    .size_0()
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{point, size};
+
+    use super::*;
+
+    #[test]
+    fn value_at_clamps_and_maps_endpoints() {
+        let track = Bounds::new(point(px(100.0), px(0.0)), size(px(180.0), px(20.0)));
+        assert_eq!(value_at(px(0.0), track, 0, 100), 0);
+        assert_eq!(value_at(px(108.0), track, 0, 100), 0);
+        assert_eq!(value_at(px(190.0), track, 0, 100), 50);
+        assert_eq!(value_at(px(272.0), track, 0, 100), 100);
+        assert_eq!(value_at(px(500.0), track, 0, 100), 100);
+    }
+
+    #[test]
+    fn magnification_formats_zero_as_off() {
+        assert_eq!(SliderKind::DockMagnification.format_value(0), "Off");
+        assert_eq!(SliderKind::DockMagnification.format_value(88), "88 px");
+        assert_eq!(SliderKind::MenubarOpacity.format_value(75), "75%");
+    }
+}

@@ -105,7 +105,7 @@ fn the_option_combines_with_the_keys_option() {
         assert!(keys_in(&s) && gtk4_in(&s), "{shell}");
         assert!(
             s.builds()
-                .contains("-p escapefromny -p efny-dock -p efny-menubar -p cabbie -p gtk4-menus\n"),
+                .contains("-p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p cabbie -p gtk4-menus\n"),
             "{shell}\n{}",
             s.builds()
         );
@@ -155,7 +155,7 @@ fn dry_runs_print_every_step_and_change_nothing() {
             &out,
             &[
                 "# GTK 4 menus: install (--with-gtk4-menus)\n",
-                "-p escapefromny -p efny-dock -p efny-menubar -p gtk4-menus\n",
+                "-p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p gtk4-menus\n",
                 &format!(
                     "+ install -D -m 0644 {build}/cargo/release/{GTK4_LIB} {}\n",
                     s.staged(GTK4_SO).display()

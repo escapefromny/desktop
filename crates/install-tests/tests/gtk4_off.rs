@@ -42,7 +42,7 @@ fn stayed_off(s: &Scratch, out: &str, said: &str, what: &str) {
         "{what}: left as it is"
     );
     assert!(
-        last_cargo(s).ends_with(" -p escapefromny -p efny-dock -p efny-menubar"),
+        last_cargo(s).ends_with(" -p escapefromny -p efny-dock -p efny-menubar -p efny-settings"),
         "{what}\n{}",
         s.builds()
     );

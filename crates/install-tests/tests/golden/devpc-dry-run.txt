@@ -3,7 +3,7 @@
 # build EscapeFromNY 0.2.0 from <scratch>/repo
 + mkdir -p <scratch>/home/.cache/escapefromny
 + mktemp -d <scratch>/home/.cache/escapefromny/build.XXXXXX
-+ cargo build --release --locked --manifest-path <scratch>/repo/Cargo.toml --target-dir <scratch>/home/.cache/escapefromny/build.XXXXXX/cargo -p escapefromny -p efny-dock -p efny-menubar -p cabbie
++ cargo build --release --locked --manifest-path <scratch>/repo/Cargo.toml --target-dir <scratch>/home/.cache/escapefromny/build.XXXXXX/cargo -p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p cabbie
 + <scratch>/repo/extension/node_modules/.bin/tsc -p <scratch>/repo/extension/tsconfig.json --outDir <scratch>/home/.cache/escapefromny/build.XXXXXX/extension
 + cp -R <scratch>/repo/extension/resources/. <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/
 + mkdir -p <scratch>/home/.cache/escapefromny/build.XXXXXX/extension/schemas
@@ -18,6 +18,11 @@
 + sudo rm -f <scratch>/root/usr/local/bin/.efny-menubar.new
 + sudo install -D -m 0755 <scratch>/home/.cache/escapefromny/build.XXXXXX/cargo/release/efny-menubar <scratch>/root/usr/local/bin/.efny-menubar.new
 + sudo mv -fT <scratch>/root/usr/local/bin/.efny-menubar.new <scratch>/root/usr/local/bin/efny-menubar
+# replace <scratch>/root/usr/local/bin/efny-settings with the one built in <scratch>/home/.cache/escapefromny/build.XXXXXX
++ sudo rm -f <scratch>/root/usr/local/bin/.efny-settings.new
++ sudo install -D -m 0755 <scratch>/home/.cache/escapefromny/build.XXXXXX/cargo/release/efny-settings <scratch>/root/usr/local/bin/.efny-settings.new
++ sudo mv -fT <scratch>/root/usr/local/bin/.efny-settings.new <scratch>/root/usr/local/bin/efny-settings
++ sudo install -D -m 0644 <scratch>/repo/install/org.escapefromny.Settings.desktop <scratch>/root/usr/local/share/applications/org.escapefromny.Settings.desktop
 # replace <scratch>/root/usr/share/escapefromny/menus with <scratch>/configs/menus
 + sudo rm -rf <scratch>/root/usr/share/escapefromny/.menus.new <scratch>/root/usr/share/escapefromny/.menus.old
 + sudo install -d -m 0755 <scratch>/root/usr/share/escapefromny

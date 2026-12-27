@@ -9,6 +9,19 @@
       <description>Run efny-menubar in the place of GNOME's top panel. The panel comes back when it is off, or when the menu bar cannot be kept running.</description>
     </key>
 
+    <key name="menubar-opacity" type="i">
+      <range min="0" max="100"/>
+      <default>100</default>
+      <summary>Menu bar background opacity</summary>
+      <description>Menu bar background opacity percentage (0 = fully transparent, 100 = solid opaque).</description>
+    </key>
+
+    <key name="menubar-hidden-icons" type="as">
+      <default>[]</default>
+      <summary>Hidden menu bar icons</summary>
+      <description>Built-in right-side status icons hidden from the menu bar (recognized IDs: "battery", "volume", "wifi", "bluetooth", "tray").</description>
+    </key>
+
     <key name="keyboard-enabled" type="b">
       <default>false</default>
       <summary>Enable Mac keys</summary>

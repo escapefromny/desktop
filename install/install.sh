@@ -2,8 +2,8 @@
 # Installs or removes EscapeFromNY on this machine: snake (the menu daemon)
 # and its systemd user unit, the GNOME Shell extension, the dock program
 # efny-dock and menu bar program efny-menubar that the extension runs, the
-# data snapshot from the configs repository (menus, accelerator tables,
-# borders), and, as
+# settings app efny-settings and its desktop entry, the data snapshot from
+# the configs repository (menus, accelerator tables, borders), and, as
 # an option, the Mac keys: cabbie with its keymaps, udev rule, uinput,
 # hid_apple's fnmode, libinput quirk, user unit and two GNOME settings;
 # as another, the GTK 4 menus: a GIO module and the environment.d file
@@ -40,9 +40,10 @@
 #                     hid_apple's fnmode, update-initramfs, gsettings,
 #                     gnome-extensions, gjs)
 #
-# It builds snake, efny-dock, efny-menubar, cabbie and the extension itself,
-# from this checkout, into a new directory under ~/.cache/escapefromny that
-# it removes when it exits, so it never installs another checkout's build.
+# It builds snake, efny-dock, efny-menubar, efny-settings, cabbie and the
+# extension itself, from this checkout, into a new directory under
+# ~/.cache/escapefromny that it removes when it exits, so it never installs
+# another checkout's build.
 # Run it as your own user, not with sudo: it calls sudo for the system files,
 # and the units, the extension and the settings belong to the user.
 set -eu
@@ -55,6 +56,9 @@ CABBIE_UNIT=/usr/local/lib/systemd/user/cabbie.service
 # The dock and menu bar programs; the extension's hosts run them from these paths only.
 EFNY_DOCK_EXE=/usr/local/bin/efny-dock
 EFNY_MENUBAR_EXE=/usr/local/bin/efny-menubar
+# The settings app and its desktop entry.
+EFNY_SETTINGS_EXE=/usr/local/bin/efny-settings
+SETTINGS_DESKTOP=/usr/local/share/applications/org.escapefromny.Settings.desktop
 # The data snapshot. snake reads menus/, accels/ and borders/ here, cabbie
 # keys/ (SHIPPED_ROOT in crates/cabbie-config/src/lib.rs); tests hold
 # these to the readers.
@@ -172,6 +176,7 @@ CACHE=$CACHE/escapefromny
 . "$here/lib/data.sh"
 . "$here/lib/dock.sh"
 . "$here/lib/menubar.sh"
+. "$here/lib/settings.sh"
 . "$here/lib/extension.sh"
 . "$here/lib/gnome.sh"
 . "$here/lib/hid-apple.sh"

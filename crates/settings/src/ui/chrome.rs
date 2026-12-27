@@ -1,0 +1,235 @@
+//! Window chrome and `Render` implementation for [`SettingsView`]: sidebar,
+//! header bar, drag regions, error banner, and scrollable content pane.
+
+use gpui::{
+    Context, Div, FontWeight, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
+    ParentElement, Pixels, Render, SharedString, Styled, Window, div, prelude::*, px,
+};
+
+use super::controls::{ButtonTone, button};
+use super::{Section, SettingsView};
+use crate::title_bar;
+use crate::window_frame::WindowFrame;
+
+const SIDEBAR_WIDTH: Pixels = px(210.0);
+const CONTENT_MAX_WIDTH: Pixels = px(660.0);
+
+impl SettingsView {
+    fn render_sidebar(&self, window: &Window, cx: &mut Context<Self>) -> Div {
+        let palette = self.palette();
+        let active = window.is_window_active();
+        let hoverable = title_bar::mouse_is_inside(window);
+        let lights = title_bar::traffic_lights(
+            &title_bar::left_buttons(window),
+            active,
+            hoverable,
+            palette.switch_off,
+            |window, _| window.remove_window(),
+        );
+
+        let header = div()
+            .id("sidebar-titlebar")
+            .flex()
+            .items_center()
+            .h(title_bar::HEIGHT)
+            .w_full()
+            .on_mouse_down(MouseButton::Left, |event: &MouseDownEvent, window, _| {
+                if event.click_count == 2 {
+                    title_bar::double_click(window);
+                } else {
+                    window.start_window_move();
+                }
+            })
+            .children(lights);
+
+        let nav_items = Section::ALL.into_iter().map(|section| {
+            let selected = self.section == section;
+            div()
+                .id(SharedString::from(format!("nav-{section:?}")))
+                .flex()
+                .items_center()
+                .gap(px(10.0))
+                .h(px(36.0))
+                .px(px(12.0))
+                .rounded(px(8.0))
+                .text_size(px(13.5))
+                .font_weight(if selected {
+                    FontWeight::SEMIBOLD
+                } else {
+                    FontWeight::NORMAL
+                })
+                .text_color(palette.sidebar_fg)
+                .cursor_pointer()
+                .when(selected, |el| el.bg(palette.sidebar_selected))
+                .when(!selected && hoverable, |el| {
+                    el.hover(move |s| s.bg(palette.card_hover))
+                })
+                .on_click(cx.listener(move |view, _, _, cx| {
+                    view.section = section;
+                    view.open_dropdown = None;
+                    view.recording_shortcut = None;
+                    cx.notify();
+                }))
+                .child(div().w(px(18.0)).text_center().child(section.icon()))
+                .child(section.title())
+        });
+
+        div()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .w(SIDEBAR_WIDTH)
+            .h_full()
+            .bg(palette.sidebar_bg)
+            .border_r_1()
+            .border_color(palette.sidebar_border)
+            .child(header)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(3.0))
+                    .px(px(10.0))
+                    .py(px(6.0))
+                    .children(nav_items),
+            )
+    }
+
+    fn render_content(&self, window: &Window, cx: &mut Context<Self>) -> Div {
+        let palette = self.palette();
+        let hoverable = title_bar::mouse_is_inside(window);
+        let header = div()
+            .id("content-headerbar")
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .h(title_bar::HEIGHT)
+            .w_full()
+            .px(px(16.0))
+            .bg(palette.headerbar_bg)
+            .border_b_1()
+            .border_color(palette.headerbar_border)
+            .on_mouse_down(MouseButton::Left, |event: &MouseDownEvent, window, _| {
+                if event.click_count == 2 {
+                    title_bar::double_click(window);
+                } else {
+                    window.start_window_move();
+                }
+            })
+            .child(
+                div()
+                    .text_size(px(14.5))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(palette.headerbar_fg)
+                    .child(self.section.title()),
+            );
+
+        let error = self.error_banner.as_ref().map(|msg| {
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(12.0))
+                .px(px(14.0))
+                .py(px(10.0))
+                .rounded(px(10.0))
+                .bg(palette.destructive_bg.opacity(0.14))
+                .border_1()
+                .border_color(palette.destructive_bg.opacity(0.4))
+                .text_size(px(12.5))
+                .text_color(palette.destructive_bg)
+                .child(div().flex_1().min_w_0().child(msg.clone()))
+                .child(
+                    button(
+                        "dismiss-error",
+                        "Dismiss",
+                        ButtonTone::Destructive,
+                        &palette,
+                        hoverable,
+                    )
+                    .on_click(cx.listener(|view, _, _, cx| {
+                        view.error_banner = None;
+                        cx.notify();
+                    })),
+                )
+        });
+
+        let body = match self.section {
+            Section::General => self.render_general(window, cx),
+            Section::MenuBar => self.render_menubar(window, cx),
+            Section::Dock => self.render_dock(window, cx),
+            Section::Keyboard => self.render_keyboard(window, cx),
+        };
+
+        div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .bg(palette.window_bg)
+            .child(header)
+            .child(
+                div()
+                    .id("settings-scroll")
+                    .flex_1()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(18.0))
+                            .max_w(CONTENT_MAX_WIDTH)
+                            .mx_auto()
+                            .px(px(24.0))
+                            .py(px(22.0))
+                            .children(error)
+                            .child(body),
+                    ),
+            )
+    }
+}
+
+impl Render for SettingsView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let palette = self.palette();
+        let frame = WindowFrame::of(window);
+
+        let shell = div()
+            .key_context("Settings")
+            .track_focus(&self.focus_handle)
+            .flex()
+            .size_full()
+            .font_family(self.font_family())
+            .text_size(px(13.0))
+            .text_color(palette.window_fg)
+            .bg(palette.window_bg)
+            .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
+                if view.handle_shortcut_capture(&event.keystroke, cx) {
+                    window.prevent_default();
+                    cx.stop_propagation();
+                    return;
+                }
+                if event.keystroke.key == "escape" && view.open_dropdown.take().is_some() {
+                    window.prevent_default();
+                    cx.stop_propagation();
+                    cx.notify();
+                }
+            }))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|view, _, window, cx| {
+                    if view.recording_shortcut.take().is_some() {
+                        cx.notify();
+                    }
+                    window.focus(&view.focus_handle, cx);
+                }),
+            )
+            .child(self.render_sidebar(window, cx))
+            .child(self.render_content(window, cx));
+
+        frame.wrap(shell, palette.card_border, window)
+    }
+}

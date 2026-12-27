@@ -2,13 +2,15 @@
 # Fails if tokio appears anywhere in the dependency tree of any workspace
 # package but snake (crates/snake, package escapefromny), which keeps tokio
 # by decision, and the GPUI processes (crates/dock, package efny-dock;
-# crates/menubar, package efny-menubar). A cabbie crate or any new crate
-# that reaches tokio, directly or through another package, fails it.
+# crates/menubar, package efny-menubar; crates/settings, package
+# efny-settings). A cabbie crate or any new crate that reaches tokio,
+# directly or through another package, fails it.
 # scripts/test-no-tokio.sh proves it.
 #
-# The dock and menu bar are checked for the targets they ship on (x86_64 and
-# aarch64 Linux) with the features they ship with: gpui reaches tokio through
-# wasm-bindgen-futures for wasm only, which no Linux build links.
+# The dock, menu bar and settings app are checked for the targets they ship
+# on (x86_64 and aarch64 Linux) with the features they ship with: gpui
+# reaches tokio through wasm-bindgen-futures for wasm only, which no Linux
+# build links.
 #
 # Usage: CARGO=/abs/path/to/cargo sh scripts/no-tokio.sh
 # Covers every target platform, every feature and every edge kind (normal,
@@ -51,10 +53,10 @@ check() {
     esac
 }
 
-check "every package but snake, the dock and the menu bar, every target" \
-    --workspace --exclude escapefromny --exclude efny-dock --exclude efny-menubar \
+check "every package but snake, the dock, the menu bar and settings, every target" \
+    --workspace --exclude escapefromny --exclude efny-dock --exclude efny-menubar --exclude efny-settings \
     --target all --all-features --edges all
-for pkg in efny-dock efny-menubar; do
+for pkg in efny-dock efny-menubar efny-settings; do
     for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
         check "$pkg on $target" -p "$pkg" --target "$target" --edges all
     done

@@ -3,11 +3,11 @@
 `sh install/install.sh install` puts EscapeFromNY on this machine: snake
 (the menu daemon), the GNOME Shell extension, the dock program
 `efny-dock` and menu bar program `efny-menubar` the extension runs, the
-data snapshot from the configs repository and, as options, the Mac keys
-(cabbie and what it needs) and the GTK 4 menus (a GIO module). It builds
-every part itself from this checkout. `sh
-install/install.sh uninstall` removes whatever of it is installed. `cabbie
-doctor` checks the Mac keys afterwards.
+settings app `efny-settings` and its desktop entry, the data snapshot from
+the configs repository and, as options, the Mac keys (cabbie and what it
+needs) and the GTK 4 menus (a GIO module). It builds every part itself
+from this checkout. `sh install/install.sh uninstall` removes whatever of
+it is installed. `cabbie doctor` checks the Mac keys afterwards.
 
 ## What it installs
 
@@ -15,8 +15,10 @@ doctor` checks the Mac keys afterwards.
 |---|---|---|
 | snake, built from this checkout | `/usr/local/bin/snake` | the daemon: owns `com.canonical.AppMenu.Registrar` and `com.escapefromny.snake` on the session bus |
 | `snake.service` | `/usr/local/lib/systemd/user/snake.service`, then `systemctl --user enable` and `try-restart` | the daemon, `WantedBy=graphical-session.target`, `Restart=on-failure`, `TimeoutStopSec=5` |
-| efny-dock, built from `crates/dock` | `/usr/local/bin/efny-dock` | the dock; the extension's dock host starts it from this path, and only this one, while `dock-enabled` is on (see The dock and menu bar programs) |
-| efny-menubar, built from `crates/menubar` | `/usr/local/bin/efny-menubar` | the menu bar; the extension runs it from this path, and only this one, in the panel's place while `menubar-enabled` is on (see The dock and menu bar programs) |
+| efny-dock, built from `crates/dock` | `/usr/local/bin/efny-dock` | the dock; the extension's dock host starts it from this path, and only this one, while `dock-enabled` is on (see The desktop programs) |
+| efny-menubar, built from `crates/menubar` | `/usr/local/bin/efny-menubar` | the menu bar; the extension runs it from this path, and only this one, in the panel's place while `menubar-enabled` is on (see The desktop programs) |
+| efny-settings, built from `crates/settings` | `/usr/local/bin/efny-settings` | the EscapeFromNY Settings app, launched from the skull menu or its desktop entry (see The desktop programs) |
+| `org.escapefromny.Settings.desktop` | `/usr/local/share/applications/org.escapefromny.Settings.desktop` | XDG desktop entry for EscapeFromNY Settings (`Exec=/usr/local/bin/efny-settings`) |
 | the extension, built from `extension/` | `~/.local/share/gnome-shell/extensions/snake@escapefromny/`, schemas compiled, then `gnome-extensions enable` | the shell hosts for `efny-dock` and `efny-menubar`, focus bridge for snake, window buttons, launch keys and cabbie; the user's, so no sudo |
 | `menus/*.json` of the configs checkout | `/usr/share/escapefromny/menus/` | the shipped curated menus and `names.json` (app names) |
 | `accels/*.json` of that checkout | `/usr/share/escapefromny/accels/` | the shipped accelerator tables |
@@ -87,36 +89,41 @@ GNOME settings, enabling the extension, `keyboard-enabled`) have not run,
 so run the install again once the unit starts. It does not add you to the
 `input` group; `cabbie doctor` reports whether you need it.
 
-## The dock and menu bar programs
+## The desktop programs
 
-`efny-dock` (`crates/dock`) and `efny-menubar` (`crates/menubar`) are
-built with snake in the same `cargo build --release --locked` run
-(`-p escapefromny -p efny-dock -p efny-menubar`), must report
-`efny-dock 0.2.0` and `efny-menubar 0.2.0` for the workspace's version
-like the other binaries, and are installed with every install: like
-snake, neither has an option of its own, since the extension and its
-hosts ship as a pair with them. Both are installed `0755`, owned by root,
-like snake and cabbie.
+`efny-dock` (`crates/dock`), `efny-menubar` (`crates/menubar`) and
+`efny-settings` (`crates/settings`) are built with snake in the same
+`cargo build --release --locked` run (`-p escapefromny -p efny-dock
+-p efny-menubar -p efny-settings`), must report `efny-dock 0.2.0`,
+`efny-menubar 0.2.0` and `efny-settings 0.2.0` for the workspace's version
+like the other binaries, and are installed with every install: like snake,
+none has an option of its own. All three are installed `0755`, owned by
+root, like snake and cabbie; `efny-settings` also installs its XDG desktop
+entry (`org.escapefromny.Settings.desktop`, mode `0644`) to
+`/usr/local/share/applications/org.escapefromny.Settings.desktop`.
 
-Either program may be running while an install happens; that is the
-normal upgrade. Each new binary is copied beside the old one as
-`/usr/local/bin/.efny-dock.new` or `/usr/local/bin/.efny-menubar.new`
-and renamed over it, so `/usr/local/bin/efny-dock` and
-`/usr/local/bin/efny-menubar` never name a half-written file, a running
-program goes on with the inode it started from (the old file is not
-written into), and the next start runs the new one. Nothing is restarted:
-the extension hosts start each program, and a binary newer than the
-running extension is a case their version checks handle. A failed copy or
-rename removes the staged file and leaves the installed binary as it was;
-a directory at the path is refused rather than moved into.
+Any of the three programs may be running while an install happens; that is
+the normal upgrade. Each new binary is copied beside the old one as
+`/usr/local/bin/.efny-dock.new`, `/usr/local/bin/.efny-menubar.new` or
+`/usr/local/bin/.efny-settings.new` and renamed over it, so the installed
+path never names a half-written file, a running program goes on with the
+inode it started from (the old file is not written into), and the next
+start runs the new one. Nothing is restarted: the extension hosts start
+the dock and menu bar (and their version checks handle a binary newer than
+the running extension), and `efny-settings` is launched on demand from the
+skull menu or its desktop entry. A failed copy or rename removes the
+staged file and leaves the installed binary as it was; a directory at the
+path is refused rather than moved into.
 
-Both go in before every other file (`efny-dock`, then `efny-menubar`,
-before the data, snake, the keys or the GTK 4 menus, and the extension):
-they read none of the data, so a failed copy stops the install before the
-rest is touched. Uninstall disables the extension first (its hosts stop
-both programs), then removes both binaries and any staged copies an
-interrupted install left; either being absent is fine. Dry runs,
-`DESTDIR` and the `DESTDIR=/` guard cover both as every other file.
+All three go in before every other file (`efny-dock`, then `efny-menubar`,
+then `efny-settings` and its desktop entry, before the data, snake, the
+keys or the GTK 4 menus, and the extension): they read none of the data,
+so a failed copy stops the install before the rest is touched. Uninstall
+disables the extension first (its hosts stop the dock and menu bar), then
+removes all three binaries, any staged copies an interrupted install left,
+and the settings desktop entry; any of them being absent is fine. Dry
+runs, `DESTDIR` and the `DESTDIR=/` guard cover all three as every other
+file.
 
 ## The Mac keys option
 
@@ -276,20 +283,23 @@ decision (see `todo.md`).
 
 ## Choices
 
-- **Fresh builds (MR-10).** Every install builds snake, efny-dock and
-  efny-menubar (and cabbie, with the Mac keys) with `cargo build --release --locked`
+- **Fresh builds (MR-10).** Every install builds snake, efny-dock,
+  efny-menubar and efny-settings (and cabbie, with the Mac keys) with
+  `cargo build --release --locked`
   into a new directory under `${XDG_CACHE_HOME:-~/.cache}/escapefromny`,
   and the extension with its own `node_modules/.bin/tsc`, then removes
   that directory when it exits, on success, failure or interrupt. A shared `CARGO_TARGET_DIR` can
   link stale crates from another checkout
   (`docs/cabbie-logout-displaychords.md`); a target dir of its own cannot.
   Before installing, each binary must report `snake 0.2.0` /
-  `efny-dock 0.2.0` / `efny-menubar 0.2.0` / `cabbie 0.2.0` for the
+  `efny-dock 0.2.0` / `efny-menubar 0.2.0` / `efny-settings 0.2.0` /
+  `cabbie 0.2.0` for the
   workspace's version, and the extension's `version-name` must match it.
   `SNAKE_BIN` and `CABBIE_BIN`, which the old installers read, are
   refused rather than ignored.
 - **Order.** Every check that can refuse runs first, then the build, then
-  `efny-dock` and `efny-menubar` (see The dock and menu bar programs),
+  `efny-dock`, `efny-menubar` and `efny-settings` (see The desktop
+  programs),
   then the data (before the other binaries, so a refused or failed copy
   installs nothing else), the files, and last the steps on the running
   system.
@@ -377,7 +387,8 @@ decision (see `todo.md`).
   (`window-buttons/reset.js`, undoing their gtk.css lines, Flatpak
   overrides and button layout); if the reset fails, nothing is removed, so
   it can be run again.
-- **Uninstall** removes snake, efny-dock, efny-menubar, the extension,
+- **Uninstall** removes snake, efny-dock, efny-menubar, efny-settings and
+  its desktop entry, the extension,
   the data trees and, if any of it is there, the Mac keys and the GTK 4
   menus, then `/usr/share/escapefromny` if nothing else is in it. When it
   removes the Mac keys, it then resets
@@ -410,9 +421,9 @@ quirk does not match.
 
 `install.sh` parses the arguments, holds every path, and sources `lib/`:
 `common.sh` (dry run, cleanup, the quirks block), `units.sh`, `build.sh`,
-`data.sh`, `dock.sh`, `menubar.sh`, `extension.sh`, `gnome.sh`,
-`hid-apple.sh`, `keys.sh`, `keys-remove.sh`, `gtk4-menus.sh` and
-`main.sh` (the two actions, in order). None of it is
+`data.sh`, `dock.sh`, `menubar.sh`, `settings.sh`, `extension.sh`,
+`gnome.sh`, `hid-apple.sh`, `keys.sh`, `keys-remove.sh`, `gtk4-menus.sh`
+and `main.sh` (the two actions, in order). None of it is
 installed. The tests are `crates/install-tests`: they run the script under
 dash and bash against a copy of `install/` whose paths point into a
 scratch directory, with stub commands on `PATH`, so no test touches the

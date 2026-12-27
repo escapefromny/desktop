@@ -12,6 +12,7 @@ use crate::host::{Said, ToShell};
 use crate::log;
 use crate::net::Net;
 use crate::power::Power;
+use crate::prefs::Prefs;
 use crate::rows::{self, Act, App, Row};
 use crate::settings::Settings;
 use crate::slider;
@@ -104,6 +105,27 @@ impl Bar {
             self.lay_out();
         }
         self.keep_time(cx);
+        cx.notify();
+    }
+
+    /// EscapeFromNY bar preferences changed, or may have.
+    pub fn follow_prefs(&mut self, prefs: Prefs, cx: &mut Context<Self>) {
+        if prefs == self.prefs {
+            return;
+        }
+        log::line(format_args!("following {prefs:?}"));
+        let icons_changed = prefs.hidden_icons != self.prefs.hidden_icons;
+        self.prefs = prefs;
+        if icons_changed {
+            let before = super::titles::title_kinds(&self.track.titles);
+            self.lay_out();
+            let after = super::titles::title_kinds(&self.track.titles);
+            if super::titles::should_close_menu(&before, &after, self.track.title().is_some()) {
+                self.track.close();
+                self.dismiss(cx);
+            }
+            self.track.renew();
+        }
         cx.notify();
     }
 

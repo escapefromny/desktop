@@ -32,18 +32,25 @@ fn live_install_uses_sudo_for_system_files_then_runs_the_live_steps() {
         );
         let h = h.display();
         let calls = s.calls();
-        // The dock and menu bar first, each staged beside its path and renamed over it.
+        // The dock, menu bar and settings app first, each staged beside its path and renamed over it.
         let programs = format!(
             "sudo rm -f {dock_new}\n\
              sudo install -D -m 0755 {b}/cargo/release/efny-dock {dock_new}\n\
              sudo mv -fT {dock_new} {dock_exe}\n\
              sudo rm -f {bar_new}\n\
              sudo install -D -m 0755 {b}/cargo/release/efny-menubar {bar_new}\n\
-             sudo mv -fT {bar_new} {bar_exe}\n",
+             sudo mv -fT {bar_new} {bar_exe}\n\
+             sudo rm -f {settings_new}\n\
+             sudo install -D -m 0755 {b}/cargo/release/efny-settings {settings_new}\n\
+             sudo mv -fT {settings_new} {settings_exe}\n\
+             sudo install -D -m 0644 {h}/org.escapefromny.Settings.desktop {settings_desktop}\n",
             dock_new = s.sys(DOCK_NEW),
             dock_exe = s.sys(EFNY_DOCK_EXE),
             bar_new = s.sys(MENUBAR_NEW),
             bar_exe = s.sys(EFNY_MENUBAR_EXE),
+            settings_new = s.sys(SETTINGS_NEW),
+            settings_exe = s.sys(EFNY_SETTINGS_EXE),
+            settings_desktop = s.sys(SETTINGS_DESKTOP),
         );
         assert!(calls.starts_with(&programs), "{shell}\n{calls}");
         let tail = format!(

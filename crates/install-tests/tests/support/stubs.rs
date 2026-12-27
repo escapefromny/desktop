@@ -82,6 +82,7 @@ pub fn install(s: &Scratch) {
     s.set_bin("snake", &snake_bin("built"));
     s.set_bin("efny-dock", &dock_bin("built"));
     s.set_bin("efny-menubar", &menubar_bin("built"));
+    s.set_bin("efny-settings", &settings_bin("built"));
     s.set_bin("cabbie", &cabbie_bin(s, "built", 0));
     s.set_bin(GTK4_LIB, GTK4_BUILT);
     s.set_gsetting("org.gnome.mutter", "overlay-key", "'Super_L'");
@@ -108,6 +109,13 @@ pub fn dock_bin(mark: &str) -> String {
 pub fn menubar_bin(mark: &str) -> String {
     format!(
         "#!/bin/sh\n# efny-menubar {mark}\n[ \"$1\" != --version ] || echo 'efny-menubar {VERSION}'\n"
+    )
+}
+
+/// An efny-settings that reports `VERSION` and is marked with `mark`.
+pub fn settings_bin(mark: &str) -> String {
+    format!(
+        "#!/bin/sh\n# efny-settings {mark}\n[ \"$1\" != --version ] || echo 'efny-settings {VERSION}'\n"
     )
 }
 
@@ -141,7 +149,7 @@ impl Scratch {
     }
 
     /// What the stub cargo "builds" for `name` (snake, efny-dock, efny-menubar,
-    /// cabbie or `GTK4_LIB`).
+    /// efny-settings, cabbie or `GTK4_LIB`).
     pub fn set_bin(&self, name: &str, script: &str) {
         write(&self.dir.join("bins").join(name), script);
     }

@@ -99,6 +99,8 @@ fn destdir_trailing_slashes_are_dropped() {
             SNAKE_EXE,
             EFNY_DOCK_EXE,
             EFNY_MENUBAR_EXE,
+            EFNY_SETTINGS_EXE,
+            SETTINGS_DESKTOP,
             CABBIE_UNIT,
             QUIRKS,
         ] {
@@ -111,6 +113,8 @@ fn destdir_trailing_slashes_are_dropped() {
         assert!(s.staged(SNAKE_EXE).is_file(), "{given}");
         assert!(s.staged(EFNY_DOCK_EXE).is_file(), "{given}");
         assert!(s.staged(EFNY_MENUBAR_EXE).is_file(), "{given}");
+        assert!(s.staged(EFNY_SETTINGS_EXE).is_file(), "{given}");
+        assert!(s.staged(SETTINGS_DESKTOP).is_file(), "{given}");
         let out = ok(&run(s
             .command("sh", &["uninstall"], false)
             .env("DESTDIR", &given)));
@@ -118,6 +122,8 @@ fn destdir_trailing_slashes_are_dropped() {
         assert!(!s.staged(SNAKE_EXE).exists(), "{given}\n{out}");
         assert!(!s.staged(EFNY_DOCK_EXE).exists(), "{given}\n{out}");
         assert!(!s.staged(EFNY_MENUBAR_EXE).exists(), "{given}\n{out}");
+        assert!(!s.staged(EFNY_SETTINGS_EXE).exists(), "{given}\n{out}");
+        assert!(!s.staged(SETTINGS_DESKTOP).exists(), "{given}\n{out}");
     }
     assert_eq!(s.calls(), "");
 }

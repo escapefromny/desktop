@@ -21,6 +21,16 @@ fn every_file(s: &Scratch, keys: bool) -> Vec<(String, String, u32)> {
             stubs::menubar_bin("built"),
             0o755,
         ),
+        (
+            EFNY_SETTINGS_EXE.to_owned(),
+            stubs::settings_bin("built"),
+            0o755,
+        ),
+        (
+            SETTINGS_DESKTOP.to_owned(),
+            asset("org.escapefromny.Settings.desktop"),
+            0o644,
+        ),
     ];
     for (dir, list) in [
         ("menus", &MENUS[..]),
@@ -195,14 +205,24 @@ fn installing_again_replaces_the_binaries_units_and_extension() {
     s.set_bin("cabbie", &stubs::cabbie_bin(&s, "v2", 0));
     s.set_bin("efny-dock", &stubs::dock_bin("v2"));
     s.set_bin("efny-menubar", &stubs::menubar_bin("v2"));
+    s.set_bin("efny-settings", &stubs::settings_bin("v2"));
     fs::write(s.staged(SNAKE_UNIT), "stale\n").unwrap();
     fs::write(s.staged(CABBIE_UNIT), "stale\n").unwrap();
+    fs::write(s.staged(SETTINGS_DESKTOP), "stale\n").unwrap();
     write(&s.staged_ext().join("stray.js"), "// stray\n");
     ok(&s.stage(&["install"]));
     assert_eq!(read(&s.staged(SNAKE_EXE)), stubs::snake_bin("v2"));
     assert_eq!(read(&s.staged(CABBIE_EXE)), stubs::cabbie_bin(&s, "v2", 0));
     assert_eq!(read(&s.staged(EFNY_DOCK_EXE)), stubs::dock_bin("v2"));
     assert_eq!(read(&s.staged(EFNY_MENUBAR_EXE)), stubs::menubar_bin("v2"));
+    assert_eq!(
+        read(&s.staged(EFNY_SETTINGS_EXE)),
+        stubs::settings_bin("v2")
+    );
+    assert_eq!(
+        read(&s.staged(SETTINGS_DESKTOP)),
+        asset("org.escapefromny.Settings.desktop")
+    );
     assert_eq!(read(&s.staged(SNAKE_UNIT)), asset("snake.service"));
     assert_eq!(read(&s.staged(CABBIE_UNIT)), asset("cabbie.service"));
     assert!(!s.staged_ext().join("stray.js").exists());

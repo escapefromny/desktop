@@ -35,6 +35,8 @@ fn the_paths_block_holds_the_paths_these_tests_check() {
         ("CABBIE_UNIT", CABBIE_UNIT),
         ("EFNY_DOCK_EXE", EFNY_DOCK_EXE),
         ("EFNY_MENUBAR_EXE", EFNY_MENUBAR_EXE),
+        ("EFNY_SETTINGS_EXE", EFNY_SETTINGS_EXE),
+        ("SETTINGS_DESKTOP", SETTINGS_DESKTOP),
         ("SHARE", SHARE),
         ("RULE", RULE),
         ("MODULES", MODULES),
@@ -154,4 +156,32 @@ fn the_menubar_host_starts_the_installed_menubar() {
         "menubar/program.ts declares PROGRAM_PATH once"
     );
     assert_eq!(paths_block()["EFNY_MENUBAR_EXE"], EFNY_MENUBAR_EXE);
+}
+
+/// The settings desktop entry executes the installed efny-settings binary.
+#[test]
+fn the_settings_desktop_entry_runs_the_installed_settings_app() {
+    let keys = unit_keys("org.escapefromny.Settings.desktop");
+    assert_eq!(keys["Exec"], EFNY_SETTINGS_EXE);
+    assert_eq!(keys["StartupWMClass"], "org.escapefromny.Settings");
+    assert_eq!(paths_block()["EFNY_SETTINGS_EXE"], EFNY_SETTINGS_EXE);
+    assert_eq!(paths_block()["SETTINGS_DESKTOP"], SETTINGS_DESKTOP);
+}
+
+/// The menu bar's skull menu (crates/menubar/src/system.rs) launches
+/// efny-settings from one fixed path; it must be where the installer puts it.
+#[test]
+fn the_menubar_skull_menu_runs_the_installed_settings_app() {
+    let system = fs::read_to_string(repo_root().join("crates/menubar/src/system.rs")).unwrap();
+    let paths: Vec<&str> = system
+        .lines()
+        .filter_map(|l| l.strip_prefix("pub const EFNY_SETTINGS_EXE: &str = \""))
+        .filter_map(|rest| rest.strip_suffix("\";"))
+        .collect();
+    assert_eq!(
+        paths,
+        [EFNY_SETTINGS_EXE],
+        "menubar/src/system.rs declares EFNY_SETTINGS_EXE once"
+    );
+    assert_eq!(paths_block()["EFNY_SETTINGS_EXE"], EFNY_SETTINGS_EXE);
 }

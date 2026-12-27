@@ -33,7 +33,7 @@ fn every_install_stages_the_dock_with_the_binaries_mode() {
             assert_eq!(mode(&s.staged(SNAKE_EXE)), mode(&exe), "as snake");
             assert!(!s.staged(DOCK_NEW).exists(), "{shell} {args:?}");
             assert!(
-                out.contains("\nA running efny-dock or efny-menubar goes on with the binary it started from; each runs the new one from its next start.\nGNOME Shell loads"),
+                out.contains("\nA running efny-dock, efny-menubar or efny-settings goes on with the binary it started from; each runs the new one from its next start.\nGNOME Shell loads"),
                 "{shell}\n{out}"
             );
             assert!(

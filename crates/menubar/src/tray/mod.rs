@@ -81,8 +81,11 @@ fn read(bus: &Connection, themes: &Themes, keep: &Keep, name: &str) -> zbus::Res
     if status == "Passive" {
         return Ok(None);
     }
-    let icon = (status == "NeedsAttention").then(|| picture(themes, &p, true)).flatten().or_else(|| picture(themes, &p, false));
     let (id, title) = (text(&p, "Id"), text(&p, "Title"));
+    if keep.hidden(&[&id, &title]) {
+        return Ok(None);
+    }
+    let icon = (status == "NeedsAttention").then(|| picture(themes, &p, true)).flatten().or_else(|| picture(themes, &p, false));
     let icon = icon.map(|i| if keep.has(&[&id, &title]) { i } else { i.grey() });
     let title = [title, id].into_iter().find(|t| !t.is_empty()).unwrap_or_default();
     let menu = get::<zbus::zvariant::OwnedObjectPath>(&p, "Menu").map(|m| m.to_string());

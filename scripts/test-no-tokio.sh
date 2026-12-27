@@ -4,9 +4,10 @@
 # package reaches tokio: a cabbie crate's normal dependency (and so every
 # cabbie crate that depends on it), a dev-dependency, a build-dependency, a
 # dependency for another target (cfg(windows)) and a new crate under
-# crates/; and that the dock (efny-dock) and menu bar (efny-menubar), checked
-# for the Linux targets they ship on, fail when tokio reaches them on either
-# target but not when it reaches them for wasm only.
+# crates/; and that the dock (efny-dock), menu bar (efny-menubar) and
+# settings app (efny-settings), checked for the Linux targets they ship on,
+# fail when tokio reaches them on either target but not when it reaches
+# them for wasm only.
 #
 # Usage: CARGO=/abs/path/to/cargo sh scripts/test-no-tokio.sh
 # `check.sh scripts` runs it on the build host. It works on copies of the
@@ -91,16 +92,18 @@ fresh as-is
 guard
 check_that '[ "$rc" -eq 0 ]' "exit $rc on the unchanged workspace"
 for what in \
-    "every package but snake, the dock and the menu bar, every target" \
+    "every package but snake, the dock, the menu bar and settings, every target" \
     "efny-dock on x86_64-unknown-linux-gnu" \
     "efny-dock on aarch64-unknown-linux-gnu" \
     "efny-menubar on x86_64-unknown-linux-gnu" \
-    "efny-menubar on aarch64-unknown-linux-gnu"; do
+    "efny-menubar on aarch64-unknown-linux-gnu" \
+    "efny-settings on x86_64-unknown-linux-gnu" \
+    "efny-settings on aarch64-unknown-linux-gnu"; do
     check_that 'grep -qxF "ok: tokio is not in the dependency tree ($what)" "$T/out"' "no ok line for $what"
 done
-# gpui reaches tokio for wasm: both GPUI crates pass because only their Linux
+# gpui reaches tokio for wasm: the GPUI crates pass because only their Linux
 # targets are checked, not because their trees have no tokio anywhere.
-for pkg in efny-dock efny-menubar; do
+for pkg in efny-dock efny-menubar efny-settings; do
     (cd "$W" && "$CARGO" tree --locked -i tokio -p "$pkg" --target all --edges all) >"$T/out" 2>&1
     check_that 'grep -q "^tokio v" "$T/out"' "$pkg reaches no tokio even for wasm: the wasm case proves nothing"
 done
@@ -116,8 +119,8 @@ edited_case dev-dependency crates/cabbie-kvm/Cargo.toml dev-dependencies cabbie-
 edited_case build-dependency crates/cabbie-kvm/Cargo.toml build-dependencies cabbie-kvm
 edited_case target-dependency crates/cabbie-kvm/Cargo.toml "target.'cfg(windows)'.dependencies" cabbie-kvm
 
-# The dock and menu bar: any Linux tokio fails, on either target alone; wasm's does not.
-for pair in "dock:efny-dock" "menubar:efny-menubar"; do
+# The dock, menu bar and settings app: any Linux tokio fails, on either target alone; wasm's does not.
+for pair in "dock:efny-dock" "menubar:efny-menubar" "settings:efny-settings"; do
     dir=${pair%:*}
     pkg=${pair#*:}
     manifest="crates/$dir/Cargo.toml"

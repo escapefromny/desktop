@@ -1,5 +1,5 @@
-# Building snake, efny-dock, efny-menubar, cabbie, the GTK 4 menus module
-# and the extension from this checkout. Sourced by
+# Building snake, efny-dock, efny-menubar, efny-settings, cabbie, the GTK 4
+# menus module and the extension from this checkout. Sourced by
 # install/install.sh, which sets everything used here; not run on its own
 # and not installed.
 #
@@ -51,9 +51,9 @@ check_version() {
         die "the $1 just built reports '$got', not '$1 $version'; nothing was changed"
 }
 
-# Builds snake, efny-dock and efny-menubar (and cabbie, for the keys; the
-# GTK 4 menus module, for that option), then the extension, into a new
-# $build. A dry run plans the commands under a placeholder name.
+# Builds snake, efny-dock, efny-menubar and efny-settings (and cabbie, for
+# the keys; the GTK 4 menus module, for that option), then the extension,
+# into a new $build. A dry run plans the commands under a placeholder name.
 build_all() {
     echo "# build EscapeFromNY $version from $root"
     run mkdir -p "$CACHE"
@@ -64,7 +64,7 @@ build_all() {
         build=$(mktemp -d "$CACHE/build.XXXXXX")
         echo "+ mktemp -d $CACHE/build.XXXXXX: $build"
     fi
-    set -- -p escapefromny -p efny-dock -p efny-menubar
+    set -- -p escapefromny -p efny-dock -p efny-menubar -p efny-settings
     [ "$keys" = 0 ] || set -- "$@" -p cabbie
     [ "$gtk4" = 0 ] || set -- "$@" -p gtk4-menus
     run cargo build --release --locked --manifest-path "$root/Cargo.toml" \
@@ -73,6 +73,7 @@ build_all() {
         check_version snake
         check_version efny-dock
         check_version efny-menubar
+        check_version efny-settings
         [ "$keys" = 0 ] || check_version cabbie
     fi
     [ "$gtk4" = 0 ] || check_gtk4_built

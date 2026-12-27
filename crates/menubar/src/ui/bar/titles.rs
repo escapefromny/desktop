@@ -1,18 +1,79 @@
 //! What is on the bar and where: the skull and the app's menus from the left,
 //! the tray, the battery and the clock on the right.
+use std::mem::{discriminant, Discriminant};
+
 use gpui::Context;
+use jiff::civil::Weekday;
 use jiff::Zoned;
 
 use super::{art, Bar};
+use crate::bluetooth::Bluetooth;
 use crate::calendar::Month;
 use crate::focus::Shown;
 use crate::geometry::rect;
 use crate::head::Head;
+use crate::net::Net;
+use crate::power::Power;
+use crate::prefs::{Prefs, StatusIcon};
 use crate::rows::{self, Act, Mark, Row, Source};
+use crate::sound::Sound;
 use crate::system;
 use crate::track::{Art, Title};
+use crate::tray::TrayItem;
 use crate::ui::style::{self, BAR, GAP, PAD, START};
 use crate::wire::Kind;
+
+pub(super) type TitleKind = (String, Discriminant<Art>);
+
+/// Non-geometry identity of each title on the bar, for detecting when titles
+/// appear, disappear, or swap places while a menu is open.
+pub(super) fn title_kinds(titles: &[Title]) -> Vec<TitleKind> {
+    titles.iter().map(|t| (t.label.clone(), discriminant(&t.art))).collect()
+}
+
+pub(super) fn should_close_menu(before: &[TitleKind], after: &[TitleKind], has_open_menu: bool) -> bool {
+    has_open_menu && before != after
+}
+
+/// Builds the right-side bar items, omitting any built-in status icons hidden
+/// by `prefs`.
+#[allow(clippy::too_many_arguments)]
+fn right_items(
+    prefs: &Prefs,
+    percent: bool,
+    time: &str,
+    week_start: Weekday,
+    power: &Power,
+    tray: &[TrayItem],
+    sound: Option<&Sound>,
+    net: &Net,
+    bluetooth: Option<&Bluetooth>,
+) -> Vec<(String, Art, Source)> {
+    let battery = (!prefs.is_hidden(StatusIcon::Battery)).then_some(power.battery).flatten().map(|b| {
+        let label = if percent { format!("{}%", b.percent) } else { String::new() };
+        (label, Art::Battery(b), Source::Rows(power.rows()))
+    });
+    let month = Head::Calendar(Month::new(Zoned::now().date(), week_start));
+    let settings = Row::Item {
+        label: "Date & Time Settings…".into(), keys: String::new(), mark: Mark::None, act: Some(Act::System(system::Item::DateTime)),
+    };
+    let clock = (time.to_string(), Art::None, Source::Headed(month, vec![Row::Separator, settings]));
+    let tray = (!prefs.is_hidden(StatusIcon::Tray)).then(|| {
+        tray.iter().map(|t| {
+            let art = t.icon.clone().map_or(Art::None, Art::Tray);
+            // Something has to be there to click on.
+            let label = if t.icon.is_none() && t.label.is_empty() { &t.title } else { &t.label };
+            (label.clone(), art, t.source.clone())
+        })
+    }).into_iter().flatten();
+    let sound = (!prefs.is_hidden(StatusIcon::Volume)).then_some(sound).flatten().map(|s| (String::new(), Art::Sound(s.waves()), s.menu()));
+    let net = (!prefs.is_hidden(StatusIcon::Wifi)).then(|| net.sign()).flatten().map(|sign| (String::new(), Art::Net(sign), Source::Rows(net.rows())));
+    let bluetooth = (!prefs.is_hidden(StatusIcon::Bluetooth))
+        .then_some(bluetooth)
+        .flatten()
+        .map(|b| (String::new(), Art::Bluetooth(b.sign()), Source::Rows(b.rows())));
+    tray.chain(bluetooth).chain(net).chain(sound).chain(battery).chain([clock]).collect()
+}
 
 impl Bar {
     /// Reads the clock; true if it shows something new.
@@ -46,25 +107,17 @@ impl Bar {
 
     /// What goes on the right, from the left.
     fn right(&self) -> Vec<(String, Art, Source)> {
-        let battery = self.power.battery.map(|b| {
-            let label = if self.settings.percent { format!("{}%", b.percent) } else { String::new() };
-            (label, Art::Battery(b), Source::Rows(self.power.rows()))
-        });
-        let month = Head::Calendar(Month::new(Zoned::now().date(), self.week_start));
-        let settings = Row::Item {
-            label: "Date & Time Settings…".into(), keys: String::new(), mark: Mark::None, act: Some(Act::System(system::Item::DateTime)),
-        };
-        let clock = (self.time.clone(), Art::None, Source::Headed(month, vec![Row::Separator, settings]));
-        let tray = self.tray.iter().map(|t| {
-            let art = t.icon.clone().map_or(Art::None, Art::Tray);
-            // Something has to be there to click on.
-            let label = if t.icon.is_none() && t.label.is_empty() { &t.title } else { &t.label };
-            (label.clone(), art, t.source.clone())
-        });
-        let sound = self.sound.as_ref().map(|s| (String::new(), Art::Sound(s.waves()), s.menu()));
-        let net = self.net.sign().map(|sign| (String::new(), Art::Net(sign), Source::Rows(self.net.rows())));
-        let bluetooth = self.bluetooth.as_ref().map(|b| (String::new(), Art::Bluetooth(b.sign()), Source::Rows(b.rows())));
-        tray.chain(bluetooth).chain(net).chain(sound).chain(battery).chain([clock]).collect()
+        right_items(
+            &self.prefs,
+            self.settings.percent,
+            &self.time,
+            self.week_start,
+            &self.power,
+            &self.tray,
+            self.sound.as_ref(),
+            &self.net,
+            self.bluetooth.as_ref(),
+        )
     }
 
     /// The app whose menus are on the bar: none in the overview.
@@ -101,5 +154,94 @@ impl Bar {
             self.track.titles.push(Title { label, art, rect: rect(x, 0.0, w, BAR), source });
             x += w;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+    use std::sync::Arc;
+
+    use super::*;
+    use crate::net::Wired;
+    use crate::power::{Battery, State};
+    use crate::tray::picture::{Picture, SIDE};
+
+    fn sample_state() -> (Power, Vec<TrayItem>, Sound, Net, Bluetooth) {
+        let power = Power {
+            battery: Some(Battery { percent: 80, state: State::Discharging, left: 0 }),
+            ..Power::default()
+        };
+        let picture = Arc::new(Picture(vec![255; (SIDE * SIDE * 4) as usize]));
+        let tray = vec![
+            TrayItem { title: "AppIcon".into(), label: String::new(), icon: Some(picture), source: Source::Rows(vec![]) },
+            TrayItem { title: "TextOnly".into(), label: String::new(), icon: None, source: Source::Rows(vec![]) },
+        ];
+        let sound = Sound { level: 0.5, muted: false, outputs: vec![] };
+        let net = Net { wired: Some(Wired::Up { internet: true }), wifi: None, by_cable: true };
+        let bluetooth = Bluetooth { on: true, ..Bluetooth::default() };
+        (power, tray, sound, net, bluetooth)
+    }
+
+    fn collect(prefs: &Prefs) -> Vec<(String, Art)> {
+        let (power, tray, sound, net, bluetooth) = sample_state();
+        right_items(prefs, false, "12:00", Weekday::Sunday, &power, &tray, Some(&sound), &net, Some(&bluetooth))
+            .into_iter()
+            .map(|(label, art, _)| (label, art))
+            .collect()
+    }
+
+    #[test]
+    fn hides_each_builtin_status_icon_individually_and_keeps_clock() {
+        let visible = collect(&Prefs::default());
+        assert_eq!(visible.len(), 7, "2 tray + bluetooth + net + sound + battery + clock");
+
+        for (icon, pred) in [
+            (StatusIcon::Battery, (|(_, art): &(String, Art)| matches!(art, Art::Battery(_))) as fn(&(String, Art)) -> bool),
+            (StatusIcon::Volume, |(_, art)| matches!(art, Art::Sound(_))),
+            (StatusIcon::Wifi, |(_, art)| matches!(art, Art::Net(_))),
+            (StatusIcon::Bluetooth, |(_, art)| matches!(art, Art::Bluetooth(_))),
+            (StatusIcon::Tray, |(label, art)| matches!(art, Art::Tray(_)) || label == "TextOnly"),
+        ] {
+            let prefs = Prefs { opacity: 100, hidden_icons: BTreeSet::from([icon]) };
+            let items = collect(&prefs);
+            assert!(!items.iter().any(pred), "{icon:?} must be omitted when hidden");
+            assert_eq!(items.last().unwrap().0, "12:00", "clock stays visible");
+        }
+
+        let all_hidden = Prefs {
+            opacity: 100,
+            hidden_icons: BTreeSet::from([
+                StatusIcon::Battery,
+                StatusIcon::Volume,
+                StatusIcon::Wifi,
+                StatusIcon::Bluetooth,
+                StatusIcon::Tray,
+            ]),
+        };
+        let only_clock = collect(&all_hidden);
+        assert_eq!(only_clock.len(), 1);
+        assert_eq!(only_clock[0].0, "12:00");
+    }
+
+    #[test]
+    fn menu_closes_when_titles_change_or_swap_while_open() {
+        let title = |label: &str, art: Art| Title {
+            label: label.into(),
+            art,
+            rect: rect(0.0, 0.0, 20.0, BAR),
+            source: Source::Rows(vec![]),
+        };
+        let bat = Art::Battery(Battery { percent: 80, state: State::Discharging, left: 0 });
+        let vol = Art::Sound(Some(2));
+
+        let before = title_kinds(&[title("", Art::Skull), title("", bat.clone()), title("12:00", Art::None)]);
+        let hidden = title_kinds(&[title("", Art::Skull), title("12:00", Art::None)]);
+        let swapped = title_kinds(&[title("", Art::Skull), title("", vol), title("12:00", Art::None)]);
+
+        assert!(should_close_menu(&before, &hidden, true));
+        assert!(should_close_menu(&before, &swapped, true), "same count but swapped icon must still close");
+        assert!(!should_close_menu(&before, &before, true), "unchanged titles leave open menu alone");
+        assert!(!should_close_menu(&before, &hidden, false), "no open menu means nothing to close");
     }
 }

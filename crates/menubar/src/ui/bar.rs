@@ -18,6 +18,7 @@ use crate::geometry::{rect, Spot};
 use crate::host::{Facts, ToShell};
 use crate::leave::{Leaving, FADE};
 use crate::power::Power;
+use crate::prefs::Prefs;
 use crate::rows::{Act, Source};
 use crate::net::Net;
 use crate::settings::Settings;
@@ -40,6 +41,7 @@ pub struct Bar {
     text: Rc<WindowTextSystem>,
     system: Source,
     settings: Settings,
+    prefs: Prefs,
     /// What the clock shows.
     time: String,
     /// Keeps the clock going.
@@ -70,6 +72,7 @@ pub struct Bar {
 impl Bar {
     pub fn new(doors: Doors, window: &Window, cx: &mut Context<Bar>) -> Bar {
         let settings = Settings::read();
+        let prefs = Prefs::read();
         let font = gpui::font(settings.font.clone());
         let text = window.text_system().clone();
         let metrics = Metrics {
@@ -82,7 +85,7 @@ impl Bar {
         let system = Source::Rows(system::rows(system::store(), system::person(&passwd)));
         let mut bar = Bar {
             track: Track::new(metrics), font, doors, text, system, shown: None, focused: (0, None), overview: false, popup: None, leaving: None,
-            creeping: false, settings, time: String::new(), ticking: Task::ready(()), week_start: clock::local_week_start(),
+            creeping: false, settings, prefs, time: String::new(), ticking: Task::ready(()), week_start: clock::local_week_start(),
             power: Power::default(), tray: vec![], pictures: art::Pictures::default(), sound: None, net: Net::default(), bluetooth: None, scanned: false,
             width: f32::from(window.bounds().size.width),
         };
@@ -315,7 +318,7 @@ impl Render for Bar {
                 _ => cell.gap(px(style::GAP)).children((!t.label.is_empty()).then(|| t.label.clone())).children(art),
             }
         }).collect::<Vec<_>>();
-        div().size_full().relative().bg(rgba(style::BAR_FILL)).font(self.font.clone())
+        div().size_full().relative().bg(rgba(self.prefs.bar_fill())).font(self.font.clone())
             .text_size(px(style::TITLE_SIZE)).text_color(rgba(style::TITLE_TEXT))
             .children(titles)
             .child(listen(cx.entity(), 0.0, true))

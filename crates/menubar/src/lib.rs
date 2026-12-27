@@ -21,6 +21,7 @@ pub mod log;
 pub mod net;
 pub mod nudge;
 pub mod power;
+pub mod prefs;
 pub mod props;
 pub mod queue;
 pub mod rows;

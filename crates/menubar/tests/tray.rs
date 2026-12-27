@@ -338,3 +338,27 @@ fn an_app_on_the_list_keeps_its_colours_and_the_list_may_change() {
     std::fs::rename(&new, &file).unwrap();
     assert_eq!(colour(next(&heard)), red);
 }
+
+#[test]
+fn an_app_on_the_hide_list_is_hidden_live_and_returns_when_removed() {
+    let (bus, dir) = (Bus::new(), tempfile::tempdir().unwrap());
+    let file = dir.path().join("menubar/tray.toml");
+    let heard = keeping(&bus, file.clone());
+    let one = app(&bus, look());
+    one.register();
+    assert_eq!(next(&heard).len(), 1);
+
+    // Hiding by case-insensitive title removes it from the bar immediately.
+    std::fs::write(&file, r#"hide = ["app"]"#).unwrap();
+    assert!(next(&heard).is_empty());
+
+    // Malformed tray.toml changes nothing.
+    std::fs::write(&file, "hide = [").unwrap();
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(heard.is_empty());
+
+    // Clearing the hide list brings the icon right back.
+    std::fs::write(&file, "hide = []\n").unwrap();
+    let back = next(&heard);
+    assert_eq!((back.len(), back[0].title.as_str()), (1, "App"));
+}

@@ -10,6 +10,7 @@ use crate::bus::{Ask, News};
 use crate::host::{self, Said, Screen, ToShell};
 use crate::net::Net;
 use crate::power::{self, Power};
+use crate::prefs::{self, Prefs};
 use crate::settings::{self, Settings};
 use crate::sound::{self, Sound};
 use crate::tray::{self, TrayItem};
@@ -19,6 +20,7 @@ use crate::{bus, demo, log};
 /// Something on the computer changed.
 pub enum Change {
     Settings(Settings),
+    Prefs(Prefs),
     Power(Power),
     Tray(Vec<TrayItem>),
     /// None without anything to hear it from.
@@ -94,9 +96,17 @@ fn watch_tray(tell: &Sender<Change>, asked: Receiver<Ask>) -> zbus::Result<()> {
     tray::watch(connect()?, connect()?, tray::keep::file(), teller(tell, Change::Tray))
 }
 
+/// Everything started for the bar, including live watchers kept alive until exit.
+pub struct Started {
+    pub doors: Doors,
+    pub changes: Receiver<Change>,
+    pub screen: Option<Screen>,
+    pub prefs_watch: Option<prefs::Watch>,
+}
+
 /// Starts it all, on the made-up computer in the demo. An error is having no
 /// session bus, without which there are no menus, or no shell to be hosted by.
-pub fn start(mode: Mode) -> Result<(Doors, Receiver<Change>, Option<Screen>), String> {
+pub fn start(mode: Mode) -> Result<Started, String> {
     let (tell, changes) = async_channel::unbounded();
     // First, as it does not wait long for a hello.
     let (host, screen) = if mode == Mode::Hosted { meet(&tell).map(|(h, s)| (Some(h), Some(s)))? } else { (None, None) };
@@ -129,5 +139,6 @@ pub fn start(mode: Mode) -> Result<(Doors, Receiver<Change>, Option<Screen>), St
     // Watched before the bar first reads them, so no change is missed.
     let changed = teller(&tell, |()| Change::Settings(Settings::read()));
     or_without("news of settings", session(PATIENCE).and_then(|bus| settings::watch(bus, move || changed(()))));
-    Ok((Doors { ask, tray, sound, wifi, bluetooth, host }, changes, screen))
+    let prefs_watch = prefs::watch(teller(&tell, Change::Prefs));
+    Ok(Started { doors: Doors { ask, tray, sound, wifi, bluetooth, host }, changes, screen, prefs_watch })
 }

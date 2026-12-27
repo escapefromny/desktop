@@ -19,11 +19,12 @@ do_install() {
     check_build
     build_all
     [ "$keys" = 0 ] || check_keys_with_cabbie
-    # The dock and menu bar go in first: they read none of the data, and a
-    # binary newer than the running extension is a case their hosts already
-    # handle, so a failed copy leaves everything as it was.
+    # The dock, menu bar and settings app go in first: they read none of the
+    # data, and a binary newer than the running extension is a case their
+    # hosts already handle, so a failed copy leaves everything as it was.
     install_dock
     install_menubar
+    install_settings
 
     [ "$keys_remove" = 0 ] || remove_keys
     [ "$gtk4_remove" = 0 ] || remove_gtk4
@@ -62,7 +63,7 @@ do_install() {
         return
     fi
     echo "installed EscapeFromNY $version. snake.service was restarted if it was running; otherwise it starts at the next login."
-    echo "A running efny-dock or efny-menubar goes on with the binary it started from; each runs the new one from its next start."
+    echo "A running efny-dock, efny-menubar or efny-settings goes on with the binary it started from; each runs the new one from its next start."
     echo "GNOME Shell loads the extension's new code at the next login."
     if [ "$keys" = 1 ]; then
         echo "cabbie.service was restarted if it was running; otherwise it starts at the next login, or now with \`systemctl --user start cabbie.service\`. \`cabbie doctor\` checks the Mac keys."
@@ -97,6 +98,7 @@ do_uninstall() {
     run $sudo rm -f "$dest$SNAKE_EXE"
     remove_dock
     remove_menubar
+    remove_settings
     [ "$keys" = 0 ] || remove_keys_files
     [ "$gtk4_remove" = 0 ] || remove_gtk4
     remove_data

@@ -28,11 +28,15 @@ pub const SNAKE_EXE: &str = "/usr/local/bin/snake";
 pub const SNAKE_UNIT: &str = "/usr/local/lib/systemd/user/snake.service";
 pub const CABBIE_EXE: &str = "/usr/local/bin/cabbie";
 pub const CABBIE_UNIT: &str = "/usr/local/lib/systemd/user/cabbie.service";
-/// The dock and menu bar programs, and the names their new binaries are staged under.
+/// The dock, menu bar and settings programs, and the names their new binaries are staged under.
 pub const EFNY_DOCK_EXE: &str = "/usr/local/bin/efny-dock";
 pub const DOCK_NEW: &str = "/usr/local/bin/.efny-dock.new";
 pub const EFNY_MENUBAR_EXE: &str = "/usr/local/bin/efny-menubar";
 pub const MENUBAR_NEW: &str = "/usr/local/bin/.efny-menubar.new";
+pub const EFNY_SETTINGS_EXE: &str = "/usr/local/bin/efny-settings";
+pub const SETTINGS_NEW: &str = "/usr/local/bin/.efny-settings.new";
+pub const SETTINGS_DESKTOP: &str =
+    "/usr/local/share/applications/org.escapefromny.Settings.desktop";
 pub const SHARE: &str = "/usr/share/escapefromny";
 pub const RULE: &str = "/etc/udev/rules.d/70-cabbie-input.rules";
 pub const MODULES: &str = "/etc/modules-load.d/uinput.conf";

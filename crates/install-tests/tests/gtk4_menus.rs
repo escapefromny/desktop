@@ -44,8 +44,9 @@ fn with_gtk4_menus_stages_exactly_the_module_and_the_env_file() {
         assert!(out.contains(INSTALL), "{shell}\n{out}");
         assert!(out.contains(TAKES_EFFECT), "{shell}\n{out}");
         assert!(
-            s.builds()
-                .contains("-p escapefromny -p efny-dock -p efny-menubar -p gtk4-menus\n"),
+            s.builds().contains(
+                "-p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p gtk4-menus\n"
+            ),
             "{shell}\n{}",
             s.builds()
         );
@@ -110,7 +111,9 @@ fn neither_option_upgrades_an_earlier_install() {
         assert!(out.contains(UPGRADED), "{shell}\n{out}");
         assert!(out.contains(TAKES_EFFECT), "{shell}\n{out}");
         assert!(
-            last_cargo(&s).ends_with(" -p escapefromny -p efny-dock -p efny-menubar -p gtk4-menus"),
+            last_cargo(&s).ends_with(
+                " -p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p gtk4-menus"
+            ),
             "{shell}\n{}",
             s.builds()
         );
@@ -160,7 +163,7 @@ fn a_failed_build_of_the_module_changes_nothing() {
         "cargo",
         &format!(
             "#!/bin/sh\nt=\nwhile [ $# -gt 0 ]; do case $1 in --target-dir) t=$2; shift ;; esac; shift; done\n\
-             mkdir -p \"$t/release\" && for b in snake efny-dock efny-menubar; do cp '{}'/$b \"$t/release/$b\" && chmod 0755 \"$t/release/$b\" || exit 1; done\n",
+             mkdir -p \"$t/release\" && for b in snake efny-dock efny-menubar efny-settings; do cp '{}'/$b \"$t/release/$b\" && chmod 0755 \"$t/release/$b\" || exit 1; done\n",
             s.dir.join("bins").display()
         ),
     );
