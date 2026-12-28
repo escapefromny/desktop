@@ -2,6 +2,7 @@
 //! every click, with the fan or the grid drawn in it. It leaves the dock's
 //! own strip alone. Clicks outside close it, with its closing animation.
 //! What it does is [`View`]'s; this only turns gpui's events into calls.
+use std::path::PathBuf;
 use std::time::Instant;
 
 use gpui::{
@@ -18,12 +19,17 @@ use crate::model::StackRequest;
 use crate::stack::grid::GridBody;
 use crate::stack::view::{Act, Body, View};
 
+mod drag;
+
 pub struct StackView {
     pub view: View,
     epoch: Instant,
     outbox: Outbox,
     focus: FocusHandle,
     placed: bool,
+    drag_payload: Option<(PathBuf, bool)>,
+    platform_dragging: bool,
+    dismissed: bool,
 }
 
 impl std::fmt::Debug for StackView {
@@ -50,6 +56,10 @@ impl StackView {
                 Act::Say(message) => self.outbox.send(&message),
                 // Clicks go through to the windows behind while it goes.
                 Act::Closing => window.set_input_region(Some(&[])),
+                Act::Drag { path, directory } => {
+                    self.drag_payload = Some((path, directory));
+                    cx.defer_in(window, |s, window, cx| s.promote_drag(window, cx));
+                }
                 Act::Build { ticket, page, back } => {
                     let (tile, screen) = (self.view.tile, self.view.screen);
                     let build = cx
@@ -91,6 +101,22 @@ impl StackView {
         self.act(acts, window, cx);
     }
 
+    fn moved(
+        &mut self,
+        p: (f64, f64),
+        left_down: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let acts = self.view.drag(p, left_down, self.now());
+        let hot = self.view.moved(p);
+        if !acts.is_empty() {
+            self.act(acts, window, cx);
+        } else if hot {
+            cx.notify();
+        }
+    }
+
     fn scroll(&mut self, e: &ScrollEvent, cx: &mut Context<Self>) {
         let by = match e.delta {
             ScrollDelta::Pixels(d) => f64::from(d.y),
@@ -116,19 +142,24 @@ impl Render for StackView {
         }
         let now = self.epoch.elapsed().as_secs_f64() * 1000.0;
         let done = view.done(now);
-        if done && view.closing() {
+        let hide = self.dismissed || (done && view.closing());
+        if hide && !self.platform_dragging {
             window.remove_window();
-        } else if !done {
+        } else if !done && !self.dismissed {
             window.request_animation_frame();
         }
         let (p, opacity) = view.progress(now);
-        let (back, front, opacity) = match view.body() {
-            Body::Fan(f) => {
-                let look = view.look(now);
-                let (labels, icons) = f.ops(p, look, view.hot);
-                (labels, icons, look.icon.1)
+        let (back, front, opacity) = if hide {
+            (vec![], vec![], 0.0)
+        } else {
+            match view.body() {
+                Body::Fan(f) => {
+                    let look = view.look(now);
+                    let (labels, icons) = f.ops(p, look, view.hot);
+                    (labels, icons, look.icon.1)
+                }
+                Body::Grid(g) => (vec![], g.ops(p, view.hot), opacity),
             }
-            Body::Grid(g) => (vec![], g.ops(p, view.hot), opacity),
         };
         if !view.started() {
             // Time starts once the pictures are up, so the motion is whole.
@@ -138,15 +169,19 @@ impl Render for StackView {
                 cx.notify();
             });
         }
-        div()
+        let drag_end = self.drag_end_listener(cx);
+        let root = div()
             .id("stack")
             .size_full()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|s, e, window, cx| s.key(e, window, cx)))
-            .on_mouse_move(cx.listener(|s, e: &MouseMoveEvent, _, cx| {
-                if s.view.moved(at(e.position)) {
-                    cx.notify();
-                }
+            .on_mouse_move(cx.listener(|s, e: &MouseMoveEvent, window, cx| {
+                s.moved(
+                    at(e.position),
+                    e.pressed_button == Some(MouseButton::Left),
+                    window,
+                    cx,
+                );
             }))
             .on_any_mouse_down(cx.listener(|s, e, window, cx| s.press(e, window, cx)))
             .on_mouse_up(
@@ -154,6 +189,7 @@ impl Render for StackView {
                 cx.listener(|s, e, window, cx| s.release(e, window, cx)),
             )
             .on_scroll(cx.listener(|s, e, _, cx| s.scroll(e, cx)))
+            .child(drag_end)
             .child(layer(back))
             .child(
                 div()
@@ -161,7 +197,8 @@ impl Render for StackView {
                     .size_full()
                     .opacity(opacity as f32)
                     .child(layer(front)),
-            )
+            );
+        self.with_file_drag(root, cx)
     }
 }
 
@@ -214,6 +251,9 @@ pub fn open(
             outbox,
             focus,
             placed: false,
+            drag_payload: None,
+            platform_dragging: false,
+            dismissed: false,
         })
     })
 }

@@ -1,7 +1,64 @@
 //! What the pointer and the keys do to an open view.
+use std::path::PathBuf;
+
 use super::*;
 
+/// How far a left press on a file or folder must move (logical px) before it
+/// becomes an outbound drag instead of a click.
+pub const DRAG_DISTANCE: f64 = 6.0;
+
+/// The local path of a `file://` URI, percent-decoded; `None` for any other
+/// scheme, a non-local host, a relative path, a bad `%` escape, a NUL byte,
+/// or non-UTF-8 bytes.
+pub fn uri_path(uri: &str) -> Option<PathBuf> {
+    let rest = uri
+        .strip_prefix("file://localhost/")
+        .or_else(|| uri.strip_prefix("file:///"))?;
+    let mut out = Vec::with_capacity(rest.len() + 1);
+    out.push(b'/');
+    let bytes = rest.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let b = if bytes[i] == b'%' {
+            let hi = char::from(*bytes.get(i + 1)?).to_digit(16)?;
+            let lo = char::from(*bytes.get(i + 2)?).to_digit(16)?;
+            i += 3;
+            ((hi << 4) | lo) as u8
+        } else {
+            i += 1;
+            bytes[i - 1]
+        };
+        if b == 0 {
+            return None;
+        }
+        out.push(b);
+    }
+    Some(PathBuf::from(String::from_utf8(out).ok()?))
+}
+
 impl View {
+    fn shown_items(&self) -> usize {
+        match &self.body {
+            Body::Fan(f) => f.items(),
+            Body::Grid(_) => self.page.items.len(),
+        }
+    }
+
+    fn draggable(&self, target: Target) -> Option<(PathBuf, bool)> {
+        if self.building || self.closing() || self.page.apps {
+            return None;
+        }
+        let Target::Item(i) = target else {
+            return None;
+        };
+        let item = self.page.items.get(i).filter(|_| i < self.shown_items())?;
+        match item.does {
+            Does::Open => Some((uri_path(&item.id)?, false)),
+            Does::Folder => Some((uri_path(&item.id)?, true)),
+            Does::Nothing => None,
+        }
+    }
+
     pub fn activate(&mut self, target: Target, now: f64) -> Vec<Act> {
         if self.building || self.closing() {
             return vec![];
@@ -16,10 +73,7 @@ impl View {
                 None => vec![],
             };
         };
-        let shown = match &self.body {
-            Body::Fan(f) => f.items(),
-            Body::Grid(_) => self.page.items.len(),
-        };
+        let shown = self.shown_items();
         let key = self.page.key.clone();
         let mut acts = vec![];
         match self.page.items.get(i).filter(|_| i < shown) {
@@ -75,7 +129,10 @@ impl View {
     /// A press at `p` (`left`: the left button). A press on nothing that
     /// is not the grid's panel closes the view.
     pub fn press(&mut self, p: (f64, f64), left: bool, now: f64) -> Vec<Act> {
-        self.pressed = self.hit(p).filter(|_| left);
+        if self.closing() {
+            return vec![];
+        }
+        self.pressed = self.hit(p).filter(|_| left).map(|t| (t, p));
         let inside = matches!(&self.body, Body::Grid(g) if g.contains(p));
         if self.pressed.is_none() && !inside {
             return self.close(now);
@@ -86,7 +143,7 @@ impl View {
     /// The left button came up at `p`: what it went down on, it activates.
     pub fn release(&mut self, p: (f64, f64), now: f64) -> Vec<Act> {
         match self.pressed.take() {
-            Some(t) if self.hit(p) == Some(t) => self.activate(t, now),
+            Some((t, _)) if self.hit(p) == Some(t) => self.activate(t, now),
             _ => vec![],
         }
     }
@@ -120,5 +177,28 @@ impl View {
                 g.hit(p)
             };
         }
+    }
+    /// A drag move to `p` (`left_down`: the left button is still held).
+    /// Promotes a pressed file or folder to an outbound drag once the pointer
+    /// moves at least [`DRAG_DISTANCE`] from where it went down, and begins
+    /// closing the view.
+    pub fn drag(&mut self, p: (f64, f64), left_down: bool, now: f64) -> Vec<Act> {
+        if !left_down {
+            self.pressed = None;
+            return vec![];
+        }
+        let Some((target, from)) = self.pressed else {
+            return vec![];
+        };
+        if (p.0 - from.0).hypot(p.1 - from.1) < DRAG_DISTANCE {
+            return vec![];
+        }
+        let Some((path, directory)) = self.draggable(target) else {
+            return vec![];
+        };
+        self.pressed = None;
+        let mut acts = vec![Act::Drag { path, directory }];
+        acts.extend(self.close(now));
+        acts
     }
 }

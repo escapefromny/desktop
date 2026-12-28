@@ -2,11 +2,20 @@
 use super::*;
 
 impl DockView {
-    /// Takes the popup away at once, and any on its way.
+    /// Takes the popup away at once, and any on its way, keeping a stack
+    /// surface alive invisibly only while a native Wayland file drag uses it.
     pub(super) fn dismiss(&mut self, cx: &mut Context<Self>) {
         self.asked += 1;
-        if let Some(p) = self.popup.take() {
-            let _ = p.window().update(cx, |_, window, _| window.remove_window());
+        match self.popup.take() {
+            Some(Open::View(w, v)) if v.read(cx).dragging() => {
+                let _ = w.update(cx, |_, window, cx| {
+                    v.update(cx, |s, cx| s.dismiss_after_drag(window, cx));
+                });
+            }
+            Some(p) => {
+                let _ = p.window().update(cx, |_, window, _| window.remove_window());
+            }
+            None => {}
         }
     }
 

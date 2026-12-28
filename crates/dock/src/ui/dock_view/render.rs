@@ -32,7 +32,10 @@ impl DockView {
 
 impl Render for DockView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let busy = self.popup.is_some();
+        let busy = !matches!(
+            self.popup_state(cx),
+            Popup::None | Popup::View { closing: true }
+        );
         let frame = self.dock.frame(self.now(), busy);
         if frame.moving {
             window.request_animation_frame();

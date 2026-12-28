@@ -1,6 +1,7 @@
 //! An open stack's state: which body it shows, how far it has opened or
 //! closed, what the pointer and the keys do, and what it says to the host.
 //! Time is the caller's (milliseconds), so it is testable without frames.
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::Target;
@@ -30,6 +31,12 @@ pub enum Act {
         page: Arc<Page>,
         back: bool,
     },
+    /// Hand a file or folder drag to the platform (`directory`: true for a
+    /// folder).
+    Drag {
+        path: PathBuf,
+        directory: bool,
+    },
 }
 
 impl PartialEq for Act {
@@ -49,6 +56,16 @@ impl PartialEq for Act {
                     back: c,
                 },
             ) => t == u && Arc::ptr_eq(p, q) && b == c,
+            (
+                Act::Drag {
+                    path: a,
+                    directory: d1,
+                },
+                Act::Drag {
+                    path: b,
+                    directory: d2,
+                },
+            ) => a == b && d1 == d2,
             _ => false,
         }
     }
@@ -69,7 +86,7 @@ pub struct View {
     /// When the close began, and the progress (and the grid's opacity) then.
     closing: Option<(f64, (f64, f64))>,
     pub hot: Option<Target>,
-    pressed: Option<Target>,
+    pressed: Option<(Target, (f64, f64))>,
     /// The last body asked for: one built for an older ask is dropped.
     ticket: u64,
     building: bool,
@@ -84,7 +101,7 @@ pub fn first_body(page: &Page, tile: (f64, f64), screen: &Screen) -> Body {
     }
 }
 
-mod input;
+pub mod input;
 
 impl View {
     pub fn new(
@@ -173,6 +190,7 @@ impl View {
         }
         self.closing = Some((now, self.progress(now)));
         self.hot = None;
+        self.pressed = None;
         vec![Act::Closing]
     }
 
@@ -181,6 +199,7 @@ impl View {
         self.building = true;
         self.page = page.clone();
         self.hot = None;
+        self.pressed = None;
         Act::Build {
             ticket: self.ticket,
             page,
