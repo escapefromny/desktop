@@ -20,6 +20,8 @@ use crate::stack::grid::GridBody;
 use crate::stack::view::{Act, Body, View};
 
 mod drag;
+#[cfg(test)]
+mod tests;
 
 pub struct StackView {
     pub view: View,
@@ -58,7 +60,9 @@ impl StackView {
                 Act::Closing => window.set_input_region(Some(&[])),
                 Act::Drag { path, directory } => {
                     self.drag_payload = Some((path, directory));
-                    cx.defer_in(window, |s, window, cx| s.promote_drag(window, cx));
+                    // Not `defer_in`: that would update this view throughout.
+                    let view = cx.entity();
+                    window.defer(cx, move |window, cx| Self::promote_drag(&view, window, cx));
                 }
                 Act::Build { ticket, page, back } => {
                     let (tile, screen) = (self.view.tile, self.view.screen);

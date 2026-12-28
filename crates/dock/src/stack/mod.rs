@@ -8,7 +8,7 @@ pub mod ops;
 pub mod view;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 /// Something that can be pressed: a row or cell (the control comes after
 /// the last item), or Back.

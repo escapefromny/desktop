@@ -3,9 +3,10 @@
 //! stack popup spans the whole monitor) and keeps the window alive with an
 //! empty input region until `FileDropEvent::Ended` arrives.
 use gpui::{
-    AppContext, Context, DispatchPhase, DragMoveEvent, Empty, ExternalDragPayload, FileDragPaths,
-    FileDropEvent, InputEvent, InteractiveElement, IntoElement, Modifiers, MouseButton,
-    MouseMoveEvent, Stateful, StatefulInteractiveElement, Styled, Window, canvas, point, px,
+    App, AppContext, Context, DispatchPhase, DragMoveEvent, Empty, Entity, ExternalDragPayload,
+    FileDragPaths, FileDropEvent, InputEvent, InteractiveElement, IntoElement, Modifiers,
+    MouseButton, MouseMoveEvent, Stateful, StatefulInteractiveElement, Styled, Window, canvas,
+    point, px,
 };
 
 use super::{StackView, at};
@@ -23,32 +24,33 @@ impl StackView {
         self.close(window, cx);
     }
 
-    pub(super) fn promote_drag(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !cx.has_active_drag() {
-            self.drag_payload = None;
-            if self.dismissed {
-                window.remove_window();
-            }
-            return;
+    /// Hands gpui's active drag to the platform. Takes the view's handle and
+    /// not the view: the event's listeners update it, and gpui panics if it
+    /// is being updated already.
+    pub(super) fn promote_drag(view: &Entity<Self>, window: &mut Window, cx: &mut App) {
+        let had_drag = cx.has_active_drag();
+        if had_drag {
+            window.dispatch_event(
+                MouseMoveEvent {
+                    position: point(px(-1.0), px(-1.0)),
+                    pressed_button: Some(MouseButton::Left),
+                    modifiers: Modifiers::default(),
+                }
+                .to_platform_input(),
+                cx,
+            );
         }
-        window.dispatch_event(
-            MouseMoveEvent {
-                position: point(px(-1.0), px(-1.0)),
-                pressed_button: Some(MouseButton::Left),
-                modifiers: Modifiers::default(),
+        // The platform took it if gpui no longer has it.
+        let refused = cx.stop_active_drag(window);
+        view.update(cx, |s, _| {
+            s.platform_dragging = had_drag && !refused;
+            if !s.platform_dragging {
+                s.drag_payload = None;
+                if s.dismissed {
+                    window.remove_window();
+                }
             }
-            .to_platform_input(),
-            cx,
-        );
-        if cx.has_active_drag() {
-            cx.stop_active_drag(window);
-            self.drag_payload = None;
-            if self.dismissed {
-                window.remove_window();
-            }
-        } else {
-            self.platform_dragging = true;
-        }
+        });
     }
 
     pub(super) fn drag_end_listener(&self, cx: &Context<Self>) -> impl IntoElement + use<> {

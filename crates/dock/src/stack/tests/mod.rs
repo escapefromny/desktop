@@ -47,7 +47,7 @@ fn item(i: usize, does: Does, fan: bool) -> Item {
     }
 }
 
-fn page(n: usize, fan: bool, apps: bool) -> Arc<Page> {
+pub(crate) fn page(n: usize, fan: bool, apps: bool) -> Arc<Page> {
     let does = |i| match i % 3 {
         0 => Does::Open,
         1 => Does::Folder,
@@ -68,7 +68,7 @@ fn page(n: usize, fan: bool, apps: bool) -> Arc<Page> {
     })
 }
 
-fn view(p: Arc<Page>) -> View {
+pub(crate) fn view(p: Arc<Page>) -> View {
     let body = first_body(&p, TILE, &SCREEN);
     let mut v = View::new(p, body, SCREEN, TILE, [0.0, 700.0, 300.0, 100.0]);
     v.start(0.0);
@@ -88,7 +88,7 @@ fn says(acts: &[Act]) -> Vec<ProgramMessage> {
 }
 
 /// The centre of fan row `i` at rest.
-fn row(i: usize) -> (f64, f64) {
+pub(crate) fn row(i: usize) -> (f64, f64) {
     let (dx, dy, _) = fan::slot(i, 1.0);
     (TILE.0 + dx, TILE.1 + dy)
 }
