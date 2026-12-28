@@ -13,11 +13,18 @@ async-channel = "2"
 # usvg's own, for inflating .svgz with a bound (usvg inflates without one).
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 gpui = "0.3"
-gpui_platform = { version = "0.3", features = ["font-kit", "wayland"] }
 image = "0.25"
 resvg = "0.49"
 serde_json = "1"
 smallvec = "1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# gpui_platform's own, for the platform itself: gpui_platform makes only an
+# app on a Wayland-only one, or a platform that may also be X11.
+gpui_platform_linux = { version = "0.3", default-features = false, features = ["wayland"] }
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+gpui_platform = { version = "0.3", features = ["font-kit"] }
 
 [dev-dependencies]
 # A window to send events to, without a display.

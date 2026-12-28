@@ -1356,6 +1356,7 @@ dependencies = [
  "flate2",
  "gpui",
  "gpui_platform",
+ "gpui_platform_linux",
  "image",
  "resvg",
  "serde_json",
