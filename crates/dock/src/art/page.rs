@@ -123,6 +123,20 @@ impl Page {
     }
 }
 
+/// The file stamps of the icons [`prepare`] draws for `page` and `view`.
+pub fn stamps(page: &protocol::Page, view: View) -> Vec<Option<icons::Stamp>> {
+    let most = if view == View::Fan {
+        fan::MAX_ITEMS
+    } else {
+        grid::MAX_ITEMS
+    };
+    page.items
+        .iter()
+        .take(most)
+        .map(|i| icons::stamp(&i.icon))
+        .collect()
+}
+
 /// `page`'s pictures, at `scale`, for a fan or a grid (`List` opens as a
 /// grid). A fan shows at most [`fan::MAX_ITEMS`] items, a grid
 /// [`grid::MAX_ITEMS`]; the control counts the rest.

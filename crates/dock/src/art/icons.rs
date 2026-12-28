@@ -1,6 +1,7 @@
 //! Icons from the paths the host sends, at the size they are drawn, maybe
 //! normalized (`dock-icon-normalize-skip`).
 use std::path::Path;
+use std::time::SystemTime;
 
 use super::cache::Cache;
 use super::raster::raster;
@@ -24,8 +25,43 @@ pub const MAX_PX: u32 = 1024;
 /// icon, and is not kept in a cache.
 pub const MAX_PATH: usize = 4096;
 
-/// Loads and keeps icons, by path, size and whether they are normalized.
-pub type Icons = Cache<(String, u32, bool), Option<Icon>>;
+/// What a file on disk looks like without reading its bytes: its size,
+/// modification time, and (on Unix) device and inode, so an icon replaced
+/// by rename or rewritten in place is never mistaken for the old one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stamp {
+    len: u64,
+    modified: Option<SystemTime>,
+    #[cfg(unix)]
+    id: (u64, u64),
+}
+
+/// The file stamp of `path`, or `None` when it is empty, relative, past
+/// [`MAX_PATH`], missing or not a regular file.
+pub fn stamp(path: &str) -> Option<Stamp> {
+    if path.is_empty() || path.len() > MAX_PATH || !Path::new(path).is_absolute() {
+        return None;
+    }
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() {
+        return None;
+    }
+    #[cfg(unix)]
+    let id = {
+        use std::os::unix::fs::MetadataExt;
+        (meta.dev(), meta.ino())
+    };
+    Some(Stamp {
+        len: meta.len(),
+        modified: meta.modified().ok(),
+        #[cfg(unix)]
+        id,
+    })
+}
+
+/// Loads and keeps icons, by path, size and whether they are normalized,
+/// together with the file's [`Stamp`] when it was loaded.
+pub type Icons = Cache<(String, u32, bool), (Option<Stamp>, Option<Icon>)>;
 
 pub fn cache() -> Icons {
     Cache::new(CACHE)
@@ -93,12 +129,24 @@ pub fn load(path: &str, px: u32, normalize: bool) -> Option<Icon> {
     })
 }
 
-/// [`load`] through `cache`. A path too long to load is not kept: the
-/// cache holds at most [`CACHE`] paths of at most [`MAX_PATH`] bytes.
+/// [`load`] through `cache`, reloaded when the file's [`Stamp`] on disk
+/// changes. An empty path is `None` without touching the cache, and a path
+/// too long to load is not kept: the cache holds at most [`CACHE`] paths of
+/// at most [`MAX_PATH`] bytes.
 pub fn cached(cache: &mut Icons, path: &str, px: u32, normalize: bool) -> Option<Icon> {
+    if path.is_empty() {
+        return None;
+    }
     if path.len() > MAX_PATH {
         return load(path, px, normalize);
     }
+    let now = stamp(path);
     let key = (path.to_string(), px, normalize);
-    cache.get_or(key, || load(path, px, normalize))
+    cache
+        .get_if(
+            key,
+            |(was, _)| *was == now,
+            || (now, load(path, px, normalize)),
+        )
+        .1
 }

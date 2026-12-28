@@ -106,6 +106,8 @@ fn keep_forgets_the_stacks_the_tiles_no_longer_have() {
     let got = made(vec![
         stack("a", 1),
         stack("b", 1),
+        Job::Keep(vec!["a".into(), "b".into()]),
+        stack("a", 2),
         Job::Keep(vec!["b".into()]),
         Job::Scale(2.0),
     ]);
@@ -220,4 +222,76 @@ fn a_page_weighs_its_text_and_items() {
     assert_eq!(p.bytes(), base + 100 + item);
     p.items.push(p.items[0].clone());
     assert_eq!(p.bytes(), base + 100 + 2 * item);
+}
+
+#[test]
+fn keep_redraws_a_kept_stack_whose_icon_file_changed_on_disk() {
+    let dir = std::env::temp_dir().join(format!("efny-dock-page-reload-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let icon_path = dir.join("calc.png");
+    let write_png = |path: &std::path::Path, rgba: [u8; 4]| {
+        image::RgbaImage::from_pixel(16, 16, image::Rgba(rgba))
+            .save(path)
+            .unwrap();
+    };
+    write_png(&icon_path, [255, 0, 0, 255]);
+
+    let mut p = page("stack:applications", 1);
+    p.kind = PageKind::Applications;
+    p.uri = None;
+    p.items = vec![crate::protocol::Item {
+        id: "org.escapefromny.Calculator.desktop".into(),
+        label: "Calculator".into(),
+        icon: icon_path.display().to_string(),
+        does: crate::protocol::Does::Open,
+        fit: false,
+    }];
+
+    let (tx, rx) = mpsc::sync_channel(8);
+    let (inbox_tx, events) = async_channel::unbounded();
+    let thread = std::thread::spawn(move || pages::run(rx, inbox_tx));
+    let next_event = || {
+        let start = Instant::now();
+        loop {
+            if let Ok(ev) = events.try_recv() {
+                return ev;
+            }
+            assert!(start.elapsed() < DEADLINE, "timed out waiting for event");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    };
+    let bgra = |ev: Event| match ev {
+        Event::Stack(page) => {
+            let img = &page.items[0].icon.as_ref().unwrap().image;
+            crate::art::bytes(img).unwrap().1[..4].to_vec()
+        }
+        other => panic!("expected Stack, got {other:?}"),
+    };
+
+    tx.send(Job::Stack {
+        view: View::Grid,
+        display: Display::Folder,
+        page: p,
+    })
+    .unwrap();
+    assert_eq!(bgra(next_event()), [0, 0, 255, 255]);
+
+    // Unchanged icon file: Keep emits nothing before the Subfolder sentinel.
+    tx.send(Job::Keep(vec!["stack:applications".into()]))
+        .unwrap();
+    tx.send(Job::Subfolder(page("sentinel", 0))).unwrap();
+    assert!(matches!(next_event(), Event::Subfolder(_)));
+
+    // Replace icon file at the exact same path, then send Keep.
+    let staged = dir.join("calc-new.png");
+    write_png(&staged, [0, 0, 255, 255]);
+    std::fs::rename(&staged, &icon_path).unwrap();
+    tx.send(Job::Keep(vec!["stack:applications".into()]))
+        .unwrap();
+    assert_eq!(bgra(next_event()), [255, 0, 0, 255]);
+
+    drop(tx);
+    thread.join().unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
 }

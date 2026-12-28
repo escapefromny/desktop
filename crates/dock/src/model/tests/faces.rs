@@ -244,3 +244,41 @@ fn a_face_cut_in_one_line_is_whole_in_the_next_with_room_for_it() {
     let made = prepare(&[last()], SCALE, &mut pictures);
     assert_eq!(cells(&made[0]), [0, 1, 2], "not the cut one kept");
 }
+
+#[test]
+fn a_cached_face_redraws_when_an_icon_file_in_it_changes() {
+    let s = Square::new("face-reload");
+    let piles = [s.pile(0, 1)];
+    let mut pictures = Pictures::default();
+    let pixel = |tile: &Tile| {
+        let (_, b) = bytes(&tile.icon.as_ref().unwrap().image).unwrap();
+        b[((4 * 32 + 4) * 4)..][..4].to_vec()
+    };
+
+    let first = prepare(&piles, SCALE, &mut pictures);
+    // Square starts as Rgba([200, 10, 10, 255]) -> BGRA [10, 10, 200, 255].
+    assert_eq!(pixel(&first[0]), [10, 10, 200, 255]);
+    assert_eq!(pictures.kept(), (0, 1));
+
+    let staged = s.0.with_extension("new.png");
+    image::RgbaImage::from_pixel(8, 8, image::Rgba([10, 200, 20, 255]))
+        .save(&staged)
+        .unwrap();
+    std::fs::rename(&staged, &s.0).unwrap();
+
+    let mut second = vec![];
+    let read = reads::during(|| second = prepare(&piles, SCALE, &mut pictures));
+    assert_eq!(read, 1, "re-read the changed layer");
+    assert_eq!(pixel(&second[0]), [20, 200, 10, 255]);
+    assert_eq!(pictures.kept(), (0, 1), "replaced in place");
+
+    // A folder face with a glyph reloads too when its file changes.
+    let folders = [s.folder(0)];
+    let _ = prepare(&folders, SCALE, &mut pictures);
+    image::RgbaImage::from_pixel(8, 8, image::Rgba([30, 40, 210, 255]))
+        .save(&staged)
+        .unwrap();
+    std::fs::rename(&staged, &s.0).unwrap();
+    let read = reads::during(|| second = prepare(&folders, SCALE, &mut pictures));
+    assert_eq!(read, 2, "re-read folder and glyph");
+}

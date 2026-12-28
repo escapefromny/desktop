@@ -41,7 +41,7 @@ impl Tile {
 #[derive(Debug)]
 pub struct Pictures {
     icons: Icons,
-    faces: Cache<String, Option<Icon>>,
+    faces: Cache<String, (Vec<Option<icons::Stamp>>, Option<Icon>)>,
 }
 
 impl Pictures {
@@ -57,6 +57,21 @@ impl Default for Pictures {
         Pictures {
             icons: icons::cache(),
             faces: Cache::new(64),
+        }
+    }
+}
+
+fn face_stamps(face: &protocol::Face) -> Vec<Option<icons::Stamp>> {
+    match face {
+        protocol::Face::Icon { icon, glyph, .. } => {
+            let mut out = vec![icons::stamp(icon)];
+            if let Some(g) = glyph {
+                out.push(icons::stamp(&g.icon));
+            }
+            out
+        }
+        protocol::Face::Pile { layers, .. } => {
+            layers.iter().map(|l| icons::stamp(&l.icon)).collect()
         }
     }
 }
@@ -111,7 +126,15 @@ pub fn prepare(tiles: &[protocol::Tile], scale: f64, cache: &mut Pictures) -> Ve
                 if key.len() > MAX_FACE_KEY {
                     stack_face(&face, px)
                 } else {
-                    cache.faces.get_or(key, || stack_face(&face, px))
+                    let stamps = face_stamps(&face);
+                    cache
+                        .faces
+                        .get_if(
+                            key,
+                            |(was, _)| *was == stamps,
+                            || (stamps.clone(), stack_face(&face, px)),
+                        )
+                        .1
                 }
             },
         },

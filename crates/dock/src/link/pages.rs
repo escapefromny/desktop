@@ -7,8 +7,8 @@ use std::sync::mpsc::{Receiver, TryRecvError};
 use async_channel::Sender;
 
 use super::Event;
-use crate::art::icons::{self, Icons};
-use crate::art::page::prepared;
+use crate::art::icons::{self, Icons, Stamp};
+use crate::art::page::{prepared, stamps};
 use crate::protocol::{Display, Page, View};
 
 /// Stacks whose last page is kept to redraw at a new scale; more stacks
@@ -45,10 +45,18 @@ impl Job {
     }
 }
 
+struct Kept {
+    view: View,
+    display: Display,
+    page: Page,
+    bytes: usize,
+    stamps: Vec<Option<Stamp>>,
+}
+
 struct Pages {
     scale: f64,
     /// Oldest first, each with what it holds.
-    kept: Vec<(View, Display, Page, usize)>,
+    kept: Vec<Kept>,
     cache: Icons,
     inbox: Sender<Event>,
 }
@@ -56,12 +64,16 @@ struct Pages {
 impl Pages {
     /// Keeps `page`, and before it as many as fit in [`KEPT`] and
     /// [`KEPT_BYTES`].
-    fn keep(&mut self, view: View, display: Display, page: &Page) {
-        self.kept.retain(|(_, _, p, _)| p.key != page.key);
-        self.kept.push((view, display, page.clone(), page.bytes()));
-        let older = |k: &[(View, Display, Page, usize)]| {
-            k.iter().rev().skip(1).map(|(.., b)| b).sum::<usize>()
-        };
+    fn keep(&mut self, view: View, display: Display, page: &Page, stamps: Vec<Option<Stamp>>) {
+        self.kept.retain(|k| k.page.key != page.key);
+        self.kept.push(Kept {
+            view,
+            display,
+            page: page.clone(),
+            bytes: page.bytes(),
+            stamps,
+        });
+        let older = |k: &[Kept]| k.iter().rev().skip(1).map(|e| e.bytes).sum::<usize>();
         while self.kept.len() > KEPT || older(&self.kept) > KEPT_BYTES {
             self.kept.remove(0);
         }
@@ -76,11 +88,13 @@ impl Pages {
                 display,
                 page,
             } => {
-                self.keep(*view, *display, page);
                 if superseded((true, &page.key)) {
+                    self.keep(*view, *display, page, Vec::new());
                     return true;
                 }
+                let now = stamps(page, *view);
                 let made = prepared(page, *view, *display, self.scale, &mut self.cache);
+                self.keep(*view, *display, page, now);
                 self.inbox.send_blocking(Event::Stack(made)).is_ok()
             }
             Job::Subfolder(page) => {
@@ -101,16 +115,34 @@ impl Pages {
                     return true;
                 }
                 self.scale = *scale;
-                let kept = self.kept.clone();
-                kept.into_iter().all(|(view, display, page, _)| {
-                    superseded((true, &page.key)) || {
-                        let made = prepared(&page, view, display, self.scale, &mut self.cache);
-                        self.inbox.send_blocking(Event::Stack(made)).is_ok()
+                for k in &mut self.kept {
+                    if superseded((true, &k.page.key)) {
+                        continue;
                     }
-                })
+                    k.stamps = stamps(&k.page, k.view);
+                    let made = prepared(&k.page, k.view, k.display, self.scale, &mut self.cache);
+                    if self.inbox.send_blocking(Event::Stack(made)).is_err() {
+                        return false;
+                    }
+                }
+                true
             }
             Job::Keep(keys) => {
-                self.kept.retain(|(_, _, p, _)| keys.contains(&p.key));
+                self.kept.retain(|k| keys.contains(&k.page.key));
+                for k in &mut self.kept {
+                    if superseded((true, &k.page.key)) {
+                        continue;
+                    }
+                    let now = stamps(&k.page, k.view);
+                    if now != k.stamps {
+                        k.stamps = now;
+                        let made =
+                            prepared(&k.page, k.view, k.display, self.scale, &mut self.cache);
+                        if self.inbox.send_blocking(Event::Stack(made)).is_err() {
+                            return false;
+                        }
+                    }
+                }
                 true
             }
         }

@@ -15,6 +15,10 @@ fn a_cache_forgets_what_it_used_longest_ago() {
     assert_eq!(c.get_or(1, || 10), 10);
     assert_eq!(c.get_or(2, || 20), 20);
     assert_eq!(c.get_or(1, || 99), 10, "kept");
+    // Refreshing an existing key in a full cache replaces it in place without
+    // evicting the other entry.
+    assert_eq!(c.get_if(2, |v| *v == 999, || 22), 22);
+    assert_eq!(c.get_or(1, || 99), 10, "1 was not evicted");
     assert_eq!(c.get_or(3, || 30), 30);
     assert_eq!(c.len(), 2);
     assert_eq!(c.get_or(2, || 21), 21, "2 was the oldest, so it went");
@@ -106,4 +110,54 @@ fn turning_goes_clockwise_and_refuses_what_it_cannot_turn() {
     assert!(turned(&src, 20.0, f64::NAN).is_none());
     assert!(turned(&picture(RgbaImage::new(4, 2)), 20.0, 10.0).is_none());
     assert!(turned(&picture(RgbaImage::new(0, 0)), 20.0, 10.0).is_none());
+}
+
+#[test]
+fn a_cached_icon_reloads_when_its_file_changes_or_appears() {
+    let s = Scratch::new("cached-reload");
+    let target = s.0.join("calc.png");
+    let path = target.display().to_string();
+    let mut c = icons::cache();
+    let bgra = |icon: &icons::Icon| {
+        let (_, b) = bytes(&icon.image).unwrap();
+        b[..4].to_vec()
+    };
+
+    assert!(icons::cached(&mut c, &path, 16, false).is_none());
+    assert_eq!(c.len(), 1);
+
+    // Appears on disk: red ([0, 0, 255, 255] in BGRA).
+    RgbaImage::from_pixel(16, 16, Rgba([255, 0, 0, 255]))
+        .save(&target)
+        .unwrap();
+    let first = icons::cached(&mut c, &path, 16, false).expect("loaded once created");
+    assert_eq!(bgra(&first), [0, 0, 255, 255]);
+    assert_eq!(c.len(), 1, "replaced in place");
+
+    // Replaced by atomic rename (new inode, same path, same dimensions): blue.
+    let staged = s.0.join("calc-new.png");
+    RgbaImage::from_pixel(16, 16, Rgba([0, 0, 255, 255]))
+        .save(&staged)
+        .unwrap();
+    std::fs::rename(&staged, &target).unwrap();
+    let second = icons::cached(&mut c, &path, 16, false).expect("reloaded after rename");
+    assert_eq!(bgra(&second), [255, 0, 0, 255]);
+    assert_eq!(c.len(), 1);
+
+    // Rewritten in place (same inode, different size/mtime): green.
+    RgbaImage::from_pixel(32, 32, Rgba([0, 255, 0, 255]))
+        .save(&target)
+        .unwrap();
+    let third = icons::cached(&mut c, &path, 16, false).expect("reloaded after overwrite");
+    assert_eq!(bgra(&third), [0, 255, 0, 255]);
+    assert_eq!(c.len(), 1);
+
+    // Removed again, and non-regular/invalid paths have no stamp.
+    std::fs::remove_file(&target).unwrap();
+    assert!(icons::cached(&mut c, &path, 16, false).is_none());
+    assert_eq!(c.len(), 1);
+    assert!(icons::stamp("").is_none());
+    assert!(icons::stamp("relative/calc.png").is_none());
+    assert!(icons::stamp(&format!("/{}", "a".repeat(icons::MAX_PATH))).is_none());
+    assert!(icons::stamp(s.0.to_str().unwrap()).is_none());
 }

@@ -14,7 +14,7 @@
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import type Shell from 'gi://Shell';
+import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import type {LogOnce} from '../program/log-once.js';
@@ -31,6 +31,7 @@ import {lookOf, makeShellApps, makeShellEnv, stateOf} from './shell-env.js';
 import {APPLICATIONS_GLYPH_ICON, applicationsTileContent} from './stacks/apps-model.js';
 import {DockStacks, readStackEntries, type StackViewItem} from './stacks/dock-stacks.js';
 import {readApplicationsStack} from './stacks/keys.js';
+import {APPLICATIONS_STACK_KEY} from './stacks/placement.js';
 import {folderFace} from './stacks/tile-icon.js';
 import {appTile, configOf, faceOf, type IconFace} from './tiles-model.js';
 import {DockTrash} from './trash.js';
@@ -78,10 +79,10 @@ export class DockContent {
             for (const key of CONFIG_KEYS) this.#on(settings, `changed::${key}`, () => this.#send(this.config()));
             this.#on(St.TextureCache.get_default(), 'icon-theme-changed', () => {
                 rereadTheme();
-                for (const w of this.#watched.values()) w.told = null;
                 this.#controller?.refresh();
                 for (const key of this.#watched.keys()) this.#tellStack(key);
             });
+            this.#on(Shell.AppSystem.get_default(), 'installed-changed', () => rereadTheme());
             const env = {
                 ...makeShellEnv(settings as never, this.apps),
                 stacks: () => this.stacks.sync(readStackEntries(settings), readApplicationsStack(settings)),
@@ -228,6 +229,7 @@ export class DockContent {
             const w: Watched = {stop: () => {}, cancellable: new Gio.Cancellable(), told: null, items: new Map()};
             this.#watched.set(key, w);
             w.stop = this.stacks.watch(key, () => {
+                if (key === APPLICATIONS_STACK_KEY) rereadTheme();
                 this.#later();
                 this.#tellStack(key);
             });
@@ -235,7 +237,7 @@ export class DockContent {
         }
     }
 
-    /** Reads the stack's page again and sends it if it changed; an older read still running is dropped. */
+    /** Reads the stack's page again and sends it; an older read still running is dropped. */
     #tellStack(key: string): void {
         const w = this.#watched.get(key);
         const snap = this.stacks.stack(key);
@@ -246,7 +248,6 @@ export class DockContent {
         stackPage(snap, cancellable).then(made => {
             if (cancellable.is_cancelled() || this.#destroyed || this.#watched.get(key) !== w) return;
             const message: Extract<HostMessage, {type: 'stack'}> = {type: 'stack', ...made};
-            if (w.told && JSON.stringify(w.told) === JSON.stringify(message)) return;
             w.told = message;
             w.items = items;
             this.#send(message);
