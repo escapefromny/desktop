@@ -160,15 +160,16 @@ impl DbusmenuApp {
 
     pub fn register(&self, wid: u32) {
         let path = zbus::zvariant::ObjectPath::try_from(DBUSMENU_PATH).unwrap();
-        self.conn
-            .call_method(
-                Some("com.canonical.AppMenu.Registrar"),
-                "/com/canonical/AppMenu/Registrar",
-                Some("com.canonical.AppMenu.Registrar"),
-                "RegisterWindow",
-                &(wid, path),
-            )
-            .unwrap();
+        self.registrar("RegisterWindow", &(wid, path));
+    }
+
+    pub fn unregister(&self, wid: u32) {
+        self.registrar("UnregisterWindow", &(wid,));
+    }
+
+    fn registrar(&self, method: &str, body: &(impl serde::Serialize + zbus::zvariant::DynamicType)) {
+        let name = "com.canonical.AppMenu.Registrar";
+        self.conn.call_method(Some(name), "/com/canonical/AppMenu/Registrar", Some(name), method, body).unwrap();
     }
 
     pub fn emit_layout_updated(&self) {

@@ -33,6 +33,7 @@ mod registrar;
 mod resolve;
 mod state;
 mod watch;
+mod window_menus;
 
 use std::collections::HashMap;
 use std::io::Write as _;
@@ -94,6 +95,7 @@ async fn run_daemon() -> Result<()> {
     let state = State {
         registrations: Arc::new(Mutex::new(HashMap::new())),
         pid_registrations: Arc::new(Mutex::new(HashMap::new())),
+        window_menus: Arc::default(),
         conn: conn.clone(),
         daemon_conn: signal_conn.clone(),
         frame: Arc::new(Mutex::new(FrameContext::default())),
@@ -126,6 +128,7 @@ async fn run_daemon() -> Result<()> {
                 state: state.clone(),
             },
         )?
+        .serve_at("/com/escapefromny/snake", window_menus::Windows { state: state.clone() })?
         .build()
         .await?;
 

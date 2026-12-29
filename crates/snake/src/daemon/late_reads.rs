@@ -146,7 +146,7 @@ pub(super) fn same_focus(
 /// The installed context once no FocusChanged is in flight (the latest
 /// started is installed), or after `INSTALL_WAIT`, with the latest
 /// generation started. No lock is held while waiting.
-pub(super) async fn settled(state: &State) -> (u64, FrameContext) {
+pub(crate) async fn settled(state: &State) -> (u64, FrameContext) {
     let started = Instant::now();
     loop {
         let current = state.frame.lock().await.clone();
@@ -187,7 +187,7 @@ pub(super) fn current_on(seq: u64, current: &FrameContext, generation: u64, step
 }
 
 /// Asks the extension to read the bar again.
-pub(super) async fn emit_menus_changed(state: &State) {
+pub(crate) async fn emit_menus_changed(state: &State) {
     let conn = state
         .daemon_conn
         .lock()

@@ -17,6 +17,7 @@ use crate::menu::Item;
 use crate::offered::Offered;
 use crate::resolve::harvested::Harvested;
 use crate::resolve::Step;
+use crate::window_menus::WindowMenus;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -95,8 +96,11 @@ pub(crate) struct FrameContext {
 pub(crate) struct State {
     /// window-id → registration (dbusmenu protocol, keyed by XID)
     pub(crate) registrations: Arc<Mutex<HashMap<u32, Registration>>>,
-    /// pid → registrations (for Wayland fallback matching)
-    pub(crate) pid_registrations: Arc<Mutex<HashMap<u32, Vec<Registration>>>>,
+    /// pid → (window id, registration), the last one last (for Wayland
+    /// fallback matching)
+    pub(crate) pid_registrations: Arc<Mutex<HashMap<u32, Vec<(u32, Registration)>>>>,
+    /// The menus hauk told of, by the shell's number of the window.
+    pub(crate) window_menus: Arc<WindowMenus>,
     pub(crate) conn: Connection,
     /// The connection that owns the daemon interface (for emitting signals)
     pub(crate) daemon_conn: Arc<Mutex<Option<Connection>>>,

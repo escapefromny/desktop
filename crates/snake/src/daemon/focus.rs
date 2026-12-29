@@ -119,8 +119,9 @@ impl Daemon {
         true
     }
 
-    /// Picks the window's exported menu, as before K1: dbusmenu by window
-    /// id, then by pid, then GMenuModel.
+    /// Picks the window's exported menu: the dbusmenu hauk told of for the
+    /// window, one registered with its id, then with its pid (the last
+    /// one), then GMenuModel.
     #[allow(clippy::too_many_arguments)]
     async fn pick_source(
         &self,
@@ -134,13 +135,16 @@ impl Daemon {
     ) -> MenuSource {
         // Prefer dbusmenu — apps that register via RegisterWindow explicitly
         // opt in, and dbusmenu bakes enabled state into item properties.
-        let by_wid = self.state.registrations.lock().await.get(&window_id).cloned();
+        let by_wid = match self.state.window_menus.get(window_id) {
+            Some(reg) => Some(reg),
+            None => self.state.registrations.lock().await.get(&window_id).cloned(),
+        };
         let by_pid = || async {
             if pid == 0 {
                 return None;
             }
             let regs = self.state.pid_registrations.lock().await;
-            regs.get(&pid).and_then(|r| r.first().cloned())
+            regs.get(&pid).and_then(|r| r.last()).map(|(_, reg)| reg.clone())
         };
         let reg = match by_wid {
             Some(reg) => {
