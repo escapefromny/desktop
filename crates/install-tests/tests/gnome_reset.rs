@@ -69,7 +69,7 @@ fn last_line(removal: &[&str]) -> &'static str {
     if removal[0] == "uninstall" {
         "uninstalled. The extension's settings were left as they are.\n"
     } else {
-        "GNOME Shell loads the extension's new code at the next login.\n"
+        "GNOME Shell loads the extension's new code, and hauk's, at the next login.\n"
     }
 }
 

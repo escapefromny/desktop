@@ -20,7 +20,7 @@ fn a_plain_install_adds_nothing_of_the_gtk4_menus() {
         assert!(out.contains(LEFT_OUT), "{shell}\n{out}");
         assert!(!out.contains(TAKES_EFFECT), "{shell}\n{out}");
         assert_eq!(staged(&s), [false, false], "{shell}");
-        assert!(!s.staged("/usr/local/lib/escapefromny").exists(), "{shell}");
+        assert!(!s.staged(GTK4_DIR).exists(), "{shell}");
         assert!(!s.staged_gtk4_env().parent().unwrap().exists(), "{shell}");
         assert!(
             !s.builds().contains("gtk4-menus"),
@@ -45,7 +45,7 @@ fn with_gtk4_menus_stages_exactly_the_module_and_the_env_file() {
         assert!(out.contains(TAKES_EFFECT), "{shell}\n{out}");
         assert!(
             s.builds().contains(
-                "-p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p gtk4-menus\n"
+                "-p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p hauk -p gtk4-menus\n"
             ),
             "{shell}\n{}",
             s.builds()
@@ -112,7 +112,7 @@ fn neither_option_upgrades_an_earlier_install() {
         assert!(out.contains(TAKES_EFFECT), "{shell}\n{out}");
         assert!(
             last_cargo(&s).ends_with(
-                " -p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p gtk4-menus"
+                " -p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p hauk -p gtk4-menus"
             ),
             "{shell}\n{}",
             s.builds()
@@ -163,7 +163,7 @@ fn a_failed_build_of_the_module_changes_nothing() {
         "cargo",
         &format!(
             "#!/bin/sh\nt=\nwhile [ $# -gt 0 ]; do case $1 in --target-dir) t=$2; shift ;; esac; shift; done\n\
-             mkdir -p \"$t/release\" && for b in snake efny-dock efny-menubar efny-settings; do cp '{}'/$b \"$t/release/$b\" && chmod 0755 \"$t/release/$b\" || exit 1; done\n",
+             mkdir -p \"$t/release\" && for b in snake efny-dock efny-menubar efny-settings libhauk.so; do cp '{}'/$b \"$t/release/$b\" && chmod 0755 \"$t/release/$b\" || exit 1; done\n",
             s.dir.join("bins").display()
         ),
     );

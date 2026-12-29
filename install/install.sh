@@ -40,7 +40,7 @@
 #                     hid_apple's fnmode, update-initramfs, gsettings,
 #                     gnome-extensions, gjs)
 #
-# It builds snake, efny-dock, efny-menubar, efny-settings, cabbie and the
+# It builds snake, efny-dock, efny-menubar, efny-settings, hauk, cabbie and the
 # extension itself, from this checkout, into a new directory under
 # ~/.cache/escapefromny that it removes when it exits, so it never installs
 # another checkout's build.
@@ -56,6 +56,8 @@ CABBIE_UNIT=/usr/local/lib/systemd/user/cabbie.service
 # The dock and menu bar programs; the extension's hosts run them from these paths only.
 EFNY_DOCK_EXE=/usr/local/bin/efny-dock
 EFNY_MENUBAR_EXE=/usr/local/bin/efny-menubar
+# Hauk, which the extension has GNOME Shell load, alone in its directory.
+HAUK_SO=/usr/local/lib/escapefromny/shell/libhauk.so
 # The settings app, its desktop entry, and its hicolor icons.
 EFNY_SETTINGS_EXE=/usr/local/bin/efny-settings
 SETTINGS_DESKTOP=/usr/local/share/applications/org.escapefromny.Settings.desktop
@@ -184,6 +186,7 @@ CACHE=$CACHE/escapefromny
 . "$here/lib/keys.sh"
 . "$here/lib/keys-remove.sh"
 . "$here/lib/gtk4-menus.sh"
+. "$here/lib/hauk.sh"
 . "$here/lib/main.sh"
 
 if [ "$action" = install ]; then

@@ -26,6 +26,7 @@ fn every_file(s: &Scratch, keys: bool) -> Vec<(String, String, u32)> {
             stubs::settings_bin("built"),
             0o755,
         ),
+        (HAUK_SO.to_owned(), "hauk built\n".to_owned(), 0o644),
         (
             SETTINGS_DESKTOP.to_owned(),
             asset("org.escapefromny.Settings.desktop"),

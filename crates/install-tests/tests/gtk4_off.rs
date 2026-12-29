@@ -42,7 +42,8 @@ fn stayed_off(s: &Scratch, out: &str, said: &str, what: &str) {
         "{what}: left as it is"
     );
     assert!(
-        last_cargo(s).ends_with(" -p escapefromny -p efny-dock -p efny-menubar -p efny-settings"),
+        last_cargo(s)
+            .ends_with(" -p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p hauk"),
         "{what}\n{}",
         s.builds()
     );
@@ -113,7 +114,7 @@ fn both_removals_remove_a_turned_off_module() {
             );
             assert!(out.contains(GONE), "{what}\n{out}");
             assert_eq!(staged(&s), [false, false], "{what}");
-            assert!(!s.staged("/usr/local/lib/escapefromny").exists(), "{what}");
+            assert!(!s.staged(GTK4_DIR).exists(), "{what}");
         }
     }
 }

@@ -53,11 +53,9 @@ fn every_install_stages_settings_and_its_desktop_entry() {
             assert!(out.contains(msg), "{shell}\n{out}");
             let cargo = s.builds();
             assert!(
-                cargo
-                    .lines()
-                    .next()
-                    .unwrap()
-                    .contains(" -p escapefromny -p efny-dock -p efny-menubar -p efny-settings"),
+                cargo.lines().next().unwrap().contains(
+                    " -p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p hauk"
+                ),
                 "{cargo}"
             );
         }

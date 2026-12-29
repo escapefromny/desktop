@@ -3,7 +3,8 @@
 `sh install/install.sh install` puts EscapeFromNY on this machine: snake
 (the menu daemon), the GNOME Shell extension, the dock program
 `efny-dock` and menu bar program `efny-menubar` the extension runs, the
-settings app `efny-settings` and its desktop entry, the data snapshot from
+settings app `efny-settings` and its desktop entry, hauk, which GNOME Shell
+loads for apps' menus, the data snapshot from
 the configs repository and, as options, the Mac keys (cabbie and what it
 needs) and the GTK 4 menus (a GIO module). It builds every part itself
 from this checkout. `sh install/install.sh uninstall` removes whatever of
@@ -17,6 +18,7 @@ it is installed. `cabbie doctor` checks the Mac keys afterwards.
 | `snake.service` | `/usr/local/lib/systemd/user/snake.service`, then `systemctl --user enable` and `try-restart` | the daemon, `WantedBy=graphical-session.target`, `Restart=on-failure`, `TimeoutStopSec=5` |
 | efny-dock, built from `crates/dock` | `/usr/local/bin/efny-dock` | the dock; the extension's dock host starts it from this path, and only this one, while `dock-enabled` is on (see The desktop programs) |
 | efny-menubar, built from `crates/menubar` | `/usr/local/bin/efny-menubar` | the menu bar; the extension runs it from this path, and only this one, in the panel's place while `menubar-enabled` is on (see The desktop programs) |
+| hauk, built from `crates/hauk` | `/usr/local/lib/escapefromny/shell/libhauk.so` | loaded into GNOME Shell by the extension while the menu bar is on: Chrome, Electron and Qt apps on Wayland then give their menus to snake (crates/hauk/README.md, which also says how to turn it off) |
 | efny-settings, built from `crates/settings` | `/usr/local/bin/efny-settings` | the EscapeFromNY Settings app, launched from the skull menu or its desktop entry (see The desktop programs) |
 | `org.escapefromny.Settings.desktop` | `/usr/local/share/applications/org.escapefromny.Settings.desktop` | XDG desktop entry for EscapeFromNY Settings (`Exec=/usr/local/bin/efny-settings`) |
 | the extension, built from `extension/` | `~/.local/share/gnome-shell/extensions/snake@escapefromny/`, schemas compiled, then `gnome-extensions enable` | the shell hosts for `efny-dock` and `efny-menubar`, focus bridge for snake, window buttons, launch keys and cabbie; the user's, so no sudo |

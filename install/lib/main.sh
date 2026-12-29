@@ -25,6 +25,7 @@ do_install() {
     install_dock
     install_menubar
     install_settings
+    install_hauk
 
     [ "$keys_remove" = 0 ] || remove_keys
     [ "$gtk4_remove" = 0 ] || remove_gtk4
@@ -64,7 +65,7 @@ do_install() {
     fi
     echo "installed EscapeFromNY $version. snake.service was restarted if it was running; otherwise it starts at the next login."
     echo "A running efny-dock, efny-menubar or efny-settings goes on with the binary it started from; each runs the new one from its next start."
-    echo "GNOME Shell loads the extension's new code at the next login."
+    echo "GNOME Shell loads the extension's new code, and hauk's, at the next login."
     if [ "$keys" = 1 ]; then
         echo "cabbie.service was restarted if it was running; otherwise it starts at the next login, or now with \`systemctl --user start cabbie.service\`. \`cabbie doctor\` checks the Mac keys."
     fi
@@ -99,6 +100,7 @@ do_uninstall() {
     remove_dock
     remove_menubar
     remove_settings
+    remove_hauk
     [ "$keys" = 0 ] || remove_keys_files
     [ "$gtk4_remove" = 0 ] || remove_gtk4
     remove_data

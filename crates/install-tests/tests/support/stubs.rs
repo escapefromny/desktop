@@ -65,7 +65,7 @@ pub fn install(s: &Scratch) {
             "#!/bin/sh\necho \"cargo $*\" >>'{log}'\nt=\npk=\n\
              while [ $# -gt 0 ]; do case $1 in --target-dir) t=$2; shift ;; -p) pk=\"$pk $2\"; shift ;; esac; shift; done\n\
              mkdir -p \"$t/release\" || exit 1\n\
-             for p in $pk; do case $p in escapefromny) b=snake ;; gtk4-menus) b=libefnygtk4menus.so ;; *) b=$p ;; esac\n\
+             for p in $pk; do case $p in escapefromny) b=snake ;; gtk4-menus) b=libefnygtk4menus.so ;; hauk) b=libhauk.so ;; *) b=$p ;; esac\n\
              cp '{bins}'/\"$b\" \"$t/release/$b\" && chmod 0755 \"$t/release/$b\" || exit 1; done\n",
             log = build.display(),
             bins = s.dir.join("bins").display()
@@ -85,6 +85,7 @@ pub fn install(s: &Scratch) {
     s.set_bin("efny-settings", &settings_bin("built"));
     s.set_bin("cabbie", &cabbie_bin(s, "built", 0));
     s.set_bin(GTK4_LIB, GTK4_BUILT);
+    s.set_bin("libhauk.so", "hauk built\n");
     s.set_gsetting("org.gnome.mutter", "overlay-key", "'Super_L'");
     s.set_gsetting(
         "org.gnome.shell.keybindings",

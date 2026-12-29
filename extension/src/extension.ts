@@ -10,6 +10,7 @@ import Gio from 'gi://Gio';
 import * as cabbie from './cabbie/index.js';
 import * as macKeysTile from './cabbie/quick-settings.js';
 import * as dock from './dock/index.js';
+import * as hauk from './hauk/index.js';
 import * as launchKeys from './launch-keys/index.js';
 import * as menubar from './menubar/index.js';
 import * as snakeBridge from './snake-bridge/index.js';
@@ -44,12 +45,16 @@ export default class EscapeFromNY extends Extension {
         // enabled ahead of `menubar`, which calls `snakeBridge.refocus()`.
         snakeBridge.enable(settings);
 
+        // Has apps on Wayland say where their menus are, for the menu bar.
+        hauk.enable(settings);
+
         // Runs `efny-menubar` in the panel's place while `menubar-enabled` is on.
         menubar.enable(settings);
     }
 
     disable() {
         menubar.disable();
+        hauk.disable();
         snakeBridge.disable();
         dock.disable();
         launchKeys.disable();

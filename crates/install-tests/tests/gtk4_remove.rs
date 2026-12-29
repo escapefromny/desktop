@@ -31,21 +31,20 @@ fn removal_removes_exactly_what_was_installed() {
                     &format!("+ rm -f {}\n", s.staged_gtk4_env().display()),
                     &format!("+ rm -f {}\n", s.staged(GTK4_SO).display()),
                     &format!("+ rmdir {}\n", s.staged(GTK4_DIR).display()),
-                    &format!(
-                        "+ rmdir {}\n",
-                        s.staged("/usr/local/lib/escapefromny").display()
-                    ),
                 ],
             );
             assert_eq!(staged(&s), [false, false], "{what}");
-            assert!(!s.staged("/usr/local/lib/escapefromny").exists(), "{what}");
+            assert!(!s.staged(GTK4_DIR).exists(), "{what}");
+            // Hauk's is there too, until it goes as well.
+            let ours = s.staged("/usr/local/lib/escapefromny");
+            assert_eq!(ours.exists(), removal[0] == "install", "{what}");
             // The user's environment.d directory is theirs: it stays.
             assert!(s.staged_gtk4_env().parent().unwrap().is_dir(), "{what}");
             if removal[0] == "install" {
                 assert_eq!(tree(&s), plain, "{what}");
                 assert!(
                     last_cargo(&s).ends_with(
-                        " -p escapefromny -p efny-dock -p efny-menubar -p efny-settings"
+                        " -p escapefromny -p efny-dock -p efny-menubar -p efny-settings -p hauk"
                     ),
                     "{what}\n{}",
                     s.builds()

@@ -5,6 +5,7 @@
 #   EFNY   the extension's directory (default: the installed one)
 #   SNAKE  the daemon (default: the installed one)
 #   BIN    the bar (default: the release build)
+#   HAUK   hauk, for HOSTED (default: the release build)
 #   HOSTED=1 has this checkout's extension run it in the panel's place
 #   FULL=1 with HOSTED=1, leaves the dock, rounded corners and window buttons on
 #   DOCK=<folder of an extension that hosts the dock>, runs that beside it
@@ -16,7 +17,9 @@ ROOT=$(cd "$HERE/../../../.." && pwd)
 EFNY=${EFNY:-$HOME/.local/share/gnome-shell/extensions/snake@escapefromny}
 SNAKE=${SNAKE:-/usr/local/bin/snake}
 BIN=${BIN:-$ROOT/target/release/efny-menubar}
+HAUK=${HAUK:-$ROOT/target/release/libhauk.so}
 OUT=$ROOT/target/menubar-nested
+[ -z "${HOSTED:-}" ] || [ -f "$HAUK" ] || { echo "build it first: cargo build --release -p hauk" >&2; exit 1; }
 [ -x "$BIN" ] || { echo "build it first: cargo build --release -p efny-menubar" >&2; exit 1; }
 N=$(mktemp -d /tmp/emb.XXXX)
 rm -rf "$OUT"
@@ -59,6 +62,10 @@ if [ -n "${HOSTED:-}" ]; then
     glib-compile-schemas --strict "$N/efny/schemas"
     sed -i "s|'/usr/local/bin/efny-menubar'|'$BIN'|" "$N/efny/menubar/program.js"
     grep -q "$BIN" "$N/efny/menubar/program.js"
+    # Alone in its directory: the extension has the shell load all of it.
+    mkdir "$N/hauk"
+    cp "$HAUK" "$N/hauk/"
+    sed -i "s|'/usr/local/lib/escapefromny/shell'|'$N/hauk'|" "$N/efny/hauk/index.js"
     rm "$N/data/gnome-shell/extensions/snake@escapefromny"
     ln -s "$N/efny" "$N/data/gnome-shell/extensions/snake@escapefromny"
     sed -i 's/^dock-enabled=false/&\nmenubar-enabled=true/' "$N/cfg/glib-2.0/settings/keyfile"
@@ -98,6 +105,11 @@ for sig in TERM KILL; do
     sleep 1
 done
 rm -rf "$N"
+if [ -n "${HOSTED:-}" ]; then
+    n=$(grep -c "hauk.*is on the wall" "$OUT/shell.log" || true)
+    [ "$n" = 1 ] || { echo "FAIL | hauk started $n times, not once"; exit 1; }
+    echo "PASS | the extension has the shell load hauk, once"
+fi
 python3 - "$OUT/results.json" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1]))

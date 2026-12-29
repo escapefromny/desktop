@@ -35,6 +35,7 @@ fn the_paths_block_holds_the_paths_these_tests_check() {
         ("CABBIE_UNIT", CABBIE_UNIT),
         ("EFNY_DOCK_EXE", EFNY_DOCK_EXE),
         ("EFNY_MENUBAR_EXE", EFNY_MENUBAR_EXE),
+        ("HAUK_SO", HAUK_SO),
         ("EFNY_SETTINGS_EXE", EFNY_SETTINGS_EXE),
         ("SETTINGS_DESKTOP", SETTINGS_DESKTOP),
         ("SETTINGS_ICONS", SETTINGS_ICONS),
