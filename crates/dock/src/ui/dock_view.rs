@@ -7,8 +7,8 @@ use std::time::Instant;
 
 use gpui::{
     AnyWindowHandle, App, Context, Entity, ExternalPaths, MouseButton, MouseDownEvent,
-    MouseMoveEvent, Pixels, SharedString, Task, Window, WindowBackgroundAppearance, WindowBounds,
-    WindowDecorations, WindowHandle, WindowId, WindowOptions, div, prelude::*, px, rgba, size,
+    MouseMoveEvent, Pixels, Task, Window, WindowBackgroundAppearance, WindowBounds,
+    WindowDecorations, WindowHandle, WindowId, WindowOptions, div, prelude::*, px, size,
 };
 
 use super::stack::StackView;
@@ -43,6 +43,7 @@ pub struct DockView {
     /// Counts the popups asked for: one that opens after another was asked
     /// for, or after a dismissal, is closed as soon as it is up.
     asked: u64,
+    carrying: carrying::Carrying,
     exit: Rc<Cell<Option<u8>>>,
 }
 
@@ -62,8 +63,11 @@ pub fn quit(exit: &Cell<Option<u8>>, code: u8, cx: &App) {
     cx.quit();
 }
 
+mod carrying;
 mod popups;
 mod render;
+#[cfg(test)]
+mod tests;
 
 impl DockView {
     pub fn new(outbox: Outbox, exit: Rc<Cell<Option<u8>>>, epoch: Instant) -> DockView {
@@ -75,6 +79,7 @@ impl DockView {
             region: None,
             popup: None,
             asked: 0,
+            carrying: carrying::Carrying::default(),
             exit,
         }
     }
@@ -103,6 +108,8 @@ impl DockView {
         if self.window.is_some_and(|w| w.window_id() == id) {
             log::line("the dock window was closed");
             quit(&self.exit, EXIT_FAILURE, cx);
+        } else if self.carry_closed(id) {
+            cx.notify();
         } else if self
             .popup
             .as_ref()
@@ -162,6 +169,8 @@ impl DockView {
                     );
                 }
                 Effect::OpenStack(request) => self.open_stack(request, cx),
+                Effect::Lift => self.lift(cx),
+                Effect::Land => self.let_go(cx),
                 Effect::Quit(code) => quit(&self.exit, code, cx),
             }
         }

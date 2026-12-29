@@ -5,7 +5,7 @@ use super::frame::label_text;
 use super::tile::{self, Kind, Pictures, Tile};
 use crate::art::page::Page;
 use crate::link::Event;
-use crate::protocol::{AppState, Config, HostMessage, MenuEntry, ProgramMessage, Screen};
+use crate::protocol::{AppState, Config, Drag, HostMessage, MenuEntry, ProgramMessage, Screen};
 use std::sync::Arc;
 fn app(key: &str, state: AppState) -> Tile {
     Tile {
@@ -13,6 +13,7 @@ fn app(key: &str, state: AppState) -> Tile {
         name: key.into(),
         kind: Kind::App { state, files: true },
         icon: None,
+        drag: Drag::None,
     }
 }
 
@@ -22,6 +23,7 @@ fn sep(key: &str) -> Tile {
         name: String::new(),
         kind: Kind::Separator,
         icon: None,
+        drag: Drag::None,
     }
 }
 
@@ -31,6 +33,7 @@ fn stack(key: &str) -> Tile {
         name: "Downloads".into(),
         kind: Kind::Stack,
         icon: None,
+        drag: Drag::None,
     }
 }
 
@@ -108,6 +111,8 @@ fn kinds(effects: &[Effect]) -> Vec<&'static str> {
             Effect::CloseView => "close-view",
             Effect::OpenMenu { .. } => "open-menu",
             Effect::OpenStack(_) => "open-stack",
+            Effect::Lift => "lift",
+            Effect::Land => "land",
             Effect::Subfolder(_) => "subfolder",
             Effect::Quit(_) => "quit",
         })
@@ -119,6 +124,14 @@ fn at(d: &Dock, i: usize) -> f64 {
     let mut rest = super::dock::track_for(&d.tiles, d.icon_size());
     rest.compute(0.0, 0.0, 1.0);
     d.left() + rest.tiles[i].0
+}
+
+/// A left press at `x` on the resting tiles, let go there.
+fn click(d: &mut Dock, x: f64, popup: Popup) -> Vec<Effect> {
+    let at = (x, d.height() - 30.0);
+    let mut effects = d.press(at, popup);
+    effects.extend(d.release(at, 0.0));
+    effects
 }
 
 #[test]
@@ -283,18 +296,20 @@ fn a_page_is_kept_until_tiles_without_its_key_come() {
     d.hear(Event::Tiles(vec![stack("stack:/d")]), 0.0);
     let x = at(&d, 0);
     assert_eq!(
-        kinds(&d.press(x, Popup::None)),
+        kinds(&click(&mut d, x, Popup::None)),
         ["open-stack"],
         "a page may come before its tile"
     );
     d.hear(Event::Tiles(vec![stack("stack:/other")]), 0.0);
     d.hear(Event::Tiles(vec![stack("stack:/d")]), 0.0);
     assert!(
-        d.press(x, Popup::None).is_empty(),
+        click(&mut d, x, Popup::None).is_empty(),
         "gone with the tiles that dropped it"
     );
 }
 
+mod carry;
+mod carrying;
 mod faces;
 mod frame;
 mod menu;

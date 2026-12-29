@@ -6,7 +6,8 @@ use super::fields::Obj;
 use super::line::{checked, message_type, parse_line, unknown_type, with_type};
 use super::menu::MenuEntry;
 use super::page::{DISPLAYS, Display, Page, VIEWS, View, name_of};
-use super::tiles::{Config, Screen, Tile};
+use super::state::{Config, Screen};
+use super::tiles::Tile;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum HostMessage {

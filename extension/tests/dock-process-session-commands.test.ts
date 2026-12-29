@@ -23,6 +23,8 @@ const SAMPLES: Record<string, ProgramMessage> = {
     'open-item': {type: 'open-item', key: 'stack:/d', id: 'file:///d/a'},
     'show-folder': {type: 'show-folder', uri: 'file:///d'},
     'show-apps': {type: 'show-apps'},
+    'arrange': {type: 'arrange', key: 'app:a', before: null},
+    'remove': {type: 'remove', key: 'app:a'},
     'ask-menu': {type: 'ask-menu', key: 'app:a'},
     'enter-folder': {type: 'enter-folder', key: 'stack:/d', uri: 'file:///d/sub', title: 'sub'},
 };
@@ -49,7 +51,7 @@ describe('dock host: the command ceiling', () => {
     });
 
     test('exactly the messages the host carries out on the shell count', () => {
-        assert.deepEqual([...SHELL_COMMANDS].sort(), ['click', 'command', 'drop-files', 'open-item', 'show-apps', 'show-folder']);
+        assert.deepEqual([...SHELL_COMMANDS].sort(), ['arrange', 'click', 'command', 'drop-files', 'open-item', 'remove', 'show-apps', 'show-folder']);
         for (const t of ['hello', 'pong', 'ask-menu', 'enter-folder'] as const) assert.ok(!SHELL_COMMANDS.has(t), t);
         for (const t of SHELL_COMMANDS) assert.ok(PROGRAM_TYPES.includes(t), t);
     });

@@ -1,6 +1,11 @@
 //! Presses, right clicks, drops and what a new screen does to what is open.
 use super::*;
 
+fn click_tile(d: &mut Dock, i: usize, popup: Popup) -> Vec<Effect> {
+    let x = at(d, i);
+    click(d, x, popup)
+}
+
 #[test]
 fn a_stack_opens_above_its_resting_tile_raised_as_it_grew() {
     let mut d = dock(vec![app("a", AppState::Stopped), stack("s")]);
@@ -8,7 +13,7 @@ fn a_stack_opens_above_its_resting_tile_raised_as_it_grew() {
     let rest_x = at(&d, 1);
     d.follow(rest_x, 0.0);
     let _ = d.frame(1000.0, false);
-    let Effect::OpenStack(r) = &d.press(rest_x, Popup::None)[0] else {
+    let Effect::OpenStack(r) = &click(&mut d, rest_x, Popup::None)[0] else {
         panic!()
     };
     let grown = 48.0 * (d.track.tiles[1].1 - 1.0);
@@ -33,22 +38,27 @@ fn a_stack_opens_above_its_resting_tile_raised_as_it_grew() {
 fn presses_close_what_is_open_first() {
     let mut d = dock(vec![app("a", AppState::Running), sep("sep"), stack("s")]);
     let x = at(&d, 0);
-    let click = ProgramMessage::Click { key: "a".into() };
-    assert_eq!(says(&d.press(x, Popup::None)), std::slice::from_ref(&click));
+    let clicked = ProgramMessage::Click { key: "a".into() };
     assert_eq!(
-        kinds(&d.press(x, Popup::View { closing: false })),
+        says(&click(&mut d, x, Popup::None)),
+        std::slice::from_ref(&clicked)
+    );
+    assert_eq!(
+        kinds(&click(&mut d, x, Popup::View { closing: false })),
         ["close-view"]
     );
-    assert_eq!(kinds(&d.press(x, Popup::Menu)), ["dismiss"]);
+    assert_eq!(kinds(&click(&mut d, x, Popup::Menu)), ["dismiss"]);
     assert_eq!(
-        kinds(&d.press(x, Popup::View { closing: true })),
+        kinds(&click(&mut d, x, Popup::View { closing: true })),
         ["dismiss", "say"]
     );
     assert!(
-        d.press(at(&d, 1), Popup::None).is_empty(),
+        click_tile(&mut d, 1, Popup::None).is_empty(),
         "a separator does nothing"
     );
-    assert!(d.press(-100.0, Popup::None).is_empty() && d.press(1e9, Popup::None).is_empty());
+    assert!(
+        click(&mut d, -100.0, Popup::None).is_empty() && click(&mut d, 1e9, Popup::None).is_empty()
+    );
     assert!(kinds(&d.right_press(x, Popup::Menu)) == ["dismiss"]);
 }
 
@@ -85,7 +95,7 @@ fn a_menu_opens_only_for_the_tile_last_asked_about() {
     d.hear(Event::Host(HostMessage::Close), 0.0);
     assert!(d.hear(menu("a"), 0.0).is_empty(), "closed since");
     d.right_press(at(&d, 0), Popup::None);
-    d.press(at(&d, 0), Popup::Menu);
+    click_tile(&mut d, 0, Popup::Menu);
     assert!(
         d.hear(menu("a"), 0.0).is_empty(),
         "a press closed things since"
@@ -186,7 +196,7 @@ fn opening_a_stack_forgets_a_menu_asked_for_before() {
     let mut d = dock(vec![app("a", AppState::Running), stack("s")]);
     d.hear(Event::Stack(page("s")), 0.0);
     d.right_press(at(&d, 0), Popup::None);
-    assert_eq!(kinds(&d.press(at(&d, 1), Popup::None)), ["open-stack"]);
+    assert_eq!(kinds(&click_tile(&mut d, 1, Popup::None)), ["open-stack"]);
     let late = Event::Host(HostMessage::Menu {
         key: "a".into(),
         entries: vec![MenuEntry::Separator],
@@ -199,7 +209,7 @@ fn a_stack_not_ready_is_logged_with_its_key_cut() {
     let key = format!("stack:{}", "k".repeat(1 << 20));
     let mut d = dock(vec![stack(&key)]);
     let x = at(&d, 0);
-    let out = crate::log::sink::logged(|| assert!(d.press(x, Popup::None).is_empty()));
+    let out = crate::log::sink::logged(|| assert!(click(&mut d, x, Popup::None).is_empty()));
     assert_eq!(out.lines().count(), 1, "{out:.300}");
     assert!(out.contains("\"stack:kk") && out.contains("is not ready yet"));
     assert!(out.len() <= 2 * crate::log::SHOWN, "{} bytes", out.len());

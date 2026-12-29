@@ -56,7 +56,7 @@ fn pages_come_made_and_are_made_again_at_a_new_scale() {
     let text = [
         stack("a", 3),
         stack("b", 1),
-        "{\"type\":\"tiles\",\"tiles\":[{\"kind\":\"stack\",\"key\":\"a\",\"name\":\"A\",\"face\":{\"kind\":\"pile\",\"layers\":[],\"dimmed\":false}}]}\n".into(),
+        "{\"type\":\"tiles\",\"tiles\":[{\"kind\":\"stack\",\"key\":\"a\",\"name\":\"A\",\"face\":{\"kind\":\"pile\",\"layers\":[],\"dimmed\":false},\"drag\":\"stack\"}]}\n".into(),
         screen(2.0),
         format!("{{\"type\":\"subfolder\",\"page\":{}}}\n", page("a", 2)),
     ]

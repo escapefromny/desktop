@@ -132,6 +132,15 @@ impl Track {
         self.end = self.warp(self.length, x, k);
     }
 
+    /// Where tile `i` starts on the resting track; past the last, its end.
+    pub fn edge(&self, i: usize) -> f64 {
+        self.edges
+            .get(i)
+            .or(self.edges.last())
+            .copied()
+            .unwrap_or(PADDING)
+    }
+
     /// The tile at `x` along the magnified track.
     pub fn tile_at(&self, x: f64) -> Option<usize> {
         self.tiles

@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use gpui::{Bounds, Pixels};
 
+use super::carry::{Carry, Press};
 use super::menu;
 use super::screen::sane;
 use super::tile::{Kind, Tile};
@@ -53,6 +54,9 @@ pub struct Dock {
     unnamed: VecDeque<(String, usize)>,
     /// A right click waiting for its menu, and the icon it goes above.
     pub(super) asked: Option<(String, Bounds<Pixels>)>,
+    pub(super) pressed: Option<Press>,
+    /// The tile the pointer carries: not in `tiles` meanwhile.
+    pub(super) carry: Option<Carry>,
 }
 
 pub fn track_for(tiles: &[Tile], icon: f64) -> Track {
@@ -125,7 +129,7 @@ impl Dock {
         }
     }
 
-    fn set_tiles(&mut self, tiles: Vec<Tile>, now: f64) {
+    fn set_tiles(&mut self, tiles: Vec<Tile>, now: f64) -> Vec<Effect> {
         for t in &tiles {
             let Kind::App { state, .. } = t.kind else {
                 continue;
@@ -145,7 +149,7 @@ impl Dock {
         // What was dropped fills the room made for it.
         let same = tiles.len() == self.tiles.len()
             && tiles.iter().zip(&self.tiles).all(|(a, b)| a.key == b.key);
-        if !same {
+        if !same && self.carry.is_none() {
             self.gap = Gap::with_width(self.icon_size() + magnify::GAP);
         }
         self.track = track_for(&tiles, self.icon_size());
@@ -155,6 +159,7 @@ impl Dock {
         self.unnamed.clear();
         self.tiles = tiles;
         self.tiles_seen = true;
+        self.keep_carrying(now)
     }
 
     /// Keeps `page` for its stack. Of those for keys no tile has: the
@@ -182,7 +187,7 @@ impl Dock {
     pub fn hear(&mut self, event: Event, now: f64) -> Vec<Effect> {
         let mut effects = vec![];
         match event {
-            Event::Tiles(tiles) => self.set_tiles(tiles, now),
+            Event::Tiles(tiles) => effects.extend(self.set_tiles(tiles, now)),
             Event::Stack(page) => self.keep_page(page),
             Event::Subfolder(page) => effects.push(Effect::Subfolder(page)),
             Event::End => effects.push(Effect::Quit(exit::OK)),
@@ -217,6 +222,7 @@ impl Dock {
                 if self.screen.is_some_and(|old| old != s) {
                     self.asked = None;
                     effects.push(Effect::Dismiss);
+                    effects.extend(self.cancel(now));
                 }
                 if self.shown && self.screen.is_none_or(|old| old.width != s.width) {
                     effects.push(Effect::Resize);
@@ -236,6 +242,8 @@ impl Dock {
                     log::once("menu", "ignored a menu nobody is waiting for (logged once)");
                 }
             },
+            // The shell's drag and the dock's own never run together.
+            HostMessage::Gap(_) if self.carry.is_some() => {}
             HostMessage::Gap(place) => {
                 let place = place.map(|p| p as usize);
                 self.gap.head(place, self.tiles.len(), now);
@@ -243,6 +251,7 @@ impl Dock {
             HostMessage::Close => {
                 self.asked = None;
                 effects.push(Effect::Dismiss);
+                effects.extend(self.cancel(now));
             }
             HostMessage::Launched { key } => {
                 if self.animate() && self.tiles.iter().any(|t| t.key == key) {

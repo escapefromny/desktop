@@ -18,6 +18,7 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import type {LogOnce} from '../program/log-once.js';
+import {dragOf} from './arrange.js';
 import {type DockController, startController} from './controller.js';
 import {rereadTheme} from './icon-fit-shell.js';
 import {pathOf, themed} from './icons-shell.js';
@@ -27,7 +28,7 @@ import type {HostMessage} from './protocol-host.js';
 import type {Config, Face, Tile} from './protocol-tiles.js';
 import {DockRecent} from './recent-watch.js';
 import {CONFIG_KEYS, ICON_NORMALIZE_SKIP_KEY} from './settings.js';
-import {lookOf, makeShellApps, makeShellEnv, stateOf} from './shell-env.js';
+import {favoritesWritable, lookOf, makeShellApps, makeShellEnv, stateOf} from './shell-env.js';
 import {APPLICATIONS_GLYPH_ICON, applicationsTileContent} from './stacks/apps-model.js';
 import {DockStacks, readStackEntries, type StackViewItem} from './stacks/dock-stacks.js';
 import {readApplicationsStack} from './stacks/keys.js';
@@ -107,6 +108,15 @@ export class DockContent {
         return this.#tiles;
     }
 
+    get items(): readonly DockItem[] {
+        return this.#items;
+    }
+
+    /** Tells the tiles as they are: the program showed an order nothing came of. */
+    retell(): void {
+        this.#tellTiles();
+    }
+
     /** The whole state but the screen, for a program that has just matched: config, tiles, every page made. */
     whole(): HostMessage[] {
         const out: HostMessage[] = [this.config(), {type: 'tiles', tiles: [...this.#tiles]}];
@@ -179,23 +189,25 @@ export class DockContent {
     }
 
     #tileOf(item: DockItem, skip: readonly string[]): Tile[] {
+        const app = item.kind === 'app' ? this.apps.resolve(item.appId) : null;
+        const drag = dragOf(item, {favoritesWritable: favoritesWritable(), windowBacked: app?.is_window_backed() ?? false});
         switch (item.kind) {
         case 'separator':
             return [{kind: 'separator', key: item.key}];
         case 'stack': {
             const face = this.#face(item.key);
             const snap = this.stacks.stack(item.key);
-            return face && snap ? [{kind: 'stack', key: item.key, name: snap.label, face}] : [];
+            return face && snap ? [{kind: 'stack', key: item.key, name: snap.label, face, drag}] : [];
         }
         default: {
             const look = lookOf(item, this.apps, () => this.trash.iconName);
-            const app = item.kind === 'app' ? this.apps.resolve(item.appId) : null;
             return [appTile(item.key, {
                 name: look.name,
                 icon: pathOf(look.gicon) || themed('application-x-executable'),
                 state: app ? stateOf(app) : 'stopped',
                 fitId: look.fitId,
                 files: app !== null && !app.is_window_backed() && app.get_app_info() !== null,
+                drag,
             }, skip)];
         }
         }

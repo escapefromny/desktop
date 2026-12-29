@@ -2,7 +2,7 @@
 use serde_json::{Map, Value, json};
 
 use crate::protocol::{
-    AppState, Config, DecodeError, Display, Does, Face, Hello, HostMessage, Item, Layer,
+    AppState, Config, DecodeError, Display, Does, Drag, Face, Hello, HostMessage, Item, Layer,
     MAX_LINE_BYTES, MenuEntry, Page, PageKind, ProgramMessage, Reject, Screen, Tile, VERSION, View,
     decode_host, decode_program, first_line_from_host,
 };
@@ -146,6 +146,7 @@ fn every_message_survives_encoding() {
                 state: AppState::Starting,
                 normalize: false,
                 files: true,
+                drag: Drag::Pin,
             },
             Tile::Stack {
                 key: "stack:a".into(),
@@ -155,6 +156,7 @@ fn every_message_survives_encoding() {
                     glyph: Some(layer.clone()),
                     dimmed: true,
                 },
+                drag: Drag::Remove,
             },
             Tile::Stack {
                 key: "stack:b".into(),
@@ -163,6 +165,7 @@ fn every_message_survives_encoding() {
                     layers: vec![layer],
                     dimmed: false,
                 },
+                drag: Drag::Stack,
             },
         ]),
         HostMessage::Menu {
@@ -187,6 +190,17 @@ fn every_message_survives_encoding() {
     }
     let program = [
         ProgramMessage::ShowApps,
+        ProgramMessage::Remove {
+            key: "app:a".into(),
+        },
+        ProgramMessage::Arrange {
+            key: "app:a".into(),
+            before: Some("app:b".into()),
+        },
+        ProgramMessage::Arrange {
+            key: "app:a".into(),
+            before: None,
+        },
         ProgramMessage::DropFiles {
             key: "app:a".into(),
             files: vec![String::new(), "/a\nb".into()],
@@ -214,7 +228,8 @@ fn the_tile_key_is_each_kinds_key() {
         Tile::Stack {
             key: "k".into(),
             name: "n".into(),
-            face
+            face,
+            drag: Drag::None,
         }
         .key(),
         "k"

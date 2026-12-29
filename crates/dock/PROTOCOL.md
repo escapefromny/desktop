@@ -8,7 +8,7 @@ the program as a private Wayland client and owns its stdin and stdout:
 - program to host: the program's stdout. stderr is the program's log and
   carries no messages.
 
-The protocol version is **2**. Both ends carry it as a constant (Rust
+The protocol version is **3**. Both ends carry it as a constant (Rust
 `protocol::VERSION`, TypeScript `PROTOCOL_VERSION` in `protocol.ts`), and
 `protocol-fixtures.jsonl` beside this file carries it in its header; each
 end's tests compare its constant with the header, so neither can change
@@ -72,7 +72,7 @@ ignored the same way (logged once per type).
 lines a second (valid or not, `pong` included) and drops the rest of that
 second's undecoded, logged once: a burst loses messages, a `pong` among them.
 Of those that make the shell act (`click`, `drop-files`, `command`,
-`open-item`, `show-folder`, `show-apps`) it carries out **20** a second, the
+`open-item`, `show-folder`, `show-apps`, `arrange`, `remove`) it carries out **20** a second, the
 same way. More than 100 lines, 20 of those, or **8388608** bytes of anything
 (before the handshake too) a second, in **2** seconds in a row, is a flood,
 killed as a death. A second is counted from the first arrival after the
@@ -85,7 +85,7 @@ faster writer is held back by the full pipe, never the shell.
 Each end's first line is `hello`, written at once, without waiting for the
 other's:
 
-    {"type":"hello","version":2}
+    {"type":"hello","version":3}
 
 `hello` never changes shape, so ends of different versions read each
 other's. The program writes its `hello` before anything slow (before opening
@@ -93,13 +93,13 @@ a display), and must read the host's `hello` as its first line.
 
 - **The host** waits up to **10 s** for the program's first line, writing
   nothing after its own `hello` meanwhile (it queues no state until then).
-  A `hello` of version 2: it sends the whole state. A `hello` of another
+  A `hello` of version 3: it sends the whole state. A `hello` of another
   version, any other first line, or no line in 10 s: the program does not
   speak this protocol. The host logs that once (with both versions when it
   has them), kills the program, and the in-shell dock takes over for the
   session (DP-4); no restart. An upgraded binary beside an extension that
   has not been reloaded lands here, by design.
-- **The program**, if the host's first line is not `hello` of version 2,
+- **The program**, if the host's first line is not `hello` of version 3,
   writes one line on stderr saying what it got and exits with status **3**
   without opening any window. The host, seeing status 3, falls back as for a
   mismatch. Before the host's `hello`, the program sends nothing but its own.
@@ -134,10 +134,19 @@ program starts with nothing open.
 
 - `app`: `key`, `name` string, `icon` string (a file path, empty for
   none), `state` `stopped`, `starting` or `running`, `normalize` bool (draw
-  the icon normalized), `files` bool (takes dropped files). Apps, the Trash
+  the icon normalized), `files` bool (takes dropped files), `drag` Drag. Apps, the Trash
   (`trash`) and Show Apps (`show-apps`) are all `app` tiles.
 - `separator`: `key`.
-- `stack`: `key`, `name` string, `face` Face.
+- `stack`: `key`, `name` string, `face` Face, `drag` Drag.
+
+**Drag** says what dragging the tile with the left button does; the program
+lets nothing else be dragged, and opens room only where a drop would count:
+
+- `none`: nothing; it stays.
+- `pinned`: it moves among the `pinned` tiles; off the dock, it is removed.
+- `pin`: among the `pinned` tiles, it is pinned there; elsewhere it goes back.
+- `stack`: it moves among the `stack` tiles; off the dock, it is removed.
+- `remove`: it has its place; off the dock, it is removed.
 
 **Face**, by `kind`: `icon`: `icon` string, `glyph` Layer or null, `dimmed`
 bool; `pile`: `layers` [Layer], `dimmed` bool. **Layer**: `icon` string,
@@ -186,12 +195,17 @@ shows a `subfolder` only if the grid it was asked for is still open; on a
 | `enter-folder` | `key`; `uri` key; `title` string | a grid went into an item with `does` `folder` |
 | `show-folder` | `uri` key | show a folder in Files (the fan's folder items, a page's control) |
 | `show-apps` | (none) | the Applications page's control |
+| `arrange` | `key`; `before` key or null | a tile was dragged to before that one, or after the last of those it goes among |
+| `remove` | `key` | a tile was dragged off the dock |
 | `pong` | `id` integer | answer to `ping` |
 
 The host checks each against what it has now: a key that is no longer a
 tile, an item it did not send in that stack's last page, or a `command` that
 is not one of the entries of the last `menu` it sent for that key is
-ignored (logged once). Everything may arrive while a menu or stack is open,
+ignored (logged once). So is an `arrange` or `remove` the tiles' `drag` does
+not allow. The program shows a drop's result at once, before the host's
+`tiles` say so: a host that changes nothing for one it carried out sends
+`tiles` again. Everything may arrive while a menu or stack is open,
 and after the host has sent `close`.
 
 ## Queues and back-pressure

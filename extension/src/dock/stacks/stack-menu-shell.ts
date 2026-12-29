@@ -1,15 +1,19 @@
 /**
  * The shell side of a stack tile's right-click menu (`stack-menu.ts`):
- * what the menu is made from and carrying out what was picked.
+ * what the menu is made from and carrying out what was picked; and the
+ * stacks rearranged by dragging, which writes the same keys.
  */
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
+import type {Rearrangement} from '../arrange.js';
 import {fileManager} from '../gio-async.js';
 import type {DockStacks} from './dock-stacks.js';
 import {stackEnv} from './dock-stacks.js';
-import {readApplicationsStack, STACKS_KEY} from './keys.js';
+import {editStacks, sameStacks} from './edit.js';
+import {rawStacks} from './entries.js';
+import {readApplicationsStack, SHOW_APPLICATIONS_KEY, STACKS_KEY} from './keys.js';
 import type {StackItem} from './placement.js';
 import {
     applicationsMenuTarget, folderMenuTarget, stackCommandAction, type StackCommandAction, type StackMenuCommand,
@@ -19,6 +23,8 @@ import {
 export interface StackMenuPort {
     target(item: StackItem): StackMenuTarget | null;
     run(cmd: StackMenuCommand, item: StackItem): void;
+    /** Carries out a drag of a stack; false when it changes nothing. */
+    rearrange(to: Exclude<Rearrangement, {kind: 'favorites'}>): boolean;
 }
 
 function write(settings: Gio.Settings, w: StackWrite): void {
@@ -70,6 +76,14 @@ export function stackMenuPort(settings: Gio.Settings, stacks: DockStacks, log: (
                 applications: readApplicationsStack(settings),
             });
             perform(settings, action, log);
+        },
+        rearrange(to) {
+            if (to.kind === 'applications-off') return settings.set_boolean(SHOW_APPLICATIONS_KEY, false);
+            const stored = settings.get_value(STACKS_KEY).recursiveUnpack();
+            const value = editStacks(stored, to.edit, stackEnv());
+            if (sameStacks(rawStacks(stored), value)) return false;
+            write(settings, {kind: 'stacks', value});
+            return true;
         },
     };
 }

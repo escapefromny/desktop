@@ -10,7 +10,7 @@
  */
 
 /** Sent in both `hello`s; both ends must speak the same one. */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 /** The longest line either end accepts or writes, in bytes, without its `\n`. */
 export const MAX_LINE_BYTES = 4 * 1024 * 1024;
 /** The deepest nesting of arrays and objects a line may have (the message is 1). */

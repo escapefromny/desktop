@@ -48,6 +48,17 @@ impl<'a> At<'a> {
         }
     }
 
+    /// A string that is not empty.
+    pub fn key(self) -> Result<String> {
+        match self.value {
+            Value::String(s) if !s.is_empty() => Ok(s.clone()),
+            _ => Err(DecodeError::field(
+                self.path,
+                "expected a string that is not empty",
+            )),
+        }
+    }
+
     /// A finite number, at least `min`; `open` excludes `min` itself.
     pub fn number(self, min: f64, open: bool) -> Result<f64> {
         let n = self.value.as_f64().filter(|n| n.is_finite());
@@ -120,13 +131,11 @@ impl<'a> Obj<'a> {
 
     /// A tile's or a stack's key: a string that is not empty.
     pub fn key(&self, key: &str) -> Result<String> {
-        self.with(key, |at| match at.value {
-            Value::String(s) if !s.is_empty() => Ok(s.clone()),
-            _ => Err(DecodeError::field(
-                at.path,
-                "expected a string that is not empty",
-            )),
-        })
+        self.with(key, At::key)
+    }
+
+    pub fn nullable_key(&self, key: &str) -> Result<Option<String>> {
+        self.nullable(key, At::key)
     }
 
     pub fn nullable_str(&self, key: &str) -> Result<Option<String>> {

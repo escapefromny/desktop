@@ -4,7 +4,8 @@ use crate::art::bytes;
 use crate::art::face::{MAX_BEHIND, MAX_LAYERS, reads, within};
 use crate::log::sink::logged;
 use crate::model::tile::{MAX_TILES, Pictures, Tile, prepare};
-use crate::protocol::{Face, Layer, Tile as Sent};
+
+use crate::protocol::{Drag, Face, Layer, Tile as Sent};
 use std::borrow::Cow;
 
 /// The dock's pictures at this scale are 32 px, a [`cell`] of them 8.
@@ -73,6 +74,7 @@ fn pile(layers: Vec<Layer>) -> Face {
 
 fn stack(i: usize, face: Face) -> Sent {
     Sent::Stack {
+        drag: Drag::None,
         key: format!("s{i}"),
         name: "S".into(),
         face,

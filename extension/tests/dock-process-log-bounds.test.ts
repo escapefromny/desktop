@@ -138,7 +138,7 @@ describe('dock host: why a message was ignored names at most 200 bytes of each t
             assert.ok(why.length < BOUND, `${why.length} chars`);
             assert.ok(why.includes(`"${'k'.repeat(200)}"…`), why);
         }
-        s.sent({type: 'tiles', tiles: [{kind: 'app', key: 'app:a', name: 'a', icon: '', state: 'stopped', normalize: true, files: true}]});
+        s.sent({type: 'tiles', tiles: [{kind: 'app', key: 'app:a', name: 'a', icon: '', state: 'stopped', normalize: true, files: true, drag: 'none'}]});
         const why = s.check({type: 'command', key: 'app:a', command: {kind: big}});
         assert.equal(why, 'not in the last menu for "app:a"', 'a command is never named');
     });

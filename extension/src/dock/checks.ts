@@ -8,6 +8,7 @@
  * one starts from nothing. Pure.
  */
 
+import {mayArrange, mayRemove} from './arrange.js';
 import type {HostMessage} from './protocol-host.js';
 import type {Item, MenuEntry, Page} from './protocol-page.js';
 import type {ProgramMessage} from './protocol-program.js';
@@ -104,6 +105,11 @@ export class Sent {
             return this.#item(m.key, m.id, 'open') ? null : `${shown(m.id)} is not an item to open in ${shown(m.key)}`;
         case 'enter-folder':
             return this.#item(m.key, m.uri, 'folder') ? null : `${shown(m.uri)} is not a folder in ${shown(m.key)}`;
+        case 'arrange':
+            return mayArrange(this.#tiles, m.key, m.before) ? null
+                : `${shown(m.key)} does not go before ${m.before === null ? 'nothing' : shown(m.before)}`;
+        case 'remove':
+            return mayRemove(this.#tiles, m.key) ? null : `${shown(m.key)} does not come off the dock`;
         case 'show-folder':
             return this.#folderShown(m.uri) ? null : `${shown(m.uri)} is not a folder the host sent`;
         }

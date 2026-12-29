@@ -47,7 +47,10 @@ fn an_empty_dock_draws_its_background_only() {
     let f = d.frame(0.0, false);
     assert!(f.icons.is_empty() && f.back.is_some() && f.label.is_none());
     d.follow(640.0, 0.0);
-    assert!(d.press(640.0, Popup::None).is_empty() && d.right_press(640.0, Popup::None).is_empty());
+    assert!(
+        click(&mut d, 640.0, Popup::None).is_empty()
+            && d.right_press(640.0, Popup::None).is_empty()
+    );
 }
 
 #[test]
@@ -76,6 +79,7 @@ fn pictures_keep_no_path_longer_than_any_path() {
     use crate::art::icons::MAX_PATH;
     use crate::protocol::{AppState, Face, Layer, Tile as Sent};
     let app = |icon: String| Sent::App {
+        drag: Drag::None,
         key: "a".into(),
         name: "A".into(),
         icon,
@@ -84,6 +88,7 @@ fn pictures_keep_no_path_longer_than_any_path() {
         files: false,
     };
     let pile = |icon: String| Sent::Stack {
+        drag: Drag::None,
         key: "s".into(),
         name: "S".into(),
         face: Face::Pile {
@@ -138,6 +143,7 @@ fn a_stack_face_is_made_again_at_a_new_scale() {
     use crate::geometry::magnify::TEXTURE;
     use crate::protocol::{Face, Tile as Sent};
     let tiles = [Sent::Stack {
+        drag: Drag::None,
         key: "s".into(),
         name: "S".into(),
         face: Face::Pile {
@@ -168,6 +174,7 @@ fn a_pile_far_over_the_layer_bound_is_kept_as_what_is_drawn() {
     // description is megabytes, far over what the face cache keeps; what is
     // drawn of it is MAX_LAYERS layers of short paths.
     let stack = |behind: usize, back: &str, front: &str| Sent::Stack {
+        drag: Drag::None,
         key: "s".into(),
         name: "S".into(),
         face: Face::Pile {

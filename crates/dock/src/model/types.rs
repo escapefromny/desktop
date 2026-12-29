@@ -46,6 +46,10 @@ pub enum Effect {
         anchor: Bounds<Pixels>,
     },
     OpenStack(StackRequest),
+    /// A tile left the dock with the pointer ([`super::Dock::carried`]).
+    Lift,
+    /// It was let go.
+    Land,
     /// For the open view, if it is still showing the grid that asked.
     Subfolder(Arc<Page>),
     /// Exit with this status ([`crate::exit`]): `OK` when stdin ended,

@@ -32,6 +32,14 @@ export interface Config {
 export const APP_STATES = ['stopped', 'starting', 'running'] as const;
 export type AppState = typeof APP_STATES[number];
 
+/**
+ * What dragging a tile does (PROTOCOL.md "Tile"): nothing; move it among
+ * the pinned apps, or off the dock; pin it among them; move it among the
+ * folder stacks, or off the dock; or only take it off the dock.
+ */
+export const DRAGS = ['none', 'pinned', 'pin', 'stack', 'remove'] as const;
+export type Drag = typeof DRAGS[number];
+
 /** One picture of a stack's tile, in a square of side 1000. */
 export interface Layer {
     readonly icon: string;
@@ -50,10 +58,10 @@ export type Tile =
     /** An app, the Trash (`trash`) or Show Apps (`show-apps`). `icon` is a path, empty for none. */
     | {
         readonly kind: 'app'; readonly key: string; readonly name: string; readonly icon: string;
-        readonly state: AppState; readonly normalize: boolean; readonly files: boolean;
+        readonly state: AppState; readonly normalize: boolean; readonly files: boolean; readonly drag: Drag;
     }
     | {readonly kind: 'separator'; readonly key: string}
-    | {readonly kind: 'stack'; readonly key: string; readonly name: string; readonly face: Face};
+    | {readonly kind: 'stack'; readonly key: string; readonly name: string; readonly face: Face; readonly drag: Drag};
 
 export function readScreen(o: Obj): Screen {
     const width = o.number('width', 0, true);
@@ -128,12 +136,12 @@ export function readTile(v: Json, path: string): Tile {
     case 'app':
         return {
             kind, key, name: o.str('name'), icon: o.str('icon'), state: o.choice('state', APP_STATES),
-            normalize: o.bool('normalize'), files: o.bool('files'),
+            normalize: o.bool('normalize'), files: o.bool('files'), drag: o.choice('drag', DRAGS),
         };
     case 'separator':
         return {kind, key};
     case 'stack':
-        return {kind, key, name: o.str('name'), face: readFace(o.obj('face'))};
+        return {kind, key, name: o.str('name'), face: readFace(o.obj('face')), drag: o.choice('drag', DRAGS)};
     }
 }
 
@@ -142,11 +150,11 @@ export function tileJson(t: Tile): JsonObject {
     case 'app':
         return {
             kind: 'app', key: t.key, name: t.name, icon: t.icon, state: t.state,
-            normalize: t.normalize, files: t.files,
+            normalize: t.normalize, files: t.files, drag: t.drag,
         };
     case 'separator':
         return {kind: 'separator', key: t.key};
     case 'stack':
-        return {kind: 'stack', key: t.key, name: t.name, face: faceJson(t.face)};
+        return {kind: 'stack', key: t.key, name: t.name, face: faceJson(t.face), drag: t.drag};
     }
 }

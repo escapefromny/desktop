@@ -49,6 +49,17 @@ impl Gap {
         self.widths.resize(len, 0.0);
     }
 
+    /// Room before tile `place` of `tiles`, open at once.
+    pub fn open(&mut self, place: usize, tiles: usize, now: f64) {
+        self.head(Some(place), tiles, now);
+        self.widths.fill(0.0);
+        self.widths[place.min(tiles)] = self.width;
+    }
+
+    pub fn place(&self) -> Option<usize> {
+        self.place
+    }
+
     fn target(&self, i: usize) -> f64 {
         if self.place == Some(i) {
             self.width

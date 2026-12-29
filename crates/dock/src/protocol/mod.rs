@@ -18,6 +18,7 @@ mod line;
 mod menu;
 mod page;
 mod program;
+mod state;
 mod tiles;
 
 #[cfg(test)]
@@ -30,11 +31,12 @@ pub use line::{LineReader, Next, depth};
 pub use menu::MenuEntry;
 pub use page::{Display, Does, Item, Page, PageKind, View};
 pub use program::{ProgramMessage, decode_program};
-pub use tiles::{AppState, Config, Face, Layer, Screen, Tile};
+pub use state::{Config, Screen};
+pub use tiles::{AppState, Drag, Face, Layer, Tile};
 
 /// The protocol's version, sent in both `hello`s. Both ends must speak the
 /// same one; `protocol-fixtures.jsonl` and the TypeScript end carry it too.
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 
 /// The longest line either end accepts or writes, in bytes, without its
 /// `\n`.

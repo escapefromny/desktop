@@ -1,6 +1,7 @@
 /**
  * What the program's dock does when it is used: clicks, menus and their
- * commands, a stack's items and folders, files dropped on an app. Messages
+ * commands, a stack's items and folders, files dropped on an app, tiles
+ * dragged along the dock or off it. Messages
  * arrive outside any input event, so raising and launching take
  * `get_current_time_roundtrip()` (else GNOME only marks the window as
  * wanting attention).
@@ -16,6 +17,7 @@ import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import type {LogOnce} from '../program/log-once.js';
+import {arranged, type Rearrangement, removed} from './arrange.js';
 import {clickAction, performClick} from './click.js';
 import type {DockContent} from './content-shell.js';
 import {fileManager} from './gio-async.js';
@@ -26,7 +28,7 @@ import {overviewPage, runOverviewStep} from './overview-shell.js';
 import {idOf, subfolderPage} from './pages-shell.js';
 import type {HostMessage} from './protocol-host.js';
 import type {ProgramMessage} from './protocol-program.js';
-import {stateOf} from './shell-env.js';
+import {changeFavorites, stateOf} from './shell-env.js';
 import {isAppItem, type StackViewItem} from './stacks/dock-stacks.js';
 import {stackMenuPort, type StackMenuPort} from './stacks/stack-menu-shell.js';
 
@@ -86,6 +88,8 @@ export class DockActions {
             break;
         case 'show-apps': runOverviewStep(showAppsStep(overviewPage(), false)); break;
         case 'drop-files': this.#dropFiles(m.key, m.files); break;
+        case 'arrange': this.#rearrange(arranged(this.#content.items, m.key, m.before)); break;
+        case 'remove': this.#rearrange(removed(this.#content.items, m.key)); break;
         case 'hello':
         case 'pong':
             break;
@@ -171,6 +175,16 @@ export class DockActions {
         }).catch(e => {
             if (current()) this.#log.once('failed:subfolder', () => `reading ${uri} failed: ${e}`);
         });
+    }
+
+    /** The program shows the new order already: with nothing changed, it is told the old one again. */
+    #rearrange(to: Rearrangement | null): void {
+        let done = false;
+        try {
+            done = to !== null && (to.kind === 'favorites' ? changeFavorites(to.change) : this.#menus.rearrange(to));
+        } finally {
+            if (!done) this.#content.retell();
+        }
     }
 
     #dropFiles(key: string, files: readonly string[]): void {

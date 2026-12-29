@@ -30,7 +30,7 @@ export const MAX_COMMANDS_PER_SECOND = 20;
  * make the host answer the program, within the message budget and queue.
  */
 export const SHELL_COMMANDS: ReadonlySet<ProgramMessage['type']> = new Set([
-    'click', 'drop-files', 'command', 'open-item', 'show-folder', 'show-apps',
+    'click', 'drop-files', 'command', 'open-item', 'show-folder', 'show-apps', 'arrange', 'remove',
 ] as const);
 
 /** Bytes a second the program may write. */

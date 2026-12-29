@@ -1,10 +1,14 @@
 //! Paints the dock's [`Frame`].
-use gpui::{Bounds, Corners, Pixels, Styled, canvas, fill, px, rgba};
+use gpui::{
+    Bounds, Corners, IntoElement, ParentElement, Pixels, SharedString, Styled, canvas, div, fill,
+    px, rgba,
+};
 
+use crate::art::Picture;
 use crate::geometry::magnify::DOT;
 use crate::model::frame::Frame;
 
-pub fn frame(f: Frame) -> impl gpui::IntoElement + Styled {
+pub fn frame(f: Frame) -> impl IntoElement + Styled {
     canvas(
         |_, _, _| (),
         move |b, _, window, _| {
@@ -29,4 +33,36 @@ pub fn frame(f: Frame) -> impl gpui::IntoElement + Styled {
     )
     .absolute()
     .size_full()
+}
+
+pub fn icons(icons: Vec<(Bounds<Pixels>, Picture)>) -> impl IntoElement + Styled {
+    frame(Frame {
+        icons,
+        ..Frame::default()
+    })
+}
+
+/// A name in its bubble, centred at `x`, its bottom at `y`.
+pub fn label(text: String, x: f64, y: f64) -> impl IntoElement {
+    // A wide centred box, so the label needs no measuring.
+    let wide = 1000.0;
+    div()
+        .absolute()
+        .left(px((x - wide / 2.0) as f32))
+        .top(px(y as f32 - 26.))
+        .w(px(wide as f32))
+        .flex()
+        .justify_center()
+        .child(
+            div()
+                .px(px(10.))
+                .py(px(4.))
+                .rounded(px(6.))
+                .bg(rgba(0x1E1E_1EE6))
+                .text_color(gpui::white())
+                .text_size(px(13.))
+                .line_height(px(18.))
+                .whitespace_nowrap()
+                .child(SharedString::from(text)),
+        )
 }

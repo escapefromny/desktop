@@ -1,11 +1,12 @@
 //! The dock window's frame and the pointer on it.
+use super::super::carry;
 use super::*;
 
 impl DockView {
     fn press(&mut self, e: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let (x, popup) = (f64::from(e.position.x), self.popup_state(cx));
         let effects = match e.button {
-            MouseButton::Left => self.dock.press(x, popup),
+            MouseButton::Left => self.dock.press((x, f64::from(e.position.y)), popup),
             MouseButton::Right => self.dock.right_press(x, popup),
             _ => return,
         };
@@ -36,7 +37,14 @@ impl Render for DockView {
             self.popup_state(cx),
             Popup::None | Popup::View { closing: true }
         );
-        let frame = self.dock.frame(self.now(), busy);
+        let mut frame = self.dock.frame(self.now(), busy);
+        if !self.carrying.shown {
+            // Its own window is not up yet.
+            let carried = self.dock.carried();
+            frame
+                .icons
+                .extend(carried.and_then(|c| carry::icon(&c, 0.0)));
+        }
         if frame.moving {
             window.request_animation_frame();
         }
@@ -65,28 +73,7 @@ impl Render for DockView {
                 cx.listener(|d, paths: &ExternalPaths, window, cx| d.dropped(paths, window, cx)),
             )
             .child(paint::frame(frame))
-            .children(label.map(|(text, x, y)| {
-                // A wide centred box, so the label needs no measuring.
-                let wide = 1000.0;
-                div()
-                    .absolute()
-                    .left(px((x - wide / 2.0) as f32))
-                    .top(px(y as f32 - 26.))
-                    .w(px(wide as f32))
-                    .flex()
-                    .justify_center()
-                    .child(
-                        div()
-                            .px(px(10.))
-                            .py(px(4.))
-                            .rounded(px(6.))
-                            .bg(rgba(0x1E1E_1EE6))
-                            .text_color(gpui::white())
-                            .text_size(px(13.))
-                            .line_height(px(18.))
-                            .whitespace_nowrap()
-                            .child(SharedString::from(text)),
-                    )
-            }))
+            .child(self.pointer_listener(cx))
+            .children(label.map(|(text, x, y)| paint::label(text, x, y)))
     }
 }

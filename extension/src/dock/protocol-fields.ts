@@ -16,6 +16,12 @@ export function asStr(v: Json, path: string): string {
     return v as string;
 }
 
+/** A string that is not empty. */
+export function asKey(v: Json, path: string): string {
+    if (typeof v !== 'string' || v === '') reject('bad-field', 'expected a string that is not empty', path);
+    return v as string;
+}
+
 /** A finite number, at least `min`; `open` excludes `min` itself. */
 export function asNumber(v: Json, path: string, min: number, open: boolean): number {
     // -0 reads as 0, so a re-encoded message is equal to the first.
@@ -52,9 +58,11 @@ export class Obj {
 
     /** A string that is not empty. */
     key(key: string): string {
-        const v = this.get(key);
-        if (typeof v !== 'string' || v === '') reject('bad-field', 'expected a string that is not empty', this.at(key));
-        return v as string;
+        return asKey(this.get(key), this.at(key));
+    }
+
+    nullableKey(key: string): string | null {
+        return this.nullable(key, asKey);
     }
 
     /** `null` is null; anything else goes to `read`. */

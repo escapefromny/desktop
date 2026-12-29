@@ -8,7 +8,7 @@
 import {skipped} from './icon-fit.js';
 import {encodeHost} from './protocol-host.js';
 import type {Display, Does, Item, Page, PageKind, View} from './protocol-page.js';
-import type {AppState, Config, Face, Layer, Tile} from './protocol-tiles.js';
+import type {AppState, Config, Drag, Face, Layer, Tile} from './protocol-tiles.js';
 import {
     ANIMATE_OPENING_KEY, clampIconSize, clampMagnification, ICON_SIZE_KEY, MAGNIFICATION_KEY, SHOW_INDICATORS_KEY,
 } from './settings.js';
@@ -28,13 +28,14 @@ export interface AppLook {
     readonly fitId: string;
     /** It takes dropped files (an app with a launchable app info). */
     readonly files: boolean;
+    readonly drag: Drag;
 }
 
 /** An app, the Trash or Show Apps (all `app` tiles), drawn normalized unless the skip list names it. */
 export function appTile(key: string, look: AppLook, skip: readonly string[]): Extract<Tile, {kind: 'app'}> {
     return {
         kind: 'app', key, name: look.name, icon: look.icon, state: look.state,
-        normalize: !skipped(look.fitId, skip), files: look.files,
+        normalize: !skipped(look.fitId, skip), files: look.files, drag: look.drag,
     };
 }
 

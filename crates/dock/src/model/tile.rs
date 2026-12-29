@@ -5,7 +5,7 @@ use crate::art::face::{MAX_BEHIND, drawn, stack_face, within};
 use crate::art::icons::{self, Icon, Icons};
 use crate::geometry::magnify::TEXTURE;
 use crate::log;
-use crate::protocol::{self, AppState};
+use crate::protocol::{self, AppState, Drag};
 
 /// More tiles than any screen shows; past this they are left out (logged).
 pub const MAX_TILES: usize = 500;
@@ -28,6 +28,7 @@ pub struct Tile {
     pub name: String,
     pub kind: Kind,
     pub icon: Option<Icon>,
+    pub drag: Drag,
 }
 
 impl Tile {
@@ -100,6 +101,7 @@ pub fn prepare(tiles: &[protocol::Tile], scale: f64, cache: &mut Pictures) -> Ve
             state,
             normalize,
             files,
+            drag,
         } => Tile {
             key: key.clone(),
             name: name.clone(),
@@ -108,17 +110,25 @@ pub fn prepare(tiles: &[protocol::Tile], scale: f64, cache: &mut Pictures) -> Ve
                 files: *files,
             },
             icon: icons::cached(&mut cache.icons, icon, px, *normalize),
+            drag: *drag,
         },
         protocol::Tile::Separator { key } => Tile {
             key: key.clone(),
             name: String::new(),
             kind: Kind::Separator,
             icon: None,
+            drag: Drag::None,
         },
-        protocol::Tile::Stack { key, name, face } => Tile {
+        protocol::Tile::Stack {
+            key,
+            name,
+            face,
+            drag,
+        } => Tile {
             key: key.clone(),
             name: name.clone(),
             kind: Kind::Stack,
+            drag: *drag,
             icon: {
                 // A pile cut to what is drawn is kept, however long it came.
                 let face = within(drawn(face), &mut behind);

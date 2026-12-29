@@ -21,12 +21,17 @@ export type ProgramMessage =
     | {readonly type: 'enter-folder'; readonly key: string; readonly uri: string; readonly title: string}
     | {readonly type: 'show-folder'; readonly uri: string}
     | {readonly type: 'show-apps'}
+    /** A tile was dragged to before `before`, or after the last of those it goes among (null). */
+    | {readonly type: 'arrange'; readonly key: string; readonly before: string | null}
+    /** A tile was dragged off the dock. */
+    | {readonly type: 'remove'; readonly key: string}
     | {readonly type: 'pong'; readonly id: number};
 
 export type ProgramType = ProgramMessage['type'];
 
 export const PROGRAM_TYPES: readonly ProgramType[] = [
-    'hello', 'click', 'drop-files', 'ask-menu', 'command', 'open-item', 'enter-folder', 'show-folder', 'show-apps', 'pong',
+    'hello', 'click', 'drop-files', 'ask-menu', 'command', 'open-item', 'enter-folder', 'show-folder', 'show-apps',
+    'arrange', 'remove', 'pong',
 ];
 
 function read(map: JsonObject): ProgramMessage {
@@ -42,6 +47,8 @@ function read(map: JsonObject): ProgramMessage {
     case 'enter-folder': return {type, key: o.key('key'), uri: o.key('uri'), title: o.str('title')};
     case 'show-folder': return {type, uri: o.key('uri')};
     case 'show-apps': return {type};
+    case 'arrange': return {type, key: o.key('key'), before: o.nullableKey('before')};
+    case 'remove': return {type, key: o.key('key')};
     case 'pong': return {type, id: o.uint('id')};
     default: return unknownType(type, 'program to host');
     }
@@ -56,7 +63,9 @@ function fields(m: ProgramMessage): JsonObject {
     switch (m.type) {
     case 'hello': return {version: m.version};
     case 'click':
+    case 'remove':
     case 'ask-menu': return {key: m.key};
+    case 'arrange': return {key: m.key, before: m.before};
     case 'drop-files': return {key: m.key, files: [...m.files]};
     case 'command': return {key: m.key, command: m.command};
     case 'open-item': return {key: m.key, id: m.id};

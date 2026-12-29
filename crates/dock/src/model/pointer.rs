@@ -9,6 +9,9 @@ use crate::protocol::ProgramMessage;
 
 impl Dock {
     pub fn follow(&mut self, x: f64, now: f64) {
+        if self.carry.is_some() {
+            return;
+        }
         self.x = (x - self.left()).clamp(0.0, self.track.length);
         self.ramp.head(1.0, now);
     }
@@ -24,7 +27,7 @@ impl Dock {
     }
 
     /// Whether a press only closes what is open; closes it.
-    fn closes(&mut self, popup: Popup, effects: &mut Vec<Effect>) -> bool {
+    pub(super) fn closes(&mut self, popup: Popup, effects: &mut Vec<Effect>) -> bool {
         match popup {
             Popup::None => false,
             Popup::View { closing: false } => {
@@ -42,15 +45,17 @@ impl Dock {
         }
     }
 
-    /// A left press at `x`, with `popup` open.
-    pub fn press(&mut self, x: f64, popup: Popup) -> Vec<Effect> {
+    /// Whether `y` is on tile `i` as tall as it has grown, its margins
+    /// included.
+    pub(super) fn over(&self, i: usize, y: f64) -> bool {
+        let scale = self.track.tiles.get(i).map_or(1.0, |t| t.1);
+        let top = self.height() - EDGE_MARGIN - PADDING - self.icon_size() * scale - PADDING;
+        y >= top && y <= self.height()
+    }
+
+    /// Tile `i` was clicked.
+    pub(super) fn activate(&mut self, i: usize) -> Vec<Effect> {
         let mut effects = vec![];
-        if self.closes(popup, &mut effects) {
-            return effects;
-        }
-        let Some(i) = self.tile(x) else {
-            return effects;
-        };
         let key = self.tiles[i].key.clone();
         if self.tiles[i].kind == Kind::Stack {
             match self.stack(i) {
@@ -95,9 +100,10 @@ impl Dock {
     /// A right press at `x`: asks the host for the tile's menu.
     pub fn right_press(&mut self, x: f64, popup: Popup) -> Vec<Effect> {
         let mut effects = vec![];
-        if self.closes(popup, &mut effects) {
+        if self.carry.is_some() || self.closes(popup, &mut effects) {
             return effects;
         }
+        self.pressed = None;
         let Some(i) = self.tile(x) else {
             return effects;
         };

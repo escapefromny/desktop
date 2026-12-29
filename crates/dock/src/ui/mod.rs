@@ -1,6 +1,7 @@
 //! The windows: gpui's side of the program, kept thin. The dock window
 //! ([`dock_view`]), its menus ([`menu`]) and stacks ([`stack`]) turn gpui's
 //! events into calls on the model and carry out what it says.
+mod carry;
 mod dock_view;
 mod draw;
 mod menu;

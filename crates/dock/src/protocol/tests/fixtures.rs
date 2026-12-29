@@ -99,6 +99,8 @@ fn every_message_has_a_good_line() {
         "enter-folder",
         "show-folder",
         "show-apps",
+        "arrange",
+        "remove",
         "pong",
     ];
     assert_eq!(types("host"), host.iter().map(|s| s.to_string()).collect());

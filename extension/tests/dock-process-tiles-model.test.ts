@@ -11,13 +11,13 @@ import {glyphRect} from '../src/dock/stacks/apps-model.js';
 import {pileLayers} from '../src/dock/stacks/pile.js';
 import {EMPTY_LABEL, LOADING_LABEL} from '../src/dock/stacks/list-model.js';
 
-const look = {name: 'Files', icon: '/i/files.png', state: 'running' as const, fitId: 'org.gnome.Nautilus.desktop', files: true};
+const look = {name: 'Files', icon: '/i/files.png', state: 'running' as const, fitId: 'org.gnome.Nautilus.desktop', files: true, drag: 'pinned' as const};
 
 describe('dock host tiles: app tiles', () => {
     test('normalized unless the skip list names it (with or without .desktop)', () => {
         assert.deepEqual(appTile('app:org.gnome.Nautilus.desktop', look, []), {
             kind: 'app', key: 'app:org.gnome.Nautilus.desktop', name: 'Files', icon: '/i/files.png', state: 'running',
-            normalize: true, files: true,
+            normalize: true, files: true, drag: 'pinned',
         });
         assert.equal(appTile('k', look, ['org.gnome.Nautilus']).normalize, false);
         assert.equal(appTile('k', look, ['org.gnome.Nautilus.desktop']).normalize, false);
@@ -57,7 +57,7 @@ describe('dock host tiles: faces', () => {
         const layers = pileLayers(3, FACE_BOX);
         assert.deepEqual(face.kind === 'pile' && face.layers, layers.map(({item, ...at}) =>
             ({icon: ['/icons/a.png', fallback.item, '/icons/c.png'][item], ...at})));
-        assert.ok(encodeHost({type: 'tiles', tiles: [{kind: 'stack', key: 'stack:x', name: 'x', face}]}).ok);
+        assert.ok(encodeHost({type: 'tiles', tiles: [{kind: 'stack', key: 'stack:x', name: 'x', face, drag: 'stack'}]}).ok);
     });
 
     test('an empty pile is an empty list of layers', () => {

@@ -34,6 +34,11 @@ pub enum ProgramMessage {
     ShowFolder { uri: String },
     /// Show the app grid.
     ShowApps,
+    /// A tile was dragged to before `before`, or after the last of those it
+    /// goes among (`null`).
+    Arrange { key: String, before: Option<String> },
+    /// A tile was dragged off the dock.
+    Remove { key: String },
     /// Everything before the `ping` with this id is handled.
     Pong { id: u32 },
 }
@@ -67,6 +72,11 @@ pub fn decode_program(line: &[u8]) -> Result<ProgramMessage, DecodeError> {
         },
         "show-folder" => ProgramMessage::ShowFolder { uri: o.key("uri")? },
         "show-apps" => ProgramMessage::ShowApps,
+        "arrange" => ProgramMessage::Arrange {
+            key: o.key("key")?,
+            before: o.nullable_key("before")?,
+        },
+        "remove" => ProgramMessage::Remove { key: o.key("key")? },
         "pong" => ProgramMessage::Pong {
             id: o.uint("id", 0, u32::MAX)?,
         },
@@ -87,6 +97,8 @@ impl ProgramMessage {
             ProgramMessage::EnterFolder { .. } => "enter-folder",
             ProgramMessage::ShowFolder { .. } => "show-folder",
             ProgramMessage::ShowApps => "show-apps",
+            ProgramMessage::Arrange { .. } => "arrange",
+            ProgramMessage::Remove { .. } => "remove",
             ProgramMessage::Pong { .. } => "pong",
         }
     }
@@ -94,7 +106,10 @@ impl ProgramMessage {
     fn fields(&self) -> Value {
         match self {
             ProgramMessage::Hello { version } => json!({"version": version}),
-            ProgramMessage::Click { key } | ProgramMessage::AskMenu { key } => json!({"key": key}),
+            ProgramMessage::Click { key }
+            | ProgramMessage::AskMenu { key }
+            | ProgramMessage::Remove { key } => json!({"key": key}),
+            ProgramMessage::Arrange { key, before } => json!({"key": key, "before": before}),
             ProgramMessage::DropFiles { key, files } => json!({"key": key, "files": files}),
             ProgramMessage::Command { key, command } => json!({"key": key, "command": command}),
             ProgramMessage::OpenItem { key, id } => json!({"key": key, "id": id}),

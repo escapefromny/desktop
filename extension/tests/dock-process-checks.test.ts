@@ -7,14 +7,14 @@ import assert from 'node:assert/strict';
 import {canonical, commandsIn, MAX_DROPPED_FILES, Sent} from '../src/dock/checks.js';
 import type {HostMessage} from '../src/dock/protocol-host.js';
 import type {Item, MenuEntry, Page} from '../src/dock/protocol-page.js';
-import type {Tile} from '../src/dock/protocol-tiles.js';
+import type {Drag, Tile} from '../src/dock/protocol-tiles.js';
 import type {Json} from '../src/dock/protocol.js';
 import {appMenu} from '../src/dock/menu-model.js';
 
-const app = (key: string, files = true): Tile =>
-    ({kind: 'app', key, name: key, icon: '', state: 'stopped', normalize: true, files});
+const app = (key: string, files = true, drag: Drag = 'pinned'): Tile =>
+    ({kind: 'app', key, name: key, icon: '', state: 'stopped', normalize: true, files, drag});
 const stackTile = (key: string): Tile =>
-    ({kind: 'stack', key, name: key, face: {kind: 'icon', icon: '', glyph: null, dimmed: false}});
+    ({kind: 'stack', key, name: key, face: {kind: 'icon', icon: '', glyph: null, dimmed: false}, drag: 'stack'});
 const item = (id: string, does: Item['does']): Item => ({id, label: id, icon: '', does, fit: true});
 const page = (key: string, items: Item[], uri: string | null = 'file:///d'): Page =>
     ({key, title: key, uri, kind: 'folder', usable: true, note: null, total: items.length, items});
