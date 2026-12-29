@@ -117,7 +117,8 @@ Every app gets the same bar (Brandon, 2026-12-07), in the macOS order:
 
 **AppName · File · Edit · View · [the app's own menus] · Window · Help**
 
-- **AppName** stays first: About, Preferences, Quit.
+- **AppName** stays first: About, Check for Updates, Preferences (or
+  Settings), Quit.
 - **File, Edit, View, Window, Help** are always present, each with a
   baseline so none is ever empty: Edit has undo, redo, cut, copy, paste and
   select all (keystrokes work in nearly any app); View has fullscreen;
@@ -134,7 +135,9 @@ Every app gets the same bar (Brandon, 2026-12-07), in the macOS order:
   `x-efny-role` = `untitled`; a GTK3 menu with no title, or titled only
   by GTK's own name for a menu button the app did not name, "Menu" or its
   `gtk30` translation in the app's locale (gtk4-inject-r2 RB2-1); a menu
-  labelled with just the app's name) is placed item by item, then
+  labelled with just the app's name; an untagged menu whose label only says
+  what a menu button is, "Main Menu", "Menu", "Primary Menu" or
+  "Application Menu", in English only) is placed item by item, then
   section by section (gtk4-inject-r4 H, Brandon, 2026-12-21):
   - **Rule 1, app-level items.** An item run by an app-level standard
     action goes to the frame's place for that command, at any depth of

@@ -103,7 +103,7 @@ pub(crate) fn build_traced(input: &FrameInput) -> (Frame, Vec<Placement>) {
     };
     let app_name = &input.app_name;
     let mut app = vec![];
-    for key in [keys::ABOUT, keys::PREFERENCES] {
+    for key in [keys::ABOUT, keys::UPDATES, keys::PREFERENCES] {
         if let Some(item) = claimed.remove(key) {
             app.push(item);
         }

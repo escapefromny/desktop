@@ -6,6 +6,7 @@ use crate::menu::Item;
 use crate::model::strip_mnemonic;
 
 pub(crate) const ABOUT: &str = "about";
+pub(crate) const UPDATES: &str = "check-for-updates";
 pub(crate) const PREFERENCES: &str = "preferences";
 pub(crate) const QUIT: &str = "quit";
 pub(crate) const CLOSE_WINDOW: &str = "close-window";
@@ -32,10 +33,16 @@ struct Canon {
 const CANON: &[Canon] = &[
     Canon { key: ABOUT, actions: &["about", "show-about"], keystrokes: &[], labels: &["about"] },
     Canon {
+        key: UPDATES,
+        actions: &["check-for-updates", "check-updates", "check-for-update"],
+        keystrokes: &[],
+        labels: &["check for updates"],
+    },
+    Canon {
         key: PREFERENCES,
         actions: &["preferences", "prefs", "show-preferences", "settings"],
         keystrokes: &["<Primary>comma"],
-        labels: &["preferences"],
+        labels: &["preferences", "settings"],
     },
     Canon { key: QUIT, actions: &["quit"], keystrokes: &["<Primary>q"], labels: &["quit"] },
     Canon {
@@ -84,7 +91,7 @@ const CANON: &[Canon] = &[
 /// that key replaces.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Baseline {
-    /// No frame item: About, Preferences and Keyboard Shortcuts appear only
+    /// No frame item: About, Check for Updates, Preferences and Keyboard Shortcuts appear only
     /// when the app has them (Keyboard Shortcuts: Brandon's ruling, R2-2).
     None,
     /// A keystroke item showing this accelerator.

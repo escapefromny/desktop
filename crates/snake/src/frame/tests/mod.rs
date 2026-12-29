@@ -4,6 +4,7 @@ mod curated;
 mod dedupe;
 mod help;
 mod loose;
+mod main_menu;
 mod marks;
 mod no_loss;
 mod order;

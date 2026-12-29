@@ -124,7 +124,7 @@ fn twins_in_differently_tagged_menus_lose_nothing() {
     // Screen on F11) split across tagged menus. Tags move menus; they never
     // cost an item.
     let menus = vec![
-        tagged("", MenuRole::App, vec![keys("Settings", "F9"), menu("More", vec![keys("Licenses", "F10"), keys("Credits", "F12")])]),
+        tagged("", MenuRole::App, vec![keys("Sync", "F9"), menu("More", vec![keys("Licenses", "F10"), keys("Credits", "F12")])]),
         tagged("Datei", MenuRole::File, vec![keys("Close", "<Primary>w")]),
         tagged("Bearbeiten", MenuRole::Edit, vec![gm("Find", "win.find")]),
         tagged("Ansicht", MenuRole::View, vec![keys("Fullscreen", "F11")]),
@@ -136,7 +136,7 @@ fn twins_in_differently_tagged_menus_lose_nothing() {
     let f = frame(menus.clone());
     assert_nothing_lost(&menus, &f);
     assert_eq!(f.keys(), ["app", "file", "edit", "view", "other:0", "other:1", "window", "help"]);
-    assert_eq!(labels(&f, "app")[..3], ["Settings", "More", "—"]);
+    assert_eq!(labels(&f, "app")[..3], ["Sync", "More", "—"]);
     assert_eq!(labels(&f, "file"), ["Close"]);
     assert_eq!(labels(&f, "edit").last().unwrap(), "Find");
     assert_eq!(labels(&f, "view"), ["Fullscreen"]);

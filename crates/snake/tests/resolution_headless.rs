@@ -123,18 +123,21 @@ fn gtk3_menus_fill_the_frame_and_run_by_their_nodes() {
     let changed = s.menus_changed();
     let first = s.focus(f.pid);
     let labels: Vec<String> = top(&first).into_iter().map(|(l, _)| l).collect();
-    assert!(!labels.contains(&"Main Menu".to_string()), "{labels:?}\n{}", h.logs());
+    assert!(!labels.contains(&"Tools".to_string()), "{labels:?}\n{}", h.logs());
     changed.recv_timeout(Duration::from_secs(5)).unwrap_or_else(|_| panic!("no update\n{}", h.logs()));
     let reply = s.focus(f.pid);
     let labels: Vec<String> = top(&reply).into_iter().map(|(l, _)| l).collect();
-    assert!(labels.contains(&"Main Menu".to_string()), "{labels:?}\n{}", h.logs());
+    assert!(labels.contains(&"Tools".to_string()), "{labels:?}\n{}", h.logs());
+    // "Main Menu" says what the button is, not what is in it: its items go
+    // to the frame's menus (none votes, so View).
+    assert!(!labels.contains(&"Main Menu".to_string()), "{labels:?}\n{}", h.logs());
     // RB2-1: the GtkMenuToolButton's arrow menu has no title of the app's,
     // only GTK's default name "Menu": untitled, so no top-level "Menu", and
     // its one section (no action name, key or state to vote) goes to View.
     assert!(!labels.contains(&"Menu".to_string()), "{:?}", top(&reply));
     let tool = find(&menu(&s, &reply, "View"), "Tool Item");
     assert!(tool["id"].as_str().unwrap().starts_with("n:/"), "{tool}");
-    let main = menu(&s, &reply, "Main Menu");
+    let main = menu(&s, &reply, "View");
     let poke = find(&main, "Poke");
     let id = poke["id"].as_str().unwrap().to_string();
     assert!(id.starts_with("n:/"), "{poke}");
@@ -151,7 +154,7 @@ fn gtk3_menus_fill_the_frame_and_run_by_their_nodes() {
     let unlock = find(&main, "Unlock Gated");
     s.activate(unlock["id"].as_str().unwrap(), unlock["action"].as_str().unwrap());
     assert!(f.wait_line("unlock", 1));
-    let gated = find(&menu(&s, &reply, "Main Menu"), "Gated Thing");
+    let gated = find(&menu(&s, &reply, "View"), "Gated Thing");
     assert_eq!(gated["enabled"], true);
     s.activate(gated["id"].as_str().unwrap(), gated["action"].as_str().unwrap());
     assert!(f.wait_line("gated", 1));

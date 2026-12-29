@@ -10,7 +10,9 @@
 //! `app`, once `split` as the harvest's is), or when it is not tagged
 //! with a frame menu and its label, mnemonics stripped, is empty or just
 //! the app's name (a GTK3 menu button with no title, an exported or
-//! curated menu named for the app). A labelled menu that maps to no role
+//! curated menu named for the app), or when its source gives it no role
+//! and its label only says what a menu button is ([`BUTTON_NAMES`]: the
+//! tooltip "Main Menu"). A labelled menu that maps to no role
 //! stays an app menu of its own (`other:N`), as before.
 //!
 //! Before rule 1, dedupe has already moved each standard command's
@@ -20,8 +22,8 @@
 //!
 //! 1. Item by item (gtk4-inject-r4 H): an item run by an app-level
 //!    standard action, at any depth, leaves its section for the frame's
-//!    place for that command: About, Preferences and Quit (an `app.`
-//!    action: `app.about`, `app.settings`…; RB2-3) to AppName, Keyboard
+//!    place for that command: About, Preferences, Quit and Check for
+//!    Updates (an `app.` action: `app.about`, `app.settings`…; RB2-3) to AppName, Keyboard
 //!    Shortcuts and Help (an `app.` or `win.` action, the scopes of the
 //!    standard names, `actions::standard`: GTK's own
 //!    `win.show-help-overlay`) to Help. When the frame shows that command
@@ -43,7 +45,7 @@ use std::collections::HashMap;
 
 use super::keys::{
     item_action_key, normalize_label, ABOUT, CLOSE_WINDOW, COPY, CUT, FULLSCREEN, HELP, PASTE,
-    PREFERENCES, QUIT, REDO, SELECT_ALL, SHORTCUTS, UNDO,
+    PREFERENCES, QUIT, REDO, SELECT_ALL, SHORTCUTS, UNDO, UPDATES,
 };
 use super::roles::Role;
 use super::votes::{votes, Vote};
@@ -125,13 +127,19 @@ impl Placement {
     }
 }
 
+/// What a menu button is called when it is not named for what it holds, as
+/// `normalize_label` gives it. English only: in another language such a
+/// menu is known by its role, if its source gives one.
+const BUTTON_NAMES: &[&str] = &["menu", "main menu", "primary menu", "application menu"];
+
 /// Whether the source menu `menu` is untitled for an app named `app_name`.
 pub(crate) fn is_untitled(menu: &Item, app_name: &str) -> bool {
     match menu.role {
         Some(MenuRole::Untitled { .. }) => true,
         None | Some(MenuRole::Own) => {
             let label = normalize_label(&menu.label);
-            label.is_empty() || label == normalize_label(app_name)
+            let button = menu.role.is_none() && BUTTON_NAMES.contains(&label.as_str());
+            label.is_empty() || button || label == normalize_label(app_name)
         }
         // A tag naming a frame menu decides.
         Some(_) => false,
@@ -141,7 +149,7 @@ pub(crate) fn is_untitled(menu: &Item, app_name: &str) -> bool {
 /// The frame menu that holds the frame's place for a standard command.
 pub(crate) fn slot_target(key: &str) -> Target {
     match key {
-        ABOUT | PREFERENCES | QUIT => Target::App,
+        ABOUT | UPDATES | PREFERENCES | QUIT => Target::App,
         CLOSE_WINDOW => Target::Menu(Role::File),
         UNDO | REDO | CUT | COPY | PASTE | SELECT_ALL => Target::Menu(Role::Edit),
         FULLSCREEN => Target::Menu(Role::View),
@@ -158,7 +166,7 @@ pub(crate) fn app_command(item: &Item) -> Option<&'static str> {
     let (scope, _) = item.action_name()?.rsplit_once('.')?;
     let key = item_action_key(item)?;
     let app_level = match key {
-        ABOUT | PREFERENCES | QUIT => scope == "app",
+        ABOUT | UPDATES | PREFERENCES | QUIT => scope == "app",
         SHORTCUTS | HELP => scope == "app" || scope == "win",
         _ => false,
     };
