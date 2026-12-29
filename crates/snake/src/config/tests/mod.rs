@@ -39,6 +39,11 @@ pub(crate) const LEGACY_CHROME: &str = include_str!("../../../tests/fixtures/men
 #[path = "../../../../../tools/configs_dir.rs"]
 mod efny_configs;
 
+/// Where the menus once shipped for Chrome are.
+pub(crate) fn chrome_dir() -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/menus")
+}
+
 /// The configs repo: `$EFNY_CONFIGS_DIR`, else `configs` beside the code
 /// repo (`tools/configs_dir.rs`). Fails loudly, naming the variable, when
 /// it is not there (K1-9): a test that reads the shipped configs must never

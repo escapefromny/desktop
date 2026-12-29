@@ -1,11 +1,12 @@
 //! The shipped curated menus in the configs repo ($EFNY_CONFIGS_DIR, else
 //! `configs` beside this repository): every one is format 2 and loads, and
-//! the conversion of the legacy Chrome config lost nothing. These fail,
+//! the conversion of the legacy Chrome config, once shipped and kept here
+//! as the sample of a whole one, lost nothing. These fail,
 //! never skip, when the configs repo is missing (K1-9).
 
 use std::path::Path;
 
-use super::{configs_dir, menus, LEGACY_CHROME};
+use super::{chrome_dir, configs_dir, menus, LEGACY_CHROME};
 use crate::config::curated::{find_curated, find_display_name, load, Format, MenuDirs};
 use crate::config::display_name::parse_names;
 use crate::menu::{Item, MenuRole};
@@ -33,8 +34,7 @@ fn untagged(mut item: Item) -> Item {
 #[test]
 fn every_shipped_menu_loads_as_format_2() {
     let files = shipped_files();
-    assert!(!files.is_empty(), "no shipped menus in {}", configs_dir().display());
-    for path in &files {
+    for path in files.iter().chain([&chrome_dir().join("google-chrome.json")]) {
         let curated = load(path).unwrap_or_else(|e| panic!("{e}")).unwrap_or_else(|| panic!("{} holds no menus", path.display()));
         assert_eq!(curated.format, Format::V2, "{} is not converted to format 2", path.display());
         assert!(curated.menus.iter().all(|m| m.role.is_some()));
@@ -43,7 +43,7 @@ fn every_shipped_menu_loads_as_format_2() {
 
 #[test]
 fn chrome_converted_to_format_2_equals_its_legacy_original_item_for_item() {
-    let path = configs_dir().join("menus/google-chrome.json");
+    let path = chrome_dir().join("google-chrome.json");
     let converted = load(&path).unwrap().unwrap().menus;
     let legacy = menus(LEGACY_CHROME);
     assert_eq!(converted.len(), legacy.len());
@@ -59,7 +59,7 @@ fn chrome_converted_to_format_2_equals_its_legacy_original_item_for_item() {
 
 #[test]
 fn chrome_menus_carry_their_roles() {
-    let path = configs_dir().join("menus/google-chrome.json");
+    let path = chrome_dir().join("google-chrome.json");
     let menus = load(&path).unwrap().unwrap().menus;
     let tags: Vec<(&str, MenuRole)> = menus.iter().map(|m| (m.label.as_str(), m.role.unwrap())).collect();
     use MenuRole::*;
@@ -70,11 +70,15 @@ fn chrome_menus_carry_their_roles() {
 }
 
 #[test]
-fn the_shipped_directory_serves_chrome_by_its_app_id_and_names() {
-    let dirs = MenuDirs { user: None, shipped: Some(configs_dir().join("menus")) };
+fn a_shipped_directory_serves_chrome_by_its_app_id_and_names() {
+    let dirs = MenuDirs { user: None, shipped: Some(chrome_dir()) };
     let found = find_curated("google-chrome", Some("Chrome"), &dirs);
     assert!(found.errors.is_empty(), "{:?}", found.errors);
     assert_eq!(found.curated.unwrap().format, Format::V2);
+    // Chrome gives its own menu now (crates/hauk), which a shipped file
+    // would hide; its name is still shipped.
+    let dirs = MenuDirs { user: None, shipped: Some(configs_dir().join("menus")) };
+    assert!(find_curated("google-chrome", Some("Chrome"), &dirs).curated.is_none());
     assert_eq!(find_display_name("google-chrome", &dirs).as_deref(), Some("Chrome"));
     // names.json lists only real renames: Files takes its (localized)
     // .desktop Name, so the shipped file must not override it (B1-15).

@@ -1,0 +1,99 @@
+{
+  "format": 2,
+  "menus": [
+    {
+      "role": "file",
+      "label": "File",
+      "items": [
+        { "label": "New Tab", "accel": "<Primary>t" },
+        { "label": "New Window", "accel": "<Primary>n" },
+        { "label": "New Incognito Window", "accel": "<Primary><Shift>n" },
+        "---",
+        { "label": "Open File", "accel": "<Primary>o" },
+        "---",
+        { "label": "Close Tab", "accel": "<Primary>w" },
+        { "label": "Close Window", "accel": "<Primary><Shift>w" },
+        "---",
+        { "label": "Print", "accel": "<Primary>p" }
+      ]
+    },
+    {
+      "role": "edit",
+      "label": "Edit",
+      "items": [
+        { "label": "Undo", "accel": "<Primary>z" },
+        { "label": "Redo", "accel": "<Primary><Shift>z" },
+        "---",
+        { "label": "Cut", "accel": "<Primary>x" },
+        { "label": "Copy", "accel": "<Primary>c" },
+        { "label": "Paste", "accel": "<Primary>v" },
+        "---",
+        { "label": "Find", "accel": "<Primary>f" },
+        { "label": "Find Next", "accel": "<Primary>g" },
+        { "label": "Find Previous", "accel": "<Primary><Shift>g" },
+        "---",
+        { "label": "Select All", "accel": "<Primary>a" }
+      ]
+    },
+    {
+      "role": "view",
+      "label": "View",
+      "items": [
+        { "label": "Zoom In", "accel": "<Primary>plus" },
+        { "label": "Zoom Out", "accel": "<Primary>minus" },
+        { "label": "Actual Size", "accel": "<Primary>0" },
+        "---",
+        { "label": "Fullscreen", "accel": "F11" },
+        "---",
+        { "label": "View Source", "accel": "<Primary>u" },
+        { "label": "Developer Tools", "accel": "F12" }
+      ]
+    },
+    {
+      "role": "none",
+      "label": "History",
+      "items": [
+        { "label": "Back", "accel": "<Alt>Left" },
+        { "label": "Forward", "accel": "<Alt>Right" },
+        "---",
+        { "label": "History", "accel": "<Primary>h" },
+        { "label": "Reopen Closed Tab", "accel": "<Primary><Shift>t" }
+      ]
+    },
+    {
+      "role": "none",
+      "label": "Bookmarks",
+      "items": [
+        { "label": "Bookmark This Tab", "accel": "<Primary>d" },
+        { "label": "Bookmark All Tabs", "accel": "<Primary><Shift>d" },
+        "---",
+        { "label": "Bookmark Manager", "accel": "<Primary><Shift>o" }
+      ]
+    },
+    {
+      "role": "none",
+      "label": "Tab",
+      "items": [
+        { "label": "Next Tab", "accel": "<Primary>Tab" },
+        { "label": "Previous Tab", "accel": "<Primary><Shift>Tab" },
+        "---",
+        { "label": "Reopen Closed Tab", "accel": "<Primary><Shift>t" },
+        { "label": "Mute Tab", "accel": "<Primary>m" },
+        "---",
+        { "label": "Search Tabs...", "accel": "<Primary><Shift>a" }
+      ]
+    },
+    {
+      "role": "help",
+      "label": "Help",
+      "items": [
+        { "label": "About Google Chrome", "sources": [{ "exec": "google-chrome chrome://settings/help" }] },
+        "---",
+        { "label": "Help Center", "sources": [{ "url": "https://support.google.com/chrome" }] },
+        { "label": "What's New", "sources": [{ "url": "https://www.google.com/chrome/whats-new" }] },
+        "---",
+        { "label": "Report an Issue...", "accel": "<Alt><Shift>i" }
+      ]
+    }
+  ]
+}

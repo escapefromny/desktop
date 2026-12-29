@@ -4,11 +4,11 @@
 use super::no_loss::assert_nothing_lost;
 use super::*;
 use crate::config::curated::load;
-use crate::config::tests::{configs_dir, menus as curated, LEGACY_CHROME};
+use crate::config::tests::{chrome_dir, menus as curated, LEGACY_CHROME};
 
 #[test]
 fn the_shipped_chrome_menu_fills_the_frame_by_its_roles_and_loses_nothing() {
-    let menus = load(&configs_dir().join("menus/google-chrome.json")).unwrap().unwrap().menus;
+    let menus = load(&chrome_dir().join("google-chrome.json")).unwrap().unwrap().menus;
     let f = build(&FrameInput { app_name: "Google Chrome".into(), menus: menus.clone(), layout: vec![], homepage: None, ..FrameInput::default() });
 
     assert_nothing_lost(&menus, &f);
@@ -31,7 +31,7 @@ fn the_shipped_chrome_menu_fills_the_frame_by_its_roles_and_loses_nothing() {
 
 #[test]
 fn the_converted_chrome_frame_equals_the_legacy_one() {
-    let converted = load(&configs_dir().join("menus/google-chrome.json")).unwrap().unwrap().menus;
+    let converted = load(&chrome_dir().join("google-chrome.json")).unwrap().unwrap().menus;
     let input = |menus| FrameInput { app_name: "Google Chrome".into(), menus, layout: vec![], homepage: None, ..FrameInput::default() };
     assert_eq!(build(&input(converted)), build(&input(curated(LEGACY_CHROME))));
 }
