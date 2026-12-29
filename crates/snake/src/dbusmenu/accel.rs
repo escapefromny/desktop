@@ -42,8 +42,22 @@ pub(crate) fn parse_dbusmenu_shortcut(props: &HashMap<String, zvariant::OwnedVal
             other => parts.push(other),
         }
     }
-    parts.push(key);
+    parts.push(key_name(key));
     parts.join("+")
+}
+
+/// The keysym name of `key`. Chrome gives some keys on Wayland as the
+/// character they type instead.
+fn key_name(key: &str) -> &str {
+    match key {
+        "\u{8}" => "BackSpace",
+        "\t" => "Tab",
+        "\r" => "Return",
+        "\u{1b}" => "Escape",
+        "\u{7f}" => "Delete",
+        " " => "space",
+        name => name,
+    }
 }
 
 /// Convert a GTK accel string like "<Primary>c" to display format like "Ctrl+C".
@@ -92,4 +106,23 @@ pub(crate) fn accel_to_display(accel: &str) -> String {
     }
 
     parts.join("+")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shown(combo: &[&str]) -> String {
+        let combos = vec![combo.iter().map(|k| k.to_string()).collect::<Vec<_>>()];
+        let value = zvariant::Value::from(combos).try_to_owned().unwrap();
+        parse_dbusmenu_shortcut(&HashMap::from([("shortcut".to_string(), value)]))
+    }
+
+    #[test]
+    fn a_key_given_as_its_character_has_its_name() {
+        assert_eq!(shown(&["Shift", "\u{1b}"]), "Shift+Escape");
+        assert_eq!(shown(&["Control", "Shift", "\u{7f}"]), "Ctrl+Shift+Delete");
+        assert_eq!(shown(&["Control", "c"]), "Ctrl+c");
+        assert_eq!(shown(&["F11"]), "F11");
+    }
 }
