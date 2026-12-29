@@ -33,7 +33,7 @@ Curated configs remain the fallback, not the main source.
   giving unmodified GTK 4 apps (Text Editor, Files, Calculator,
   Characters) an exported menubar that Mutter announces and snake reads,
   with real activation, no visible UI change and no measurable startup
-  cost (`docs/loops/gtk4-inject-r1/viability.md`, `reports/s1-s4.md`).
+  cost.
   It is off by default, and only for GTK 4 GtkApplications.
   One piece of the old appmenu-gtk-module path stays in snake's GMenu
   reader, since the module is still installed on devpc and can be active
@@ -451,8 +451,7 @@ out.
 ### GM1: gtk4-menus GIO module (added 2026-12-20)
 
 Approved by Brandon, 2026-12-20 (the exception under Why). Delivered on
-branch `tester/gtk4-inject-spike` by loop gtk4-inject-r1 (record:
-`docs/loops/gtk4-inject-r1/`, reports `p2-1.md`, `p2-5.md`, `p2-6.md`);
+branch `tester/gtk4-inject-spike` by loop gtk4-inject-r1;
 design in `crates/gtk4-menus/README.md`.
 
 - [x] P2-1: `crates/gtk4-menus`, a GIO module (`libefnygtk4menus.so`, no

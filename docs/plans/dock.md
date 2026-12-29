@@ -173,10 +173,10 @@ From `dock-spikes/P0.1.md`:
 ## Open questions
 
 - Which shell internals the dock may touch: answered by "Decisions after
-  P0.1" (public APIs only; the list is in `docs/loops/dock-r1/design.md`,
+  P0.1" (public APIs only; the list is in the design notes,
   DK-3).
 - Size and magnification slider ranges in pixels: chosen from P0.2's
-  macOS measurements in `docs/loops/dock-r1/design.md` (DK-5): Size
+  macOS measurements in the design notes (DK-5): Size
   16-128 px, default 48; Magnification Off or a magnified size of
   16-128 px, default 88 (scale = magnified / size). Still to be tuned by
   eye by Brandon in the D2 side-by-side review.

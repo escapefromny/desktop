@@ -83,7 +83,7 @@ destroys a clone already destroyed with the preview. Found by the dock's
 headless smoke (loop dock-r1, FIX-D2), which fails on any Gjs-CRITICAL, so
 dock probes avoid closing windows in the overview until this is fixed.
 
-### Dock (loop dock-r1 review leftovers; record in `docs/loops/dock-r1/`)
+### Dock (loop dock-r1 review leftovers)
 
 **GNOME Shell bug: dash TypeError on a new first favorite (R7-01, DK-17)**
 GNOME Shell 50.1 `ui/dash.js:598-602` (`_adjustIconSize`) throws
@@ -280,7 +280,7 @@ toggle autohide off during `hiding` (a slide-in must be seen) and change
   (`src/dock/overview-shell.ts:160`) is untested; add a probe step that
   switches the dock off during the close after a Show Apps click.
 
-**Dock: Show Apps switch leftovers (loop showapps-r1; record in `docs/loops/showapps-r1/`)**
+**Dock: Show Apps switch leftovers (loop showapps-r1)**
 - S1-03 (coverage): `tests/headless/dock-probe/show-apps.js:149-166`
   `toggleMidDrag` records `moved > 0` and then re-aims the pointer, so the
   frame right after a mid-drag rebuild is not checked. Record the gap index
@@ -313,7 +313,7 @@ toggle autohide off during `hiding` (a slide-in must be seen) and change
   the first pinned (or running) app"; a recent app can lead too. Code and
   schema text are right (17a0920); no history rewrite.
 
-### Clock on the right (loop clock-r1 review leftovers; record in `docs/loops/clock-r1/`)
+### Clock on the right (loop clock-r1 review leftovers)
 
 **Clock: REVIEW-V1 nits (V1-01..V1-03; no concrete trigger)**
 - V1-01 (nit): another extension that moves the date menu itself and is
@@ -337,7 +337,7 @@ toggle autohide off during `hiding` (a slide-in must be seen) and change
   Gjs-CRITICALs. Seen only with the probe's fast mode flips; for Brandon to
   report upstream if he wishes.
 
-### Stacks (loop stacks-r1 review leftovers; record in `docs/loops/stacks-r1/`)
+### Stacks (loop stacks-r1 review leftovers)
 
 **S1: REVIEW-S1 K1 (no concrete trigger)**
 - K1-NIT (nit): `src/dock/stacks/edit.ts:36` says the move target is
@@ -503,9 +503,9 @@ toggle autohide off during `hiding` (a slide-in must be seen) and change
   allocation". Intermittent (about 6 of 9 runs). Not the dock or stacks;
   investigate the overview-shadow actor's allocation.
 
-### Stacks live test (2026-12-13; loop stacks-r2; record in `docs/loops/stacks-r2/`)
+### Stacks live test (2026-12-13; loop stacks-r2)
 
-Measurements: `docs/plans/stacks-spikes/P0.4.md`. Items are LT-S1..LT-S6.
+Items are LT-S1..LT-S6.
 All six built on extension `tester/stacks-r2` @ cf01ca4 (loop stacks-r2,
 reviews K11 and K12 PASS); not installed, so not yet checked on Brandon's
 display.
@@ -687,15 +687,14 @@ stacked-files pile on the tile.
   cabbie-logout install (`docs/cabbie-logout-displaychords.md`). Give
   each checkout its own target dir, or have the installer build fresh.
 
-### gtk4-menus review leftovers (loop gtk4-inject-r1; record in `docs/loops/gtk4-inject-r1/`)
+### gtk4-menus review leftovers (loop gtk4-inject-r1)
 
 - [ ] RB-7: `snake dump` shows no gtk4-menus provenance, because dump reads
   files only and never connects to a bus. The provenance is on each item
   and in snake's focus log line. A live dump mode would be a design change
-  (accepted as out of scope by the coordinator, 2026-12-20). See
-  `docs/reviews/gtk4-inject-r1-R-B.md` (RB-7).
+  (accepted as out of scope by the coordinator, 2026-12-20).
 
-### gtk4-menus live test (2026-12-21; loop gtk4-inject-r2; record in `docs/loops/gtk4-inject-r2/`)
+### gtk4-menus live test (2026-12-21; loop gtk4-inject-r2)
 
 - [ ] Optional opt-in AppArmor local rule for confined apps (Brandon to
   decide). An app with an enforcing profile that has no rule for
@@ -709,7 +708,7 @@ stacked-files pile on the tile.
   add and remove it. Nothing changes policy today
   (`crates/gtk4-menus/README.md`, Limitations; `install/README.md`).
 
-### Empty exported menubar (loop gtk4-inject-r3, G2; record in `docs/loops/gtk4-inject-r3/`)
+### Empty exported menubar (loop gtk4-inject-r3, G2)
 
 - [ ] The fill watch for an empty GMenuModel export subscribes to group 0
   and the groups it links when the watch starts. A group linked only
@@ -810,7 +809,7 @@ but heavy extension UI work for uncertain payoff. Revisit if extension gets trac
   Uses unity-gtk-module backend. Good reference for install steps and
   ShellShowsMenubar configuration across DEs.
 
-### System menu review leftovers (loop system-menu-r1; record in `docs/loops/system-menu-r1/`)
+### System menu review leftovers (loop system-menu-r1)
 
 **S1: review round 1 of 840a41d..88ca87f (no concrete trigger; DK-15)**
 - S1-L01 (nit, rule): `schemas/org.gnome.shell.extensions.escapefromny.gschema.xml`
@@ -873,7 +872,7 @@ but heavy extension UI work for uncertain payoff. Revisit if extension gets trac
   ⌃⌘Q in the menu on devpc, and if faint use a colour that follows the menu
   (e.g. the popup item colour at reduced opacity).
 
-### Monorepo review leftovers (loop monorepo-r1; record in `docs/loops/monorepo-r1/`)
+### Monorepo review leftovers (loop monorepo-r1)
 
 Paths are in the new code repo (`escapefromny-mono/escapefromny`) or data
 repo (`escapefromny-mono/configs`). Not findings: no concrete trigger
@@ -900,7 +899,6 @@ repo (`escapefromny-mono/configs`). Not findings: no concrete trigger
 - M1B-L05 (minor): `[borders] skipped: ...` is logged on every GetBorderConfig (every focus change) while a borders file is unusable; `[names]` is deduplicated.
 - M1B-L06 (coverage): `scripts/test-no-tokio.sh` has no case for a feature-gated optional tokio or for `cargo tree` failing another way (mutants survived).
 - M1B-L07 (minor): snake's `config::tests::configs_dir()` checks only `menus/`; missing `accels/` or `borders/` fails with a plain I/O error instead of the MR-7 message.
-- M1B-L08 (docs): `docs/history/README.md` does not say filter-repo rewrote old SHAs inside 8 commit messages (daemon 21ffc0b, 4e7c29d, 8631f72, ccd89f4, e941bee, f7508d3; extension 1411a95, a37f0f9).
 - M1B-L09 (nit): data repo still has `borders/.gitkeep` next to `rustdesk.json` (the installer filters it).
 - M1B-L10 (record): r2.md's "967 commits" should read 969.
 - M2A-L01 (tests): no test puts a loaded `fnmode` under DESTDIR, so nothing holds that a staged install/uninstall never writes the live `/sys/module/hid_apple/parameters/fnmode` (`install/lib/hid-apple.sh`; mutant X40 survived). Code is right today.

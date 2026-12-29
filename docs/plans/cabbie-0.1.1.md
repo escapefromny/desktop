@@ -63,7 +63,7 @@ Defense in depth, so a future hang can't hold the keyboards for 90 s:
 ## Work items
 
 - **W1: root cause.** A short write-up in
-  `docs/loops/<run-id>/reports/root-cause.md`, covering why a grabbed
+  the loop's `root-cause.md`, covering why a grabbed
   device's ENODEV/POLLHUP isn't turned into a removal, why the re-add is
   skipped, and what the main thread and dead readers wait on at shutdown.
   Confirm it against the evidence above, not just the code.

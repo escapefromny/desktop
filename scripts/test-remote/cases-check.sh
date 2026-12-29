@@ -171,6 +171,27 @@ go check
 called "ssh buildserver"
 has "==> lock buildserver:/home/tester/build/escapefromny/cabbie.lock"
 
+setup default-user
+unset CABBIE_REMOTE_DIR CABBIE_REMOTE_USER
+export STUB_DOWN=1
+go check
+has "==> lock alpha:/home/$(id -un)/build/escapefromny/cabbie.lock"
+
+# The refusal of ~/work follows the user.
+setup other-user-work
+export CABBIE_REMOTE_USER=someone CABBIE_REMOTE_DIR=/home/someone/work/cabbie
+go check
+expect_rc 2
+has "must not be under /home/someone/work"
+
+for u in "" -x .. a/b 'a b'; do
+    setup "bad-user-[$u]"
+    export CABBIE_REMOTE_USER="$u"
+    go check
+    expect_rc 2
+    has "invalid CABBIE_REMOTE_USER"
+done
+
 setup default-dir-worktree cabbie-wt-M1
 unset CABBIE_REMOTE_DIR
 export STUB_DOWN=1

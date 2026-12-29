@@ -13,7 +13,7 @@ file is cabbie's README.
 | `install/` | the one installer, for snake, the extension, the data snapshot and the Mac keys ([install/README.md](install/README.md)) |
 | `crates/install-tests/` | the installer's tests |
 | `scripts/`, `tools/` | cabbie's gate and tools; `tools/configs_dir.rs` is how tests find the data repo |
-| `docs/` | plans, specs, reviews and loop records; `docs/history/` maps the old repositories' SHAs to these |
+| `docs/` | plans, specs and acceptance checklists |
 
 The data snake and cabbie read (curated menus, accelerator tables, border
 configs, and cabbie's shipped keys tree, once `defaults/` here) is in the
@@ -138,11 +138,12 @@ just device-tests   # every device integration test
 
 Both recipes run `scripts/remote.sh`, which rsyncs the workspace, with
 `--delete` and excluding `target/` and `.git/`, to
-`buildserver:/home/tester/build/escapefromny/<checkout>` and runs cargo
-there as `/home/tester/.cargo/bin/cargo`. `<checkout>` is the name of the
+`buildserver:~/build/escapefromny/<checkout>` and runs cargo
+there as `~/.cargo/bin/cargo`. `<checkout>` is the name of the
 local checkout's directory, so the main checkout uses `.../cabbie` and a
 worktree `cabbie-wt-M1` uses `.../cabbie-wt-M1`. Override the host with
-`CABBIE_REMOTE_HOST` and the directory with `CABBIE_REMOTE_DIR`.
+`CABBIE_REMOTE_HOST`, the user whose home it is with `CABBIE_REMOTE_USER`
+and the directory with `CABBIE_REMOTE_DIR`.
 
 rsync compares content, not mtimes, and gives each file it writes the time
 of the sync, so a changed file is always newer than the remote build: cargo
@@ -154,7 +155,7 @@ nothing can prompt.
 They work the same on the Mac and on buildserver. On buildserver the script
 skips ssh: it rsyncs locally into the build directory, or, when invoked from
 the build directory itself, runs in place. It never builds from
-`/home/tester/work`, the Syncthing folder shared with the Mac, and refuses a
+`~/work`, the Syncthing folder shared with the Mac, and refuses a
 remote directory that does not resolve to itself on buildserver, since a
 symlink on the way could lead into that folder.
 
@@ -170,7 +171,7 @@ symlink on the way could lead into that folder.
   `device-tests`, and `scripts/test-locked.sh` proves with the real cargo
   that a stale lock fails every stage that resolves dependencies. `scripts/test-parity-tool.sh` runs the unit tests of
   `tools/toshy-parity` (see its README). On buildserver the gate can also be run directly:
-  `CARGO=/home/tester/.cargo/bin/cargo sh scripts/check.sh [stage...]`.
+  `CARGO=~/.cargo/bin/cargo sh scripts/check.sh [stage...]`.
 - **The lock.** A run holds `<remote dir>.lock` while it syncs and tests, so
   two runs never test each other's tree. A run that finds the lock held is
   refused and told who holds it. The lock is released on exit, including
@@ -178,7 +179,7 @@ symlink on the way could lead into that folder.
   hand once no run is using the directory.
 - **Refusals.** Because of `--delete`, the script refuses a remote
   directory that is not absolute and normalized, is fewer than three levels
-  deep, lies under `/home/tester/work`, or is non-empty without
+  deep, lies under `~/work`, or is non-empty without
   `scripts/check.sh`.
 
 ## Device integration tests

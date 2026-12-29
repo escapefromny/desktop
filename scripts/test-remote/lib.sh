@@ -145,7 +145,7 @@ setup() {
     : >"$T/envs"
     : >"$T/out"
     unset STUB_DOWN STUB_PROBE STUB_RSYNC_FAIL STUB_FAIL STUB_DEVICE STUB_HANG STUB_HOSTNAME EFNY_CONFIGS_DIR
-    export CABBIE_REMOTE_HOST=alpha CABBIE_REMOTE_DIR="$T/remote/a/cabbie"
+    export CABBIE_REMOTE_HOST=alpha CABBIE_REMOTE_USER=tester CABBIE_REMOTE_DIR="$T/remote/a/cabbie"
     D=$CABBIE_REMOTE_DIR
 }
 go() {

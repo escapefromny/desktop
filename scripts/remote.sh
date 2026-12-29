@@ -15,8 +15,10 @@
 #
 # Environment:
 #   CABBIE_REMOTE_HOST  build host (default: buildserver)
+#   CABBIE_REMOTE_USER  whose home on the build host is used, under /home
+#                       (default: the user running this)
 #   CABBIE_REMOTE_DIR   workspace copy on the build host (default:
-#                       /home/tester/build/escapefromny/<name of this
+#                       ~/build/escapefromny/<name of this
 #                       checkout's directory>, so every checkout and worktree
 #                       gets its own copy)
 #   EFNY_CONFIGS_DIR    the configs repo the tests read (absolute; default:
@@ -38,7 +40,7 @@
 # using the dir.
 #
 # rsync runs with --delete, so the remote dir must be absolute, normalized,
-# at least three levels deep, outside /home/tester/work (a Syncthing folder
+# at least three levels deep, outside ~/work (a Syncthing folder
 # shared with the Mac), resolve to itself on the build host (no symlink on
 # the way, which could lead into that folder), and be either missing, empty
 # or an existing cabbie copy (it has scripts/check.sh). Anything else is
@@ -46,7 +48,7 @@
 #
 # Only what cabbie's gate needs is synced: the Cargo workspace (snake's
 # crate included, as a member), scripts/, tools/, install/ and docs/ but
-# its loop records, plans, reviews, specs and history, and the configs repo
+# its plans and specs, and the configs repo
 # (but its .git/) into .efny-configs/. The extension (extension/, with its
 # node_modules), any node_modules/ and target/ stay behind.
 #
@@ -58,10 +60,7 @@
 # mtime, so nothing is rebuilt for nothing.
 set -u
 
-REMOTE_CARGO=/home/tester/.cargo/bin/cargo
 IGNORE_RULE=/etc/udev/rules.d/71-cabbie-test-ignore.rules
-SYNCED_DIR=/home/tester/work
-BUILD_ROOT=/home/tester/build/escapefromny
 CONFIGS_COPY=.efny-configs
 usage="usage: sh scripts/remote.sh check | device-tests"
 
@@ -81,6 +80,14 @@ case $mode in
     check | device-tests) ;;
     *) die "$usage" ;;
 esac
+
+remote_user=${CABBIE_REMOTE_USER-$(id -un)}
+case $remote_user in
+    "" | [-.]* | *[!A-Za-z0-9._-]*) die "invalid CABBIE_REMOTE_USER: '$remote_user'" ;;
+esac
+REMOTE_CARGO=/home/$remote_user/.cargo/bin/cargo
+SYNCED_DIR=/home/$remote_user/work
+BUILD_ROOT=/home/$remote_user/build/escapefromny
 
 cd "$(dirname "$0")/.." || die "cannot cd to the workspace root"
 root=$(pwd -P)
@@ -239,9 +246,8 @@ fi" || finish "FAILED: prepare"
     fi
     echo "==> rsync to $dest"
     rsync "$@" -a --no-times --checksum --delete --exclude /target/ --exclude /.git/ \
-        --exclude /extension/ --exclude node_modules/ --exclude /docs/loops/ \
-        --exclude /docs/plans/ --exclude /docs/reviews/ --exclude /docs/specs/ \
-        --exclude /docs/history/ --exclude "/$CONFIGS_COPY/" ./ "$dest" ||
+        --exclude /extension/ --exclude node_modules/ \
+        --exclude /docs/plans/ --exclude /docs/specs/ --exclude "/$CONFIGS_COPY/" ./ "$dest" ||
         finish "FAILED: rsync"
     echo "==> rsync $configs to $dest$CONFIGS_COPY/"
     rsync "$@" -a --no-times --checksum --delete --exclude /.git/ \

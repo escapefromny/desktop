@@ -104,8 +104,8 @@ touch -t 200001020000 "$T/ref"
 
 # --- only what cabbie's gate needs is synced ---------------------------------
 setup sync-skips-bulk
-for f in extension/node_modules/m/index.js extension/src/a.ts docs/loops/l/r.md \
-    docs/plans/p.md docs/reviews/r.md docs/specs/s.md docs/history/x.commit-map \
+for f in extension/node_modules/m/index.js extension/src/a.ts \
+    docs/plans/p.md docs/specs/s.md \
     crates/cabbie-a/node_modules/m.js target/debug/x docs/cabbie-test.md docs/acceptance/a.md \
     crates/snake/src/main.rs tools/t/README.md install/i.sh defaults/settings.toml todo.md; do
     case $f in */*) mkdir -p "$W/${f%/*}" || exit 2 ;; esac
@@ -118,7 +118,7 @@ for f in docs/cabbie-test.md docs/acceptance/a.md crates/snake/src/main.rs crate
     scripts/check.sh README.md; do
     exists "$D/$f"
 done
-for f in extension docs/loops docs/plans docs/reviews docs/specs docs/history \
+for f in extension docs/plans docs/specs \
     crates/cabbie-a/node_modules target; do
     absent "$D/$f"
 done

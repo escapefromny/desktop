@@ -7,9 +7,9 @@ buildDir := './build'
 uuid := 'snake@escapefromny'
 
 # Linux host and directory for `test-dbus-remote`. Never point the directory
-# at a Syncthing folder such as /home/tester/work.
+# at a Syncthing folder such as ~/work.
 remoteHost := env_var_or_default('EFNY_REMOTE_HOST', 'buildserver')
-remoteDir := env_var_or_default('EFNY_REMOTE_DIR', '/home/tester/build/escapefromny/extension')
+remoteDir := env_var_or_default('EFNY_REMOTE_DIR', '/home/' + env_var_or_default('USER', '') + '/build/escapefromny/extension')
 
 # Compile the extension
 build: clean

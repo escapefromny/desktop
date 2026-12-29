@@ -1,5 +1,5 @@
-//! Headless GTK + AT-SPI harness (the recipe in the escapefromny repo's
-//! docs/loops/menu-sources-r1/spikes/harness.md, in Rust). Used by
+//! Headless GTK + AT-SPI harness (the menu sources spike's recipe, in
+//! Rust). Used by
 //! `snake probe-accels` and, through `#[path]`, by the headless tests
 //! (`tests/atspi_support`). Nothing on the daemon's path starts one.
 //!
