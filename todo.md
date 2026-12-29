@@ -44,14 +44,6 @@ the Open frame can place a mixed section differently (gtk4-inject-r2 RB2-2;
 groups (DescribeAll states) at focus too, or take stateful hints offline from
 the `.ui` or a GtkShortcut.
 
-**A frozen menu bar after a suspend onto another screen**
-Seen 2026-12-29: the lid was closed on the laptop's screen (the session locked,
-which stops the menu bar's program) and the machine woke up docked. A still
-image of the old bar, its clock at the moment of the suspend, stayed on top of
-the new one, though its program was gone. Cause not found; `cover.ts` only
-hides the shell's panel. Look at what becomes of the dead window's actor when
-the shell stops drawing halfway through its close.
-
 ## Medium Priority
 
 **More starter configs**

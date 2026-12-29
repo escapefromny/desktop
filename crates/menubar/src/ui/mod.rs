@@ -32,9 +32,13 @@ pub enum Mode {
 
 /// Runs the bar until its window is closed, or its shell is gone.
 pub fn run(mode: Mode) -> Result<(), String> {
+    // First of all: this takes the Wayland connection the shell started the bar
+    // with, and keeps it from the programs the bar starts. One that had it too
+    // would keep the bar's window on the screen after the bar is killed.
+    let application = gpui_platform::application().with_assets(Assets);
     let sources::Started { doors, changes, screen, prefs_watch: _prefs_watch } = sources::start(mode)?;
     let width = screen.map_or(WIDTH, |s| s.width);
-    gpui_platform::application().with_assets(Assets).run(move |cx: &mut App| {
+    application.run(move |cx: &mut App| {
         let options = WindowOptions {
             titlebar: None,
             window_bounds: Some(WindowBounds::Windowed(Bounds::new(Default::default(), size(px(width), px(style::BAR))))),
