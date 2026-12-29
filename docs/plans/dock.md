@@ -18,9 +18,10 @@ fits with the menu bar and borders: one package, one preferences window.
 Brandon uses Dash2Dock Animated (icedman/dash2dock-lite, GPL-3.0). It
 works, but it breaks often as its author keeps changing it, and it exposes
 every setting imaginable. Ubuntu Dock is stable but has no magnification.
-EscapeFromNY is GPL-3.0-or-later, so dash2dock-lite's code can be studied
-and borrowed with attribution; the plan is to write a small dock we own,
-not to fork a large one we would then have to strip and keep alive.
+The plan is to write a small dock we own, not to fork a large one we would
+then have to strip and keep alive. (EscapeFromNY was to be GPL-3.0-or-later
+when this was written, which would have allowed borrowing from it. It is MIT
+now, and has no code from other docks: take none.)
 
 ## Settings (the whole list)
 

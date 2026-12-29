@@ -3,6 +3,7 @@ name = "efny-menubar"
 description = "EscapeFromNY's menu bar as its own process"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]

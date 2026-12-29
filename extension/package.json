@@ -3,7 +3,7 @@
     "version": "0.2.0",
     "description": "GNOME Shell extension for Escape from New York daemon",
     "author": "Brandon Sneed",
-    "license": "GPL-3.0-or-later",
+    "license": "MIT",
     "type": "module",
     "main": "src/extension.ts",
     "devDependencies": {

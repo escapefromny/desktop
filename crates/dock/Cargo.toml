@@ -3,6 +3,7 @@ name = "efny-dock"
 description = "EscapeFromNY's dock as its own process: the protocol with its GNOME Shell host"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]

@@ -3,6 +3,7 @@ name = "cabbie-devices"
 description = "Input device classification and the Linux evdev/uinput backend for cabbie"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]

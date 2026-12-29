@@ -221,3 +221,10 @@ forwarding, watching a pointer without grabbing it, a key or button held
 when cabbie starts or is enabled (a reader without a grab stands in for the
 desktop and must see its release), hotplug, EBUSY, unplugging mid-chord,
 `SetEnabled`, and releasing every held key on shutdown.
+
+## License
+
+MIT; see [LICENSE](LICENSE). The two test fixtures in
+`crates/snake/tests/fixtures/harvest/papers-50/` come from GNOME's Papers and
+keep its license, GPL-2.0-or-later. What the dock links is listed in
+[crates/dock/THIRD-PARTY.md](crates/dock/THIRD-PARTY.md).

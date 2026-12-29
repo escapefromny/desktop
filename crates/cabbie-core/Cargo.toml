@@ -3,6 +3,7 @@ name = "cabbie-core"
 description = "Pure key-remapping engine for cabbie, driven by an injected clock"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]

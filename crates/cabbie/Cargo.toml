@@ -3,6 +3,7 @@ name = "cabbie"
 description = "Mac-style keyboard remapping daemon for Linux"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]

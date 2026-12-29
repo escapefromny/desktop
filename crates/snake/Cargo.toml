@@ -2,6 +2,7 @@
 name = "escapefromny"
 version.workspace = true
 edition = "2021"
+license.workspace = true
 
 # The menu daemon is snake (com.escapefromny.snake), as cabbie is cabbie.
 [[bin]]

@@ -3,6 +3,7 @@ name = "gtk4-menus"
 description = "GIO module that exports a GTK 4 app's own menus as its GtkApplication menubar"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 # The workspace lints, except that this crate is FFI into GLib/GTK: the
