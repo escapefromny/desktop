@@ -56,7 +56,7 @@ became `kind`s, and the stack face a `Face`. Its argv `--magnified` is now
 | `geometry/` | layout and motion, ported from `extension/src/dock/` |
 | `art/` | icons, stack faces, turned icons, label text, all bounded |
 | `stack/` | an open fan or grid, without gpui's windows |
-| `ui/` | the gpui layer: the dock window, menus, stacks |
+| `ui/` | the gpui layer: the dock window, menus (drawn and tracked by `crates/efnyui`, as the menu bar's are), stacks |
 
 Only `ui/` touches gpui. The UI thread takes from a bounded inbox (16
 messages) and puts into a bounded outbox (64, dropped and counted when

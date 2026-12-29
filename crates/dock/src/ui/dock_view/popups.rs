@@ -1,4 +1,6 @@
 //! The one popup: a menu or a stack's view, opened, tracked and dismissed.
+use gpui::Bounds;
+
 use super::*;
 
 impl DockView {
@@ -28,6 +30,48 @@ impl DockView {
             let v = v.clone();
             let _ = w.update(cx, |_, window, cx| v.update(cx, |s, cx| f(s, window, cx)));
         }
+    }
+
+    pub(super) fn open_menu(
+        &mut self,
+        key: String,
+        entries: Vec<MenuEntry>,
+        icon: Bounds<Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        let (Some(parent), Some(screen)) = (self.window, self.dock.screen) else {
+            return;
+        };
+        self.dismiss(cx);
+        // Asked for off the UI thread, and each time, as they may change.
+        let looks = cx.background_executor().spawn(async {
+            menu::Looks {
+                font: fonts::options().font_family.clone(),
+                animate: fonts::animates(),
+            }
+        });
+        let over = menu::Over {
+            icon,
+            dock_height: self.dock.height(),
+            screen,
+        };
+        let (outbox, mine) = (self.outbox.clone(), self.asked + 1);
+        let opening = cx.spawn(async move |_, cx| {
+            let looks = looks.await;
+            let made = parent.update(cx, |d, window, cx| {
+                (d.asked == mine).then(|| {
+                    let menu =
+                        cx.new(|_| TileMenu::new(key, &entries, over, looks, window, outbox));
+                    menu::open(menu, over, parent.into(), cx)
+                })
+            });
+            made.ok().flatten()
+        });
+        self.track(
+            opening,
+            |h, cx| Some(Open::Menu(h.into(), menu::opened(h, cx)?)),
+            cx,
+        );
     }
 
     pub(super) fn open_stack(&mut self, request: StackRequest, cx: &mut Context<Self>) {

@@ -11,24 +11,27 @@ use gpui::{
     WindowDecorations, WindowHandle, WindowId, WindowOptions, div, prelude::*, px, size,
 };
 
+use super::menu::TileMenu;
 use super::stack::StackView;
 use super::{EXIT_FAILURE, menu, paint, stack};
+use crate::art::fonts;
 use crate::geometry::rect;
 use crate::link::{Event, Outbox};
 use crate::log;
 use crate::model::{Dock, Effect, Popup, StackRequest};
+use crate::protocol::MenuEntry;
 use crate::stack::view::first_body;
 
 /// The popup that is open.
 enum Open {
-    Menu(AnyWindowHandle),
+    Menu(AnyWindowHandle, Entity<TileMenu>),
     View(AnyWindowHandle, Entity<StackView>),
 }
 
 impl Open {
     fn window(&self) -> AnyWindowHandle {
         match self {
-            Open::Menu(w) | Open::View(w, _) => *w,
+            Open::Menu(w, _) | Open::View(w, _) => *w,
         }
     }
 }
@@ -96,7 +99,11 @@ impl DockView {
     fn popup_state(&self, cx: &App) -> Popup {
         match &self.popup {
             None => Popup::None,
-            Some(Open::Menu(_)) => Popup::Menu,
+            // It fades with nothing in it to press: as a view does.
+            Some(Open::Menu(_, m)) if m.read(cx).menus.leaving.is_some() => {
+                Popup::View { closing: true }
+            }
+            Some(Open::Menu(..)) => Popup::Menu,
             Some(Open::View(_, v)) => Popup::View {
                 closing: v.read(cx).view.closing(),
             },
@@ -149,24 +156,7 @@ impl DockView {
                     entries,
                     anchor,
                 } => {
-                    let (Some(window), Some(parent)) = (window.as_deref(), self.window) else {
-                        continue;
-                    };
-                    self.dismiss(cx);
-                    let task = menu::open(
-                        key,
-                        entries,
-                        anchor,
-                        window,
-                        parent.into(),
-                        self.outbox.clone(),
-                        cx,
-                    );
-                    self.track(
-                        Task::ready(Some(task)),
-                        |h, _| Some(Open::Menu(h.into())),
-                        cx,
-                    );
+                    self.open_menu(key, entries, anchor, cx);
                 }
                 Effect::OpenStack(request) => self.open_stack(request, cx),
                 Effect::Lift => self.lift(cx),

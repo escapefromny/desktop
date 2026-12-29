@@ -1,6 +1,8 @@
 //! A tile's menu laid out as rows, entry for entry.
-use crate::model::menu::{self, Row};
-use crate::protocol::{MenuEntry, ProgramMessage};
+use efnyui::menu::rows::{Mark, Source};
+
+use crate::model::menu::{self, Row, Say};
+use crate::protocol::MenuEntry;
 
 fn entries() -> Vec<MenuEntry> {
     let item = |label: &str, sensitive| MenuEntry::Item {
@@ -35,45 +37,53 @@ fn entries() -> Vec<MenuEntry> {
     ]
 }
 
+fn command(action: &str) -> Say {
+    let said = serde_json::json!({"kind": "launch-action", "action": action});
+    Say(said.as_object().cloned().unwrap())
+}
+
 #[test]
-fn a_menu_opens_one_submenu_in_place() {
-    let e = entries();
-    let shut = menu::rows(&e, None);
-    assert_eq!(shut.len(), 5);
-    assert_eq!(menu::height(&shut), 4.0 * menu::ROW + menu::RULE);
-    let open = menu::rows(&e, Some(3));
-    let deep: Vec<usize> = open.iter().map(|(d, _)| *d).collect();
-    assert_eq!(deep, [0, 0, 0, 0, 1, 1, 2, 0]);
-    assert!(matches!(
-        &open[3].1,
-        Row::Submenu {
-            open: true,
-            index: 3,
-            ..
-        }
-    ));
-    assert_eq!(open[5].1, Row::Title("Deeper".into()));
-    assert_eq!(menu::tallest(&e), menu::height(&open));
-    assert!(
-        menu::rows(&e, Some(0)).len() == 5,
-        "an item is not a submenu"
-    );
-    assert_eq!(
-        menu::labels(&e),
-        [
-            "New Window",
-            "Section Title",
+fn every_entry_is_a_row_and_submenus_have_theirs() {
+    let item = |label: &str, mark, act| Row::Item {
+        label: label.into(),
+        keys: String::new(),
+        mark,
+        act,
+    };
+    let sub = |label: &str, rows| Row::Submenu {
+        label: label.into(),
+        source: Source::Rows(rows),
+    };
+    let inner = item("Inner", Mark::None, None);
+    let want = [
+        item("New Window", Mark::None, Some(command("New Window"))),
+        Row::Separator,
+        Row::Info {
+            label: "Section Title".into(),
+            value: String::new(),
+        },
+        sub(
             "Options",
-            "Empty",
-            "Keep",
-            "Deeper",
-            "Inner"
-        ]
+            vec![
+                item("Keep", Mark::Check, Some(command("Keep"))),
+                sub("Deeper", vec![inner]),
+            ],
+        ),
+        Row::note("Empty"),
+    ];
+    let rows = menu::rows(&entries());
+    assert_eq!(rows, want);
+    let live: Vec<bool> = rows.iter().map(Row::live).collect();
+    assert_eq!(
+        live,
+        [true, false, false, true, false],
+        "what is no entry of its own is not chosen"
     );
-    let picked = menu::picked("app:a", &open[4].1);
-    assert!(matches!(picked, Some(ProgramMessage::Command { ref key, .. }) if key == "app:a"));
-    assert_eq!(menu::picked("app:a", &open[6].1), None, "not sensitive");
-    assert_eq!(menu::picked("app:a", &open[1].1), None);
+    assert!(menu::rows(&[]).is_empty());
+}
+
+#[test]
+fn a_label_is_one_line_and_no_longer_than_any_use() {
+    assert_eq!(menu::label("a\nb\tc"), "a b c");
     assert_eq!(menu::label(&"x".repeat(500)).chars().count(), 201);
-    assert_eq!(menu::height(&menu::rows(&[], None)), 0.0);
 }

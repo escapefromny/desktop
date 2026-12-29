@@ -167,7 +167,7 @@ the line cap is the host's to trim (fewer `items`, same `total`).
 
 **MenuEntry**, by `kind`: `item`: `label` string, `command` an object with a
 string `kind`, `checked` bool, `sensitive` bool; `separator`; `title`:
-`label`; `submenu`: `label`, `items` [MenuEntry] (opens in place). The
+`label`; `submenu`: `label`, `items` [MenuEntry] (opens beside its row). The
 `command` is the host's own (`menu-model`'s `MenuCommand`); the program only
 sends it back. It shows at most a menu's first **500** entries, counted in
 order with those inside submenus.

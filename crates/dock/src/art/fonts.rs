@@ -59,6 +59,15 @@ fn fc_family(name: &str) -> Option<String> {
     output("fc-match", &["-f", "%{family[0]}", name])
 }
 
+/// Whether the desktop has its animations on. It is if it does not say.
+pub fn animates() -> bool {
+    let set = output(
+        "gsettings",
+        &["get", "org.gnome.desktop.interface", "enable-animations"],
+    );
+    set.as_deref() != Some("false")
+}
+
 /// The interface font's name (`Ubuntu Sans 11` gives `Ubuntu Sans`).
 fn desktop_font() -> Option<String> {
     let set = output(

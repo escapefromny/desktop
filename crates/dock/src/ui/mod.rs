@@ -89,7 +89,9 @@ fn run_on(
     let mut held = None;
     panic::catch_unwind(AssertUnwindSafe(|| {
         let platform = held.insert(make()).clone();
-        Application::with_platform(platform).run(launched);
+        Application::with_platform(platform)
+            .with_assets(efnyui::assets::Assets)
+            .run(launched);
     }))
 }
 

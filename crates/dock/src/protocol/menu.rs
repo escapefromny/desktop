@@ -18,7 +18,7 @@ pub enum MenuEntry {
     Title {
         label: String,
     },
-    /// Opens in place.
+    /// Opens beside its row.
     Submenu {
         label: String,
         items: Vec<MenuEntry>,

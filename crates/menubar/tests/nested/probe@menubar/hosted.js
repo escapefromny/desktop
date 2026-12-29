@@ -4,6 +4,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {runDock} from './dock.js';
 
 const SKULL = 26, APP = 100, WINDOW = 337, MIDDLE = 16;
 
@@ -170,6 +171,10 @@ export async function runHosted(t, bars, all, sleep, until) {
     t._check('and its menus go with it', t._popups().length === 0);
     await edit();
     t._check('and another can be shown', texts().length === 1);
+    if (GLib.getenv('PROBE_FULL')) {
+        await runDock(t, texts, all, sleep, until);
+        await edit();
+    }
 
     // Killed: it comes back, and the panel is not seen meanwhile.
     let flashed = false;

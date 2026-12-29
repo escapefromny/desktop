@@ -8,6 +8,7 @@
 #   HAUK   hauk, for HOSTED (default: the release build)
 #   HOSTED=1 has this checkout's extension run it in the panel's place
 #   FULL=1 with HOSTED=1, leaves the dock, rounded corners and window buttons on
+#   DOCK_BIN  the dock, for FULL (default: the release build)
 #   DOCK=<folder of an extension that hosts the dock>, runs that beside it
 #   GDB=1  logs where the shell crashed, if it does, to shell.log
 #   SOAK=1 only opens and closes menus, 150 times, and watches the memory
@@ -18,8 +19,10 @@ EFNY=${EFNY:-$HOME/.local/share/gnome-shell/extensions/snake@escapefromny}
 SNAKE=${SNAKE:-/usr/local/bin/snake}
 BIN=${BIN:-$ROOT/target/release/efny-menubar}
 HAUK=${HAUK:-$ROOT/target/release/libhauk.so}
+DOCK_BIN=${DOCK_BIN:-$ROOT/target/release/efny-dock}
 OUT=$ROOT/target/menubar-nested
 [ -z "${HOSTED:-}" ] || [ -f "$HAUK" ] || { echo "build it first: cargo build --release -p hauk" >&2; exit 1; }
+[ -z "${FULL:-}" ] || [ -x "$DOCK_BIN" ] || { echo "build it first: cargo build --release -p efny-dock" >&2; exit 1; }
 [ -x "$BIN" ] || { echo "build it first: cargo build --release -p efny-menubar" >&2; exit 1; }
 N=$(mktemp -d /tmp/emb.XXXX)
 rm -rf "$OUT"
@@ -62,6 +65,7 @@ if [ -n "${HOSTED:-}" ]; then
     glib-compile-schemas --strict "$N/efny/schemas"
     sed -i "s|'/usr/local/bin/efny-menubar'|'$BIN'|" "$N/efny/menubar/program.js"
     grep -q "$BIN" "$N/efny/menubar/program.js"
+    sed -i "s|'/usr/local/bin/efny-dock'|'$DOCK_BIN'|" $(grep -rl "'/usr/local/bin/efny-dock'" "$N/efny" --include=*.js)
     # Alone in its directory: the extension has the shell load all of it.
     mkdir "$N/hauk"
     cp "$HAUK" "$N/hauk/"
@@ -69,7 +73,7 @@ if [ -n "${HOSTED:-}" ]; then
     rm "$N/data/gnome-shell/extensions/snake@escapefromny"
     ln -s "$N/efny" "$N/data/gnome-shell/extensions/snake@escapefromny"
     sed -i 's/^dock-enabled=false/&\nmenubar-enabled=true/' "$N/cfg/glib-2.0/settings/keyfile"
-    [ -z "${FULL:-}" ] || sed -i '/^dock-enabled=false/d; /^rounded-corners-enabled=false/d; /^window-buttons-enabled=false/d' "$N/cfg/glib-2.0/settings/keyfile"
+    [ -z "${FULL:-}" ] || sed -i 's/^dock-enabled=false/dock-show-apps-button=false/; /^rounded-corners-enabled=false/d; /^window-buttons-enabled=false/d; s/^disable-user-extensions=false/&\nfavorite-apps=["org.gnome.TextEditor.desktop"]/' "$N/cfg/glib-2.0/settings/keyfile"
 fi
 
 if [ -n "${DOCK:-}" ]; then
@@ -82,7 +86,7 @@ run() {
         XDG_DATA_HOME="$N/data" XDG_CACHE_HOME="$N/cache" XDG_RUNTIME_DIR="$N/run" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=$N/run/bus" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$N/run/sys" \
         GIO_USE_VFS=local GIO_USE_VOLUME_MONITOR=unix XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME \
-        GSETTINGS_BACKEND=keyfile GTK_A11Y=none PROBE_OUT="$OUT" PROBE_BIN="$BIN" PROBE_INDICATOR="$HERE/indicator.py" ${SOAK:+PROBE_SOAK=1} ${HOSTED:+PROBE_HOSTED=1} ${DOCK:+PROBE_DOCK=1} "$@"
+        GSETTINGS_BACKEND=keyfile GTK_A11Y=none PROBE_OUT="$OUT" PROBE_BIN="$BIN" PROBE_INDICATOR="$HERE/indicator.py" ${SOAK:+PROBE_SOAK=1} ${HOSTED:+PROBE_HOSTED=1} ${FULL:+PROBE_FULL=1} ${DOCK:+PROBE_DOCK=1} "$@"
 }
 run dbus-daemon --config-file="$N/bus.conf" --nofork --nopidfile > "$OUT/bus.log" 2>&1 &
 run dbus-daemon --config-file="$N/sys.conf" --nofork --nopidfile > "$OUT/sys.log" 2>&1 &

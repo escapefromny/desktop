@@ -223,3 +223,5 @@ fn losing_the_pointer_puts_the_tile_back_and_closes_its_window(cx: &mut TestAppC
     assert_eq!(s.dock.read_with(cx, |d, _| d.dock.tiles.len()), 3);
     assert!(s.said(cx).is_empty());
 }
+
+mod menus;

@@ -1353,6 +1353,7 @@ name = "efny-dock"
 version = "0.2.0"
 dependencies = [
  "async-channel",
+ "efnyui",
  "flate2",
  "gpui",
  "gpui_platform",
