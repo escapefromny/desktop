@@ -1,5 +1,6 @@
 //! The bar's window: the titles, and what becomes of every event.
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Instant;
 
 use async_channel::Sender;
@@ -24,8 +25,9 @@ use crate::net::Net;
 use crate::settings::Settings;
 use crate::sound::Sound;
 use crate::track::{Art, Effect, Track, CREEP, HOLD};
+use crate::tray::picture::Picture;
 use crate::tray::TrayItem;
-use crate::{run, system};
+use crate::{logo, run, system};
 
 pub mod art;
 mod news;
@@ -50,6 +52,8 @@ pub struct Bar {
     system: Source,
     settings: Settings,
     prefs: Prefs,
+    /// The user's own picture, in the skull's place.
+    logo: Option<Arc<Picture>>,
     /// What the clock shows.
     time: String,
     /// Keeps the clock going.
@@ -81,6 +85,7 @@ impl Bar {
     pub fn new(doors: Doors, window: &Window, cx: &mut Context<Bar>) -> Bar {
         let settings = Settings::read();
         let prefs = Prefs::read();
+        let logo = logo::load(prefs.logo.as_deref());
         let font = gpui::font(settings.font.clone());
         let text = window.text_system().clone();
         let metrics = Metrics {
@@ -93,10 +98,11 @@ impl Bar {
         let system = Source::Rows(system::rows(system::store(), system::person(&passwd)));
         let mut bar = Bar {
             track: Track::new(metrics), font, doors, text, system, shown: None, focused: (0, None), overview: false, popup: None, leaving: None,
-            creeping: false, settings, prefs, time: String::new(), ticking: Task::ready(()), week_start: clock::local_week_start(),
+            creeping: false, settings, prefs, logo, time: String::new(), ticking: Task::ready(()), week_start: clock::local_week_start(),
             power: Power::default(), tray: vec![], pictures: art::Pictures::default(), sound: None, net: Net::default(), bluetooth: None, scanned: false,
             width: f32::from(window.bounds().size.width),
         };
+        bar.keep_pictures(cx);
         bar.tell_time();
         bar.keep_time(cx);
         bar

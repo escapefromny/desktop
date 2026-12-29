@@ -29,7 +29,7 @@ const FAINT: u32 = 0xFFFF_FF4D;
 pub fn width(art: &Art) -> f32 {
     match art {
         Art::None => 0.0,
-        Art::Skull | Art::Tray(_) => ICON,
+        Art::Skull | Art::Logo(_) | Art::Tray(_) => ICON,
         Art::Sound(_) => SOUND,
         Art::Net(_) => NET,
         Art::Bluetooth(_) => RUNE,
@@ -46,11 +46,11 @@ pub fn draw(art: &Art, pictures: &Pictures) -> Option<AnyElement> {
         Art::Bluetooth(sign) => Some(rune(*sign).into_any_element()),
         Art::Sound(waves) => Some(speaker(*waves, SOUND).into_any_element()),
         Art::Battery(b) => Some(battery(*b).into_any_element()),
-        Art::Tray(p) => pictures.of(p).map(|i| img(i).size(px(ICON)).flex_none().into_any_element()),
+        Art::Logo(p) | Art::Tray(p) => pictures.of(p).map(|i| img(i).size(px(ICON)).flex_none().into_any_element()),
     }
 }
 
-/// Tray icons as gpui draws them, made once each: every new one takes room
+/// Tray icons and the user's logo as gpui draws them, made once each: every new one takes room
 /// on the graphics card until it is given back.
 #[derive(Default)]
 pub struct Pictures(Vec<(Arc<Picture>, Arc<RenderImage>)>);

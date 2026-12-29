@@ -1,7 +1,7 @@
 //! Folder stack path normalization, display naming, and validation helpers.
 
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Output};
 
 use crate::gsettings::FolderStack;
 
@@ -57,33 +57,39 @@ pub fn validate_folder_path(raw: &str, existing: &[FolderStack]) -> Result<Strin
     Ok(normalized)
 }
 
-/// Spawns `zenity` (or `kdialog` fallback) to pick a directory interactively.
+/// Asks for a directory.
 pub fn run_folder_picker() -> Option<String> {
-    if let Ok(out) = Command::new("zenity")
-        .args([
-            "--file-selection",
-            "--directory",
-            "--title=Select Folder Stack",
-        ])
+    pick(
+        &["--directory", "--title=Select Folder Stack"],
+        &["--getexistingdirectory"],
+    )
+}
+
+/// Asks for a picture.
+pub fn run_picture_picker() -> Option<String> {
+    pick(
+        &[
+            "--title=Select Logo",
+            "--file-filter=PNG and SVG pictures | *.png *.PNG *.svg *.SVG",
+        ],
+        &["--getopenfilename", ".", "*.png *.svg"],
+    )
+}
+
+/// Asks with `zenity`, or else `kdialog`; None if nothing was chosen.
+fn pick(zenity: &[&str], kdialog: &[&str]) -> Option<String> {
+    let chosen = |out: Output| {
+        let path = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+        (out.status.success() && !path.is_empty()).then_some(path)
+    };
+    match Command::new("zenity")
+        .arg("--file-selection")
+        .args(zenity)
         .output()
-        && out.status.success()
     {
-        let p = String::from_utf8_lossy(&out.stdout).trim().to_owned();
-        if !p.is_empty() {
-            return Some(p);
-        }
+        Ok(out) => chosen(out),
+        Err(_) => chosen(Command::new("kdialog").args(kdialog).output().ok()?),
     }
-    if let Ok(out) = Command::new("kdialog")
-        .args(["--getexistingdirectory"])
-        .output()
-        && out.status.success()
-    {
-        let p = String::from_utf8_lossy(&out.stdout).trim().to_owned();
-        if !p.is_empty() {
-            return Some(p);
-        }
-    }
-    None
 }
 
 #[cfg(test)]

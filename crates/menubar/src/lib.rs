@@ -18,6 +18,7 @@ pub mod host;
 pub mod keys;
 pub mod leave;
 pub mod log;
+pub mod logo;
 pub mod net;
 pub mod nudge;
 pub mod power;

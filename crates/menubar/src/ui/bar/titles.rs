@@ -141,7 +141,11 @@ impl Bar {
         self.track.titles = titles.into_iter().map(|(label, wide, source)| {
             let w = wide.ceil() + 2.0 * PAD;
             x += w;
-            let art = if label.is_empty() { Art::Skull } else { Art::None };
+            let art = match &self.logo {
+                _ if !label.is_empty() => Art::None,
+                Some(logo) => Art::Logo(logo.clone()),
+                None => Art::Skull,
+            };
             Title { label, art, rect: rect(x - w, 0.0, w, BAR), source }
         }).collect();
         let plain = style::ruler(self.text.clone(), self.font.clone(), style::TITLE_SIZE);
@@ -203,14 +207,13 @@ mod tests {
             (StatusIcon::Bluetooth, |(_, art)| matches!(art, Art::Bluetooth(_))),
             (StatusIcon::Tray, |(label, art)| matches!(art, Art::Tray(_)) || label == "TextOnly"),
         ] {
-            let prefs = Prefs { opacity: 100, hidden_icons: BTreeSet::from([icon]) };
+            let prefs = Prefs { hidden_icons: BTreeSet::from([icon]), ..Prefs::default() };
             let items = collect(&prefs);
             assert!(!items.iter().any(pred), "{icon:?} must be omitted when hidden");
             assert_eq!(items.last().unwrap().0, "12:00", "clock stays visible");
         }
 
         let all_hidden = Prefs {
-            opacity: 100,
             hidden_icons: BTreeSet::from([
                 StatusIcon::Battery,
                 StatusIcon::Volume,
@@ -218,6 +221,7 @@ mod tests {
                 StatusIcon::Bluetooth,
                 StatusIcon::Tray,
             ]),
+            ..Prefs::default()
         };
         let only_clock = collect(&all_hidden);
         assert_eq!(only_clock.len(), 1);

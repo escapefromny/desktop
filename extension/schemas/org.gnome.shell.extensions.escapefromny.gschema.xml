@@ -16,6 +16,12 @@
       <description>Menu bar background opacity percentage (0 = fully transparent, 100 = solid opaque).</description>
     </key>
 
+    <key name="menubar-logo" type="s">
+      <default>''</default>
+      <summary>Menu bar logo</summary>
+      <description>The path of a PNG or SVG picture for the menu bar's first menu. Empty, or no picture to be read there: the skull.</description>
+    </key>
+
     <key name="menubar-hidden-icons" type="as">
       <default>[]</default>
       <summary>Hidden menu bar icons</summary>

@@ -36,6 +36,8 @@ pub enum Art {
     #[default]
     None,
     Skull,
+    /// The user's own, in its place.
+    Logo(Arc<Picture>),
     Battery(Battery),
     /// The volume's waves, or None if it is muted.
     Sound(Option<u8>),

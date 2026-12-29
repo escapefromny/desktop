@@ -31,6 +31,7 @@ pub mod keys {
     pub const KEYS_ENABLED: &str = "keys-enabled";
 
     pub const MENUBAR_OPACITY: &str = "menubar-opacity";
+    pub const MENUBAR_LOGO: &str = "menubar-logo";
     pub const MENUBAR_HIDDEN_ICONS: &str = "menubar-hidden-icons";
 
     pub const DOCK_ICON_SIZE: &str = "dock-icon-size";
@@ -140,6 +141,8 @@ pub struct DesktopSettings {
     // Menu Bar
     pub menubar_opacity: i32,
     pub menubar_hidden_icons: Vec<String>,
+    /// The path of a picture, or empty for the skull.
+    pub menubar_logo: String,
 
     // Dock
     pub dock_icon_size: i32,
@@ -174,6 +177,7 @@ impl Default for DesktopSettings {
 
             menubar_opacity: 100,
             menubar_hidden_icons: Vec::new(),
+            menubar_logo: String::new(),
 
             dock_icon_size: 48,
             dock_magnification: 88,

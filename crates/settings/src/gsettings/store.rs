@@ -73,6 +73,9 @@ impl Store {
         if let Some(v) = self.get_strv(keys::MENUBAR_HIDDEN_ICONS) {
             s.menubar_hidden_icons = v;
         }
+        if let Some(v) = self.get_string(keys::MENUBAR_LOGO) {
+            s.menubar_logo = v;
+        }
 
         if let Some(v) = self.get_int(keys::DOCK_ICON_SIZE) {
             s.dock_icon_size = v.clamp(16, 128);

@@ -1,14 +1,19 @@
-//! Menu Bar settings section: enable toggle, bar opacity slider, and built-in status icons.
+//! Menu Bar settings section: enable toggle, the logo, bar opacity slider, and built-in status icons.
 
+use std::path::Path;
+
+use anyhow::Context as _;
 use gpui::{
-    AnyElement, Context, Div, IntoElement, ParentElement, SharedString, Styled, Window, div, px,
+    AnyElement, Context, Div, IntoElement, ParentElement, SharedString, StatefulInteractiveElement,
+    Styled, Window, div, px,
 };
 
 use super::SettingsView;
-use super::controls::{action_row, card, group_heading, switch};
+use super::controls::{ButtonTone, action_row, button, card, group_heading, switch};
+use super::dock_path::run_picture_picker;
 use super::slider::SliderKind;
 use crate::gsettings::{BUILTIN_MENUBAR_ICONS, keys};
-use crate::title_bar;
+use crate::{logo, title_bar};
 
 impl SettingsView {
     pub(super) fn render_menubar(&self, window: &Window, cx: &mut Context<Self>) -> Div {
@@ -36,6 +41,7 @@ impl SettingsView {
                 &palette,
             )
             .into_any_element(),
+            self.logo_row(hoverable, cx),
             action_row(
                 "Bar Opacity",
                 Some("Background transparency from fully clear to solid opaque"),
@@ -95,5 +101,77 @@ impl SettingsView {
                     .child(card(builtin_rows, &palette)),
             )
             .child(self.render_tray_apps_card(hoverable, cx))
+    }
+
+    fn logo_row(&self, hoverable: bool, cx: &mut Context<Self>) -> AnyElement {
+        let palette = self.palette();
+        let logo = &self.settings.menubar_logo;
+        let about = if logo.is_empty() {
+            "Use your own PNG or SVG picture in place of the skull"
+        } else if Path::new(logo).is_file() {
+            "Your own picture"
+        } else {
+            "Your picture is gone, so the skull is back"
+        };
+        let choose = button(
+            "mb-logo-choose",
+            "Choose…",
+            ButtonTone::Normal,
+            &palette,
+            hoverable,
+        )
+        .on_click(cx.listener(|view, _, _, cx| view.pick_logo(cx)));
+        let skull = (!logo.is_empty()).then(|| {
+            button(
+                "mb-logo-skull",
+                "Use Skull",
+                ButtonTone::Normal,
+                &palette,
+                hoverable,
+            )
+            .on_click(cx.listener(|view, _, _, cx| view.set_logo(None, cx)))
+        });
+        let buttons = div().flex().gap(px(8.0)).children(skull).child(choose);
+        action_row("Logo", Some(about), buttons, &palette).into_any_element()
+    }
+
+    fn pick_logo(&mut self, cx: &mut Context<Self>) {
+        let (tx, rx) = async_channel::bounded(1);
+        std::thread::spawn(move || {
+            let copied = run_picture_picker().map(|from| {
+                let dir = logo::dir().context("HOME is not set")?;
+                logo::adopt(Path::new(&from), &dir)
+            });
+            let _ = tx.send_blocking(copied);
+        });
+        cx.spawn(async move |this, cx| {
+            if let Ok(Some(copied)) = rx.recv().await {
+                let _ = this.update(cx, |view, cx| match copied {
+                    Ok(path) => view.set_logo(Some(&path), cx),
+                    Err(err) => {
+                        view.error_banner = Some(format!("Logo not changed: {err:#}"));
+                        cx.notify();
+                    }
+                });
+            }
+        })
+        .detach();
+    }
+
+    /// Has the menu bar show `path`, one of ours, or the skull, and removes
+    /// the picture it had. If that cannot be saved, all stays as it was.
+    fn set_logo(&mut self, path: Option<&Path>, cx: &mut Context<Self>) {
+        let value = path.map(|p| p.to_string_lossy().into_owned());
+        self.write_gsetting(|store| match &value {
+            Some(value) => store.set_string(keys::MENUBAR_LOGO, value),
+            None => store.reset(keys::MENUBAR_LOGO),
+        });
+        if self.error_banner.is_none() {
+            self.settings.menubar_logo = value.unwrap_or_default();
+        }
+        if let Some(dir) = logo::dir() {
+            logo::tidy(&dir, Some(Path::new(&self.settings.menubar_logo)));
+        }
+        cx.notify();
     }
 }

@@ -44,9 +44,11 @@ fn prefs_from_reads_keys_and_falls_back_to_defaults() {
     let prefs = Prefs::from(|key| match key {
         OPACITY_KEY => Some("60".into()),
         HIDDEN_ICONS_KEY => Some("['battery', 'bluetooth']".into()),
+        LOGO_KEY => Some("'/home/alice/logo.png'\n".into()),
         _ => None,
     });
     assert_eq!(prefs.opacity, 60);
+    assert_eq!(prefs.logo.as_deref(), Some(Path::new("/home/alice/logo.png")));
     assert_eq!(prefs.bar_fill(), bar_fill(60));
     assert!(prefs.is_hidden(StatusIcon::Battery));
     assert!(prefs.is_hidden(StatusIcon::Bluetooth));
@@ -54,6 +56,14 @@ fn prefs_from_reads_keys_and_falls_back_to_defaults() {
 
     assert_eq!(Prefs::from(|_| None), Prefs::default());
     assert_eq!(Prefs::read_from(Path::new("/no/such/schema/dir")), Prefs::default());
+}
+
+#[test]
+fn logo_parses_a_path_and_empty_is_none() {
+    assert_eq!(parse_logo("''"), None);
+    assert_eq!(parse_logo(""), None);
+    assert_eq!(parse_logo("'/a b/c, d.svg'"), Some("/a b/c, d.svg".into()));
+    assert_eq!(parse_logo(r#""/it's/me.svg""#), Some("/it's/me.svg".into()));
 }
 
 #[test]
@@ -74,6 +84,7 @@ fn schemas_dir_resolves_home_and_xdg_data_home() {
 fn monitor_line_filter_matches_only_menubar_keys() {
     assert!(relevant_monitor_line("menubar-opacity: 75\n"));
     assert!(relevant_monitor_line("menubar-hidden-icons: ['tray']\n"));
+    assert!(relevant_monitor_line("menubar-logo: '/a.png'\n"));
     assert!(!relevant_monitor_line("dock-recent-apps: ['a.desktop']\n"));
     assert!(!relevant_monitor_line(""));
 }

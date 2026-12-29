@@ -14,6 +14,7 @@ use crate::thrift::POOLS;
 pub const SCHEMA: &str = "org.gnome.shell.extensions.escapefromny";
 pub const OPACITY_KEY: &str = "menubar-opacity";
 pub const HIDDEN_ICONS_KEY: &str = "menubar-hidden-icons";
+pub const LOGO_KEY: &str = "menubar-logo";
 pub const DEFAULT_OPACITY: u8 = 100;
 
 const SCHEMAS_REL: &str = "gnome-shell/extensions/snake@escapefromny/schemas";
@@ -48,11 +49,13 @@ pub struct Prefs {
     pub opacity: u8,
     /// Built-in right-side status icons hidden from the bar.
     pub hidden_icons: BTreeSet<StatusIcon>,
+    /// The picture in the skull's place, if any.
+    pub logo: Option<PathBuf>,
 }
 
 impl Default for Prefs {
     fn default() -> Self {
-        Self { opacity: DEFAULT_OPACITY, hidden_icons: BTreeSet::new() }
+        Self { opacity: DEFAULT_OPACITY, hidden_icons: BTreeSet::new(), logo: None }
     }
 }
 
@@ -60,7 +63,8 @@ impl Prefs {
     pub fn from(get: impl Fn(&str) -> Option<String>) -> Self {
         let opacity = get(OPACITY_KEY).as_deref().map_or(DEFAULT_OPACITY, parse_opacity);
         let hidden_icons = get(HIDDEN_ICONS_KEY).as_deref().map(parse_hidden_icons).unwrap_or_default();
-        Self { opacity, hidden_icons }
+        let logo = get(LOGO_KEY).as_deref().and_then(parse_logo);
+        Self { opacity, hidden_icons, logo }
     }
 
     pub fn read() -> Self {
@@ -102,6 +106,12 @@ pub fn parse_opacity(raw: &str) -> u8 {
 /// Parses `gsettings get` GVariant `as` output into recognized [`StatusIcon`]s.
 pub fn parse_hidden_icons(raw: &str) -> BTreeSet<StatusIcon> {
     parse_gvariant_str_array(raw).into_iter().filter_map(|id| StatusIcon::parse(&id)).collect()
+}
+
+/// Parses `gsettings get` output for `menubar-logo`.
+pub fn parse_logo(raw: &str) -> Option<PathBuf> {
+    let path = parse_gvariant_str_array(&format!("[{}]", raw.trim())).into_iter().next()?;
+    (!path.is_empty()).then(|| path.into())
 }
 
 fn parse_gvariant_str_array(raw: &str) -> Vec<String> {
@@ -163,7 +173,7 @@ fn gsettings_get(dir: &Path, key: &str) -> Option<String> {
 
 fn relevant_monitor_line(line: &str) -> bool {
     let key = line.split(':').next().map(str::trim).unwrap_or("");
-    key == OPACITY_KEY || key == HIDDEN_ICONS_KEY
+    [OPACITY_KEY, HIDDEN_ICONS_KEY, LOGO_KEY].contains(&key)
 }
 
 /// Keeps a `gsettings monitor` child process alive until dropped, then kills

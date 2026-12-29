@@ -44,3 +44,28 @@ fn the_first_menu_is_as_large_as_the_next(cx: &mut TestAppContext) {
     assert!(first.w > 0.0 && first.h > 0.0, "nothing of {first:?} can be seen");
     assert_eq!(first, next);
 }
+
+#[gpui::test]
+fn the_users_logo_takes_the_skulls_place_and_gives_it_back(cx: &mut TestAppContext) {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("logo.svg");
+    std::fs::write(&path, r##"<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9" fill="#f80"/></svg>"##).unwrap();
+    let window = cx.add_window(|window, cx| Bar::new(doors(), window, cx));
+    let mut follow = |logo: Option<std::path::PathBuf>| {
+        window
+            .update(cx, |bar, window, cx| {
+                bar.follow_prefs(Prefs { logo, ..bar.prefs.clone() }, cx);
+                window.refresh();
+                let first = &bar.track.titles[0];
+                (first.art.clone(), first.rect, art::draw(&first.art, &bar.pictures).is_some())
+            })
+            .unwrap()
+    };
+    let (skull, place, _) = follow(None);
+    assert_eq!(skull, Art::Skull);
+    let (logo, there, drawn) = follow(Some(path));
+    assert!(matches!(logo, Art::Logo(_)) && drawn, "{logo:?}");
+    assert_eq!(there, place, "nothing moves");
+    assert_eq!(follow(Some("/no/such/picture".into())).0, Art::Skull);
+    assert_eq!(follow(None).0, Art::Skull);
+}

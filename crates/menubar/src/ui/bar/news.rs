@@ -9,7 +9,7 @@ use crate::bluetooth::Bluetooth;
 use crate::bus::News;
 use crate::geometry::Spot;
 use crate::host::{Said, ToShell};
-use crate::log;
+use crate::{log, logo};
 use crate::net::Net;
 use crate::power::Power;
 use crate::prefs::Prefs;
@@ -33,8 +33,13 @@ impl Bar {
 
     pub fn tray(&mut self, tray: Vec<TrayItem>, cx: &mut Context<Self>) {
         self.tray = tray;
-        self.pictures.keep(self.tray.iter().filter_map(|t| t.icon.as_ref()), cx);
+        self.keep_pictures(cx);
         self.rearrange(cx);
+    }
+
+    /// Makes those pictures that are to be drawn.
+    pub(super) fn keep_pictures(&mut self, cx: &mut Context<Self>) {
+        self.pictures.keep(self.tray.iter().filter_map(|t| t.icon.as_ref()).chain(&self.logo), cx);
     }
 
     pub fn sound(&mut self, sound: Option<Sound>, cx: &mut Context<Self>) {
@@ -114,9 +119,14 @@ impl Bar {
             return;
         }
         log::line(format_args!("following {prefs:?}"));
+        let logo_changed = prefs.logo != self.prefs.logo;
         let icons_changed = prefs.hidden_icons != self.prefs.hidden_icons;
         self.prefs = prefs;
-        if icons_changed {
+        if logo_changed {
+            self.logo = logo::load(self.prefs.logo.as_deref());
+            self.keep_pictures(cx);
+        }
+        if icons_changed || logo_changed {
             let before = super::titles::title_kinds(&self.track.titles);
             self.lay_out();
             let after = super::titles::title_kinds(&self.track.titles);
