@@ -7,7 +7,7 @@ use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 
 use super::view::{self, Objects, Saved, Settings, ACTIVE, DEVICE, NM, ROOT, SAVED};
 use super::Lock;
-use crate::field::Secret;
+use efnyui::menu::field::Secret;
 use crate::props::{self, get};
 
 const PATIENCE: Duration = Duration::from_secs(45);

@@ -1,22 +1,18 @@
 //! EscapeFromNY's menu bar as its own process. snake (the menu daemon) says
 //! what the menus are; this draws them and tracks the pointer and keyboard.
 //!
-//! Only `ui` knows gpui. The rest is plain logic: what a menu's rows are
-//! (`rows`), where they go (`column`), what the pointer and keys do to them
-//! (`track`), and whose menus to show (`focus`).
+//! The menus themselves are [`efnyui::menu`]'s. Only `ui` knows gpui. The rest
+//! is plain logic: what a menu's rows are (`rows`), what is above them
+//! (`head`), and whose menus to show (`focus`).
 pub mod bluetooth;
 pub mod bus;
 pub mod calendar;
 pub mod clock;
-pub mod column;
 pub mod demo;
-pub mod field;
 pub mod focus;
-pub mod geometry;
 pub mod head;
 pub mod host;
 pub mod keys;
-pub mod leave;
 pub mod log;
 pub mod logo;
 pub mod net;

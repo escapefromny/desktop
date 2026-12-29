@@ -1,9 +1,8 @@
 //! The gpui side: the bar's window, and one popup under it for the menus.
 mod assets;
 mod bar;
-mod head;
+pub(crate) mod head;
 mod menu;
-mod row;
 mod sources;
 mod style;
 

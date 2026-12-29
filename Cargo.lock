@@ -1369,6 +1369,7 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "async-channel",
+ "efnyui",
  "gpui",
  "gpui_platform",
  "image",
@@ -1397,6 +1398,14 @@ dependencies = [
  "tempfile",
  "toml 1.2.3+spec-1.1.0",
  "zbus 5.19.0",
+]
+
+[[package]]
+name = "efnyui"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "gpui",
 ]
 
 [[package]]

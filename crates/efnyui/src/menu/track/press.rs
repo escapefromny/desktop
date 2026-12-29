@@ -2,11 +2,12 @@
 //! has above its rows.
 use super::{Effect, Track};
 use crate::geometry::Spot;
-use crate::leave::Closed;
-use crate::rows::{Act, Row};
+use crate::menu::head::Head;
+use crate::menu::leave::Closed;
+use crate::menu::rows::{Acts, Row};
 
-impl Track {
-    pub fn press(&mut self, p: Spot) -> Effect {
+impl<A: Acts> Track<A> {
+    pub fn press(&mut self, p: Spot) -> Effect<A> {
         match self.title_at(p) {
             Some(i) if self.title() == Some(i) => self.shut(),
             Some(i) => self.go(i, false, true, p),
@@ -14,7 +15,7 @@ impl Track {
         }
     }
 
-    fn press_menu(&mut self, p: Spot) -> Effect {
+    fn press_menu(&mut self, p: Spot) -> Effect<A> {
         let Some(o) = &mut self.open else { return Effect::Nothing };
         let Some(c) = o.columns.iter().rposition(|c| c.rect.contains(p)) else { return self.shut() };
         let taken = if o.stale { None } else { o.columns[c].head_at(p).and_then(|(head, p)| head.press(p)) };
@@ -24,13 +25,13 @@ impl Track {
         taken.map_or(Effect::Nothing, Into::into)
     }
 
-    pub(super) fn shut(&mut self) -> Effect {
+    pub(super) fn shut(&mut self) -> Effect<A> {
         let Some(o) = self.open.take() else { return Effect::Nothing };
         self.closed = Some(Closed { title: o.title, columns: o.columns, chosen: None });
         Effect::Close
     }
 
-    pub fn release(&mut self, p: Spot) -> Effect {
+    pub fn release(&mut self, p: Spot) -> Effect<A> {
         let on_title = self.title_at(p).is_some();
         let Some(o) = &mut self.open else { return Effect::Nothing };
         let dragged = std::mem::take(&mut o.pressed);
@@ -49,7 +50,7 @@ impl Track {
         if dragged && !on_title { self.shut() } else { Effect::Nothing }
     }
 
-    pub(super) fn choose(&mut self, column: usize, i: usize, keyed: bool) -> Effect {
+    pub(super) fn choose(&mut self, column: usize, i: usize, keyed: bool) -> Effect<A> {
         let Some(o) = &mut self.open else { return Effect::Nothing };
         let last = column + 1 == o.columns.len();
         match &mut o.columns[column].rows[i] {
@@ -57,12 +58,14 @@ impl Track {
                 *on = !*on;
                 Effect::Say(act.clone())
             }
-            Row::Network { act: Act::AskPassword { ssid, least }, .. } => {
-                let (ssid, least) = (ssid.clone(), *least);
-                self.ask_password(i, ssid, least)
+            Row::Choice { act, .. } | Row::Network { act, .. } => {
+                let act = act.clone();
+                match act.asks() {
+                    Some(least) => self.ask(i, act, least),
+                    None => Effect::Say(act),
+                }
             }
-            Row::Choice { act, .. } | Row::Network { act: act @ Act::Wifi(_), .. } => Effect::Say(act.clone()),
-            Row::Item { act: Some(act), .. } | Row::Network { act, .. } => {
+            Row::Item { act: Some(act), .. } => {
                 let act = act.clone();
                 if let Some(mut o) = self.open.take() {
                     o.columns[column].hot = Some(i);

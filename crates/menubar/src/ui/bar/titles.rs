@@ -10,7 +10,7 @@ use super::{art, Bar};
 use crate::bluetooth::Bluetooth;
 use crate::calendar::Month;
 use crate::focus::Shown;
-use crate::geometry::rect;
+use efnyui::geometry::rect;
 use crate::head::Head;
 use crate::net::Net;
 use crate::power::Power;
@@ -130,7 +130,7 @@ impl Bar {
         let mut titles = vec![(String::new(), art::width(&Art::Skull), self.system.clone())];
         if let Some(shown) = self.in_front() {
             let app = &shown.reply.app_name;
-            let plain = style::ruler(self.text.clone(), self.font.clone(), style::TITLE_SIZE);
+            let plain = style::ruler(self.text.clone(), self.menus.font.clone(), style::TITLE_SIZE);
             for (i, item) in shown.reply.items.iter().filter(|i| i.kind == Kind::Submenu).enumerate() {
                 // The first is the AppName menu.
                 let (label, wide) = if i == 0 { (app, plain(app) + style::BOLDER) } else { (&item.label, plain(&item.label)) };
@@ -138,7 +138,7 @@ impl Bar {
             }
         }
         let mut x = START;
-        self.track.titles = titles.into_iter().map(|(label, wide, source)| {
+        self.menus.track.titles = titles.into_iter().map(|(label, wide, source)| {
             let w = wide.ceil() + 2.0 * PAD;
             x += w;
             let art = match &self.logo {
@@ -148,14 +148,14 @@ impl Bar {
             };
             Title { label, art, rect: rect(x - w, 0.0, w, BAR), source }
         }).collect();
-        let plain = style::ruler(self.text.clone(), self.font.clone(), style::TITLE_SIZE);
+        let plain = style::ruler(self.text.clone(), self.menus.font.clone(), style::TITLE_SIZE);
         let right: Vec<_> = self.right().into_iter().map(|(label, art, source)| {
             let gap = if label.is_empty() || art == Art::None { 0.0 } else { GAP };
             (plain(&label).ceil() + gap + art::width(&art) + 2.0 * PAD, label, art, source)
         }).collect();
         let mut x = self.width - START - right.iter().map(|r| r.0).sum::<f32>();
         for (w, label, art, source) in right {
-            self.track.titles.push(Title { label, art, rect: rect(x, 0.0, w, BAR), source });
+            self.menus.track.titles.push(Title { label, art, rect: rect(x, 0.0, w, BAR), source });
             x += w;
         }
     }

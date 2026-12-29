@@ -1,5 +1,5 @@
-//! Points and rectangles in the bar's coordinates: logical pixels from the
-//! bar's top left corner. Menus hang below it, in the same coordinates.
+//! Points and rectangles in logical pixels, from the top left corner of the
+//! screen or of whatever a program's menus are on.
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Spot {

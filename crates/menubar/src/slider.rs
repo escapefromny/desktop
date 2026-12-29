@@ -1,6 +1,6 @@
 //! The volume slider: a speaker to mute with, a track to drag along, and the
 //! number. Places are from its own top left corner.
-use crate::geometry::{rect, Rect, Spot};
+use efnyui::geometry::{rect, Rect, Spot};
 use crate::sound::Wish;
 
 pub const SIZE: (f32, f32) = (270.0, 42.0);
@@ -16,7 +16,7 @@ const NOTCH: f32 = 0.05;
 
 /// `level` moved by scrolling `dy`: down is quieter.
 pub fn scrolled(level: f32, dy: f32) -> f32 {
-    (level - dy / crate::column::ROW * NOTCH).clamp(0.0, 1.0)
+    (level - dy / efnyui::menu::column::ROW * NOTCH).clamp(0.0, 1.0)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -68,7 +68,7 @@ impl Slider {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geometry::spot;
+    use efnyui::geometry::spot;
 
     fn at(level: f32) -> Spot {
         spot(TRACK.x + TRACK.w * level, TRACK.y + 2.0)
@@ -99,7 +99,7 @@ mod tests {
     #[test]
     fn a_notch_down_is_quieter() {
         let mut s = Slider { level: 0.5, muted: false };
-        s.roll(crate::column::ROW);
+        s.roll(efnyui::menu::column::ROW);
         assert!((s.level - 0.45).abs() < 1e-6);
         assert_eq!(scrolled(0.02, 1000.0), 0.0);
         assert_eq!(scrolled(0.98, -1000.0), 1.0);

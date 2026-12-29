@@ -3,7 +3,7 @@
 use jiff::civil::{Date, Weekday};
 use jiff::ToSpan;
 
-use crate::geometry::{rect, Rect, Spot};
+use efnyui::geometry::{rect, Rect, Spot};
 
 pub const CELL: (f32, f32) = (36.0, 30.0);
 /// The month's name and the buttons, then the weekdays' names.
@@ -110,7 +110,7 @@ impl Month {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geometry::spot;
+    use efnyui::geometry::spot;
     use jiff::civil::date;
 
     fn december() -> Month {

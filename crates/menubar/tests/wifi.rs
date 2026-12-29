@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use async_channel::{Receiver, Sender};
 use common::{connect, Bus};
-use efny_menubar::field::Secret;
+use efnyui::menu::field::Secret;
 use efny_menubar::net::{Net, Wired};
 use efny_menubar::wifi::{nm, Link, Lock, Network, Wifi, Wish};
 use zbus::blocking::{connection::Builder, Connection};

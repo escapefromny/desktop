@@ -4,6 +4,8 @@ use std::sync::Arc;
 use gpui::{div, img, prelude::*, px, rgba, svg, AnyElement, App, RenderImage};
 use image::{Frame, RgbaImage};
 
+use efnyui::art::FAINT;
+
 use crate::bluetooth;
 use crate::net::{Sign, Wired};
 use crate::power::Battery;
@@ -24,7 +26,6 @@ const NET: f32 = 20.0;
 const RUNE: f32 = 18.0;
 const LOW: u32 = 0xFF45_3AFF;
 const EDGE: u32 = 0xFFFF_FF8C;
-const FAINT: u32 = 0xFFFF_FF4D;
 
 pub fn width(art: &Art) -> f32 {
     match art {
@@ -77,11 +78,9 @@ impl Pictures {
 }
 
 /// Three waves of Wi-Fi with `strong` of them bright; None: crossed out.
-pub fn waves(strong: Option<u8>, side: f32) -> impl IntoElement {
-    let layer = |art: &'static str, color| svg().absolute().size(px(side)).path(art).text_color(rgba(color));
-    let bright = usize::from(strong.unwrap_or(0));
-    let waves = style::WIFI.iter().enumerate().map(|(i, wave)| layer(wave, if i < bright { 0xFFFF_FFFF } else { FAINT }));
-    div().relative().size(px(side)).flex_none().children(waves.collect::<Vec<_>>())
+fn waves(strong: Option<u8>) -> impl IntoElement {
+    let layer = |art: &'static str, color| svg().absolute().size(px(NET)).path(art).text_color(rgba(color));
+    efnyui::art::waves(strong.unwrap_or(0), NET)
         .when(strong.is_none(), |d| d.child(layer(style::SLASH_EDGE, style::BAR_FILL)).child(layer(style::SLASH, 0xFFFF_FFFF)))
 }
 
@@ -112,7 +111,7 @@ fn wifi(sign: wifi::Sign) -> impl IntoElement {
         // Only its dot, until there is a strength to show.
         wifi::Sign::Joining => Some(1),
         wifi::Sign::Up(strong) => Some(strong),
-    }, NET)
+    })
 }
 
 /// A speaker with `waves` of its three waves, or crossed out.

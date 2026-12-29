@@ -3,7 +3,7 @@ pub mod join;
 pub mod nm;
 pub mod view;
 
-use crate::field::Secret;
+use efnyui::menu::field::Secret;
 use crate::rows::{Act, Mark, Row};
 use crate::system;
 

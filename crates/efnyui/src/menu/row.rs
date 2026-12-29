@@ -1,12 +1,12 @@
 //! Draws a menu's rows.
 use gpui::{div, prelude::*, px, rgba, svg, AnyElement, Div};
 
-use super::bar::art::waves;
-use super::style;
-use crate::column::{Column, APART, INSET};
-use crate::field::{self, Field};
+use super::column::{Column, APART, INSET};
+use super::field::{self, Field};
+use super::rows::{Acts, Mark, Row};
+use crate::art::{sign, waves};
 use crate::geometry::Rect;
-use crate::rows::{Mark, Row};
+use crate::style;
 
 /// The switch, and the knob in it.
 const SWITCH: (f32, f32) = (36.0, 20.0);
@@ -14,12 +14,8 @@ const KNOB: f32 = 16.0;
 /// As many letters of a password as there is room for.
 const LETTERS: usize = 18;
 
-pub fn sign(art: &'static str, color: u32) -> impl IntoElement {
-    svg().path(art).size(px(style::SIGN)).text_color(rgba(color))
-}
-
 /// `lit`: with its highlight.
-pub fn row(column: &Column, i: usize, lit: bool) -> AnyElement {
+pub fn row<A: Acts>(column: &Column<A>, i: usize, lit: bool) -> AnyElement {
     let r = column.row(i);
     let place = div().absolute().left(px(r.x - column.rect.x - 1.)).top(px(r.y - column.rect.y - 1.)).w(px(r.w)).h(px(r.h));
     let row = &column.rows[i];
@@ -54,7 +50,7 @@ pub fn row(column: &Column, i: usize, lit: bool) -> AnyElement {
         Row::Switch { on, .. } => Some(switch(*on, row.live(), hot).into_any_element()),
         Row::Network { note, waves: n, locked, .. } => Some(
             div().flex().items_center().gap(px(6.)).children((!note.is_empty()).then(|| small(note, faint)))
-                .children(locked.then(|| sign(style::LOCK, faint))).child(waves(Some(*n), 16.0)).into_any_element(),
+                .children(locked.then(|| sign(style::LOCK, faint))).child(waves(*n, 16.0)).into_any_element(),
         ),
         _ => Some(sign(style::NEXT, faint).into_any_element()),
     };
@@ -80,7 +76,7 @@ fn switch(on: bool, live: bool, hot: bool) -> impl IntoElement {
         .child(div().absolute().left(px(x)).top(px(edge)).size(px(KNOB)).rounded_full().bg(gpui::white()).shadow_sm())
 }
 
-fn password(place: Div, row: Rect, f: &Field) -> impl IntoElement {
+fn password<A: Acts>(place: Div, row: Rect, f: &Field<A>) -> impl IntoElement {
     let at = |r: Rect| div().absolute().left(px(r.x)).top(px(r.y)).w(px(r.w)).h(px(r.h)).flex().items_center().justify_center();
     let shown = f.shown(LETTERS);
     let caret = div().w(px(1.5)).h(px(16.)).ml(px(1.)).flex_none().bg(rgba(style::HOT));

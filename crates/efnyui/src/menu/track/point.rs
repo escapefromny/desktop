@@ -1,10 +1,11 @@
 //! What the pointer rests on: the highlight, and the flyouts that follow it.
 use super::{leads_on, Effect, Track};
 use crate::geometry::Spot;
+use crate::menu::rows::Acts;
 
-impl Track {
+impl<A: Acts> Track<A> {
     /// Highlights what is at `p`, and opens or closes flyouts to match.
-    pub(super) fn point(&mut self, p: Spot) -> Effect {
+    pub(super) fn point(&mut self, p: Spot) -> Effect<A> {
         let Some(o) = &mut self.open else { return Effect::Nothing };
         let Some(c) = o.columns.iter().rposition(|c| c.rect.contains(p)) else {
             // Off the menus: the way to an open flyout stays lit.

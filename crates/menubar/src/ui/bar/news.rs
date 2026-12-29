@@ -4,10 +4,12 @@ use std::time::Duration;
 
 use gpui::{px, size, Context, Window};
 
+use efnyui::menu::host::Host;
+
 use super::Bar;
 use crate::bluetooth::Bluetooth;
 use crate::bus::News;
-use crate::geometry::Spot;
+use efnyui::geometry::Spot;
 use crate::host::{Said, ToShell};
 use crate::{log, logo};
 use crate::net::Net;
@@ -64,7 +66,7 @@ impl Bar {
 
     /// Looks for networks each time their menu opens.
     pub(super) fn look_around(&mut self) {
-        let open = self.track.title().is_some_and(|i| matches!(self.track.titles[i].art, Art::Net(_)));
+        let open = self.menus.track.title().is_some_and(|i| matches!(self.menus.track.titles[i].art, Art::Net(_)));
         if open && !self.scanned {
             let _ = self.doors.wifi.try_send(Wish::Scan);
         }
@@ -72,11 +74,11 @@ impl Bar {
     }
 
     /// Scrolling over the speaker turns the volume without opening anything.
-    pub fn scroll(&mut self, p: Spot, dy: f32, cx: &mut Context<Self>) {
-        let over = self.track.title_at(p).map(|i| &self.track.titles[i].art);
-        if let (None, Some(Art::Sound(_)), Some(sound)) = (self.track.title(), over, &self.sound) {
+    pub(super) fn scrolled(&mut self, p: Spot, dy: f32, cx: &mut Context<Self>) {
+        let over = self.menus.track.title_at(p).map(|i| &self.menus.track.titles[i].art);
+        if let (None, Some(Art::Sound(_)), Some(sound)) = (self.menus.track.title(), over, &self.sound) {
             let level = slider::scrolled(sound.level.min(1.0), dy);
-            self.perform(&Act::Sound(sound::Wish::Level(level)));
+            self.perform(&Act::Sound(sound::Wish::Level(level)), cx);
             self.rearrange(cx);
         }
     }
@@ -84,13 +86,13 @@ impl Bar {
     /// Lays the bar out again. An open menu goes if titles came or went, as
     /// it would be under another one.
     pub(super) fn rearrange(&mut self, cx: &mut Context<Self>) {
-        let before = self.track.titles.len();
+        let before = self.menus.track.titles.len();
         self.lay_out();
-        if self.track.title().is_some() && self.track.titles.len() != before {
-            self.track.close();
+        if self.menus.track.title().is_some() && self.menus.track.titles.len() != before {
+            self.menus.track.close();
             self.dismiss(cx);
         }
-        self.track.renew();
+        self.menus.track.renew();
         cx.notify();
     }
 
@@ -101,10 +103,11 @@ impl Bar {
         }
         log::line(format_args!("following {settings:?}"));
         if settings.font != self.settings.font {
-            self.font = gpui::font(settings.font.clone());
-            let ruler = |size| style::ruler(self.text.clone(), self.font.clone(), size);
-            self.track.set_rulers(ruler(style::MENU_SIZE), ruler(style::KEYS_SIZE));
+            self.menus.font = gpui::font(settings.font.clone());
+            let ruler = |size| style::ruler(self.text.clone(), self.menus.font.clone(), size);
+            self.menus.track.set_rulers(ruler(style::MENU_SIZE), ruler(style::KEYS_SIZE));
         }
+        self.menus.animate = settings.animate;
         self.settings = settings;
         if !self.tell_time() {
             self.lay_out();
@@ -127,14 +130,14 @@ impl Bar {
             self.keep_pictures(cx);
         }
         if icons_changed || logo_changed {
-            let before = super::titles::title_kinds(&self.track.titles);
+            let before = super::titles::title_kinds(&self.menus.track.titles);
             self.lay_out();
-            let after = super::titles::title_kinds(&self.track.titles);
-            if super::titles::should_close_menu(&before, &after, self.track.title().is_some()) {
-                self.track.close();
+            let after = super::titles::title_kinds(&self.menus.track.titles);
+            if super::titles::should_close_menu(&before, &after, self.menus.track.title().is_some()) {
+                self.menus.track.close();
                 self.dismiss(cx);
             }
-            self.track.renew();
+            self.menus.track.renew();
         }
         cx.notify();
     }
@@ -144,7 +147,7 @@ impl Bar {
         match said {
             Said::Screen(screen) => {
                 // Its menus are laid out for another one.
-                self.track.close();
+                self.menus.track.close();
                 self.dismiss(cx);
                 window.resize(size(px(screen.width), px(style::BAR)));
                 cx.notify();
@@ -158,7 +161,7 @@ impl Bar {
             Said::Overview(shown) => {
                 if shown != self.overview {
                     self.overview = shown;
-                    self.track.close();
+                    self.menus.track.close();
                     self.dismiss(cx);
                     self.rearrange(cx);
                 }
@@ -173,7 +176,7 @@ impl Bar {
         cx.spawn(async move |bar, cx| {
             cx.background_executor().timer(NOBODY).await;
             let _ = bar.update(cx, |bar, cx| {
-                if bar.focused.0 == 0 && bar.shown.is_some() && bar.track.title().is_none() {
+                if bar.focused.0 == 0 && bar.shown.is_some() && bar.menus.track.title().is_none() {
                     bar.shown = None;
                     bar.rearrange(cx);
                 }
@@ -196,13 +199,13 @@ impl Bar {
                     return;
                 }
                 let labels = |t: &Track| t.titles.iter().map(|t| t.label.clone()).collect::<Vec<_>>();
-                let (window, before) = (self.shown.as_ref().map(|s| s.window), labels(&self.track));
+                let (window, before) = (self.shown.as_ref().map(|s| s.window), labels(&self.menus.track));
                 let same = window == Some(shown.window);
                 self.shown = Some(shown);
                 self.lay_out();
                 // An open menu survives only if the bar around it did not change.
-                if self.track.title().is_some() && !(same && before == labels(&self.track)) {
-                    self.track.close();
+                if self.menus.track.title().is_some() && !(same && before == labels(&self.menus.track)) {
+                    self.menus.track.close();
                     self.dismiss(cx);
                 }
                 cx.notify();
@@ -213,9 +216,9 @@ impl Bar {
             },
             News::Items { ticket, items } => {
                 // A late answer has another ticket, and `fill` drops it.
-                let rows = items.map(|items| rows::rows(self.track.asked(), self.app(), &items));
+                let rows = items.map(|items| rows::rows(self.menus.track.asked(), self.app(), &items));
                 let rows = rows.unwrap_or_else(|| vec![Row::note("Not Available")]);
-                if self.track.fill(ticket, rows) {
+                if self.menus.track.fill(ticket, rows) {
                     cx.notify();
                 }
             }

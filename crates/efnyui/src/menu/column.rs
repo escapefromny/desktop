@@ -1,7 +1,7 @@
 //! One open menu or flyout: where it is and where its rows are.
 use crate::geometry::{rect, spot, Rect, Spot};
-use crate::head::Head;
-use crate::rows::{Mark, Row};
+use super::head::Head;
+use super::rows::{Acts, Mark, Row};
 
 pub const ROW: f32 = 26.0;
 pub const RULE: f32 = 11.0;
@@ -24,7 +24,7 @@ pub const ARROW: f32 = 22.0;
 /// How far a flyout laps over the menu it came from.
 const LAP: f32 = 4.0;
 
-/// Text widths, and the room below the bar.
+/// Text widths, and the room menus have.
 pub struct Metrics {
     pub label: Box<dyn Fn(&str) -> f32>,
     pub keys: Box<dyn Fn(&str) -> f32>,
@@ -39,17 +39,19 @@ impl std::fmt::Debug for Metrics {
 
 #[derive(Clone, Copy, Debug)]
 pub enum Place {
-    /// A title's menu, with its left side here.
+    /// A title's menu, at the top of the room, with its left side here.
     Under(f32),
+    /// A title's menu, at the bottom of the room, over the middle of this.
+    Above(Rect),
     /// A flyout of the row at `row` in the menu at `menu`.
     Beside { menu: Rect, row: Rect },
 }
 
 #[derive(Clone, Debug)]
-pub struct Column {
+pub struct Column<A: Acts> {
     /// Above the rows.
-    pub head: Option<Head>,
-    pub rows: Vec<Row>,
+    pub head: Option<A::Head>,
+    pub rows: Vec<Row<A>>,
     pub rect: Rect,
     pub gutter: f32,
     /// The highlighted row.
@@ -61,7 +63,7 @@ pub struct Column {
     tall: f32,
 }
 
-fn height(row: &Row) -> f32 {
+fn height<A: Acts>(row: &Row<A>) -> f32 {
     match row {
         Row::Separator => RULE,
         Row::Switch { .. } => 32.0,
@@ -75,12 +77,12 @@ fn within(at: f32, low: f32, high: f32) -> f32 {
     at.min(high).max(low)
 }
 
-impl Column {
-    pub fn new(rows: Vec<Row>, place: Place, parent: Option<usize>, m: &Metrics) -> Column {
+impl<A: Acts> Column<A> {
+    pub fn new(rows: Vec<Row<A>>, place: Place, parent: Option<usize>, m: &Metrics) -> Self {
         Column::headed(None, rows, place, parent, m)
     }
 
-    pub fn headed(head: Option<Head>, rows: Vec<Row>, place: Place, parent: Option<usize>, m: &Metrics) -> Column {
+    pub fn headed(head: Option<A::Head>, rows: Vec<Row<A>>, place: Place, parent: Option<usize>, m: &Metrics) -> Self {
         let (head_w, head_h) = head.as_ref().map_or((0.0, 0.0), Head::size);
         // Networks and devices lose and gain their mark while one looks, and
         // are gone when the switch is off.
@@ -104,6 +106,7 @@ impl Column {
         let h = tall.min(m.room.h);
         let (x, y) = match place {
             Place::Under(x) => (x, m.room.y),
+            Place::Above(r) => (r.x + (r.w - w) / 2.0, m.room.bottom() - h),
             Place::Beside { menu, row } => {
                 let right = menu.right() - LAP;
                 let left = menu.x + LAP - w;
@@ -142,14 +145,14 @@ impl Column {
     }
 
     /// The head and `p` in its own coordinates, if `p` is on it.
-    pub fn head_at(&mut self, p: Spot) -> Option<(&mut Head, Spot)> {
+    pub fn head_at(&mut self, p: Spot) -> Option<(&mut A::Head, Spot)> {
         let r = self.head_rect();
         let on = self.rect.contains(p) && self.arrow_at(p) == 0.0 && r.contains(p);
         self.head.as_mut().filter(|_| on).map(|h| (h, spot(p.x - r.x, p.y - r.y)))
     }
 
     /// The head and `p` in its own coordinates, wherever `p` is.
-    pub fn head_from(&mut self, p: Spot) -> Option<(&mut Head, Spot)> {
+    pub fn head_from(&mut self, p: Spot) -> Option<(&mut A::Head, Spot)> {
         let r = self.head_rect();
         self.head.as_mut().map(|h| (h, spot(p.x - r.x, p.y - r.y)))
     }

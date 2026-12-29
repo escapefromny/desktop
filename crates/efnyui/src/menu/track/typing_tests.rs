@@ -1,26 +1,26 @@
 use super::tests::*;
 use super::*;
-use crate::field::{self, Secret};
-use crate::rows::{Act, Mark};
-use crate::wifi::Wish;
+use crate::menu::field::{self, Secret};
+use crate::menu::rows::Mark;
+use crate::menu::testing::*;
 
-fn network(name: &str, act: Act) -> Row {
+fn network(name: &str, act: Do) -> Row<Do> {
     Row::Network { label: name.into(), note: String::new(), waves: 3, locked: true, mark: Mark::None, act }
 }
 
-fn asks(name: &str) -> Row {
-    network(name, Act::AskPassword { ssid: name.into(), least: 8 })
+fn asks(name: &str) -> Row<Do> {
+    network(name, Do::Ask(name.into()))
 }
 
-fn joins(name: &str) -> Row {
-    network(name, Act::Wifi(Wish::Join { ssid: name.into(), password: None }))
+fn joins(name: &str) -> Row<Do> {
+    network(name, Do::Join(name.into(), None))
 }
 
-fn rows() -> Vec<Row> {
-    vec![Row::Switch { label: "Wi-Fi".into(), on: true, act: Some(Act::Wifi(Wish::On(false))) }, joins("home"), asks("cafe"), asks("shop")]
+fn rows() -> Vec<Row<Do>> {
+    vec![Row::Switch { label: "Wi-Fi".into(), on: true, act: Some(Do::On(false)) }, joins("home"), asks("cafe"), asks("shop")]
 }
 
-fn wifi() -> Track {
+fn wifi() -> Track<Do> {
     let mut t = bar();
     t.titles[2].source = Source::Rows(rows());
     t.press(VIEW);
@@ -28,27 +28,27 @@ fn wifi() -> Track {
     t
 }
 
-fn click(t: &mut Track, row: usize) -> Effect {
+fn click(t: &mut Track<Do>, row: usize) -> Effect<Do> {
     let p = on(t, 0, row);
     t.moved(p, Instant::now());
     t.press(p);
     t.release(p)
 }
 
-fn write(t: &mut Track, text: &str) {
+fn write(t: &mut Track<Do>, text: &str) {
     text.chars().for_each(|c| drop(t.type_key(&c.to_lowercase().to_string(), Some(&c.to_string()), Instant::now())));
 }
 
-fn labels(t: &Track) -> Vec<&str> {
+fn labels(t: &Track<Do>) -> Vec<&str> {
     t.columns()[0].rows.iter().map(|r| if matches!(r, Row::Field(_)) { "FIELD" } else { r.label() }).collect()
 }
 
 #[test]
 fn a_switch_and_a_known_network_leave_the_menu_open() {
     let mut t = wifi();
-    assert_eq!(click(&mut t, 0), Effect::Say(Act::Wifi(Wish::On(false))));
+    assert_eq!(click(&mut t, 0), Effect::Say(Do::On(false)));
     assert!(matches!(t.columns()[0].rows[0], Row::Switch { on: false, .. }), "it flips at once");
-    assert_eq!(click(&mut t, 1), Effect::Say(Act::Wifi(Wish::Join { ssid: b"home".to_vec(), password: None })));
+    assert_eq!(click(&mut t, 1), Effect::Say(Do::Join("home".into(), None)));
     assert_eq!(t.title(), Some(2));
 }
 
@@ -65,8 +65,8 @@ fn a_password_is_typed_and_sent() {
     for key in ["right", "tab", "f5"] {
         assert_eq!(t.type_key(key, None, now), Effect::Nothing);
     }
-    let sent = Wish::Join { ssid: b"cafe".to_vec(), password: Some(Secret("Pass w0rd".into())) };
-    assert_eq!(t.type_key("enter", None, now), Effect::Say(Act::Wifi(sent)));
+    let sent = Do::Join("cafe".into(), Some(Secret("Pass w0rd".into())));
+    assert_eq!(t.type_key("enter", None, now), Effect::Say(sent));
     assert_eq!((labels(&t), t.title()), (vec!["Wi-Fi", "home", "cafe", "shop"], Some(2)));
 }
 
@@ -103,7 +103,7 @@ fn the_fields_buttons() {
     assert_eq!(t.release(middle(field::eye(row))), Effect::Redraw);
     assert!(t.field().unwrap().plain);
     t.press(middle(field::join(row)));
-    assert!(matches!(t.release(middle(field::join(row))), Effect::Say(Act::Wifi(Wish::Join { password: Some(_), .. }))));
+    assert!(matches!(t.release(middle(field::join(row))), Effect::Say(Do::Join(_, Some(_)))));
 }
 
 #[test]
@@ -136,7 +136,7 @@ fn networks_come_and_go_but_not_while_a_password_is_typed() {
 fn names_stay_put_when_the_check_mark_goes() {
     let mut t = wifi();
     let gutter = t.columns()[0].gutter;
-    let up = Row::Network { label: "home".into(), note: String::new(), waves: 3, locked: true, mark: Mark::Check, act: Act::Wifi(Wish::Leave) };
+    let up = Row::Network { label: "home".into(), note: String::new(), waves: 3, locked: true, mark: Mark::Check, act: Do::On(false) };
     t.titles[2].source = Source::Rows(vec![rows()[0].clone(), up, asks("cafe"), asks("shop")]);
     t.renew();
     assert!(gutter > 0.0);
@@ -144,13 +144,10 @@ fn names_stay_put_when_the_check_mark_goes() {
 }
 
 #[test]
-fn a_device_is_connected_with_the_menu_left_open() {
-    use crate::bluetooth::Wish;
-    let act = Act::Bluetooth(Wish::Connect("/a".into()));
-    let device = Row::Choice { label: "a".into(), note: String::new(), mark: Mark::None, act: act.clone() };
+fn a_choice_leaves_the_menu_open() {
     let mut t = wifi();
-    t.titles[2].source = Source::Rows(vec![device]);
+    t.titles[2].source = Source::Rows(vec![Row::Choice { label: "a".into(), note: String::new(), mark: Mark::None, act: Do::On(true) }]);
     t.renew();
-    assert_eq!(click(&mut t, 0), Effect::Say(act));
+    assert_eq!(click(&mut t, 0), Effect::Say(Do::On(true)));
     assert_eq!(t.title(), Some(2));
 }

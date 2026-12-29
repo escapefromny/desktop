@@ -1,0 +1,18 @@
+[package]
+name = "efnyui"
+description = "What EscapeFromNY's own programs share on the screen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = "1"
+gpui = "0.3"
+
+[dev-dependencies]
+# Windows to send events to, without a display.
+gpui = { version = "0.3", features = ["test-support"] }

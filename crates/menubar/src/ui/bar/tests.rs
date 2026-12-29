@@ -1,6 +1,6 @@
 //! The bar's window with real presses, dispatched by gpui on its test
 //! platform.
-use gpui::{point, size, AppContext, Modifiers, MouseDownEvent, MouseUpEvent, TestAppContext};
+use gpui::{point, size, AppContext, Modifiers, MouseDownEvent, MouseUpEvent, TestAppContext, WindowHandle};
 
 use super::*;
 
@@ -31,7 +31,7 @@ fn click(window: WindowHandle<Bar>, x: f32, cx: &mut TestAppContext) {
 fn the_first_menu_is_as_large_as_the_next(cx: &mut TestAppContext) {
     let window = cx.add_window(|window, cx| Bar::new(doors(), window, cx));
     cx.simulate_window_resize(window.into(), size(px(1280.0), px(BAR)));
-    let menu = |cx: &mut TestAppContext| window.read_with(cx, |bar, _| bar.track.columns().first().map(|c| c.rect)).unwrap();
+    let menu = |cx: &mut TestAppContext| window.read_with(cx, |bar, _| bar.menus.track.columns().first().map(|c| c.rect)).unwrap();
     let skull = START + 5.0;
 
     click(window, skull, cx);
@@ -56,7 +56,7 @@ fn the_users_logo_takes_the_skulls_place_and_gives_it_back(cx: &mut TestAppConte
             .update(cx, |bar, window, cx| {
                 bar.follow_prefs(Prefs { logo, ..bar.prefs.clone() }, cx);
                 window.refresh();
-                let first = &bar.track.titles[0];
+                let first = &bar.menus.track.titles[0];
                 (first.art.clone(), first.rect, art::draw(&first.art, &bar.pictures).is_some())
             })
             .unwrap()

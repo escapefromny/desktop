@@ -1,0 +1,132 @@
+//! The popup menus are in. It is as large as the room they have and
+//! see-through, and the open menu and its flyouts are drawn in it, so going
+//! from one menu to the next is a redraw, not another window. It takes the
+//! pointer only where a menu is drawn.
+use std::time::Instant;
+
+use gpui::{
+    div, popup::PopupOptions, prelude::*, px, rgba, size, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, Pixels, Task, Window,
+    WindowBackgroundAppearance, WindowBounds, WindowDecorations, WindowHandle, WindowKind, WindowOptions,
+};
+
+use super::column::{Column, ARROW, FRAME};
+use super::head::Head;
+use super::host::Host;
+use super::listen::listen;
+use super::row::row;
+use super::rows::Acts;
+use crate::art::sign;
+use crate::geometry::{rect, Rect};
+use crate::style;
+
+#[derive(Debug)]
+pub struct MenuView<H> {
+    host: Entity<H>,
+    /// Its top in the titles' coordinates.
+    top: f32,
+    focus: FocusHandle,
+    /// Where it takes the pointer now.
+    region: Option<Vec<Rect>>,
+}
+
+impl<H: Host> MenuView<H> {
+    pub fn host(&self) -> &Entity<H> {
+        &self.host
+    }
+}
+
+/// `r` as gpui has it.
+pub fn bounds(r: Rect) -> Bounds<Pixels> {
+    Bounds::new(gpui::point(px(r.x), px(r.y)), size(px(r.w), px(r.h)))
+}
+
+/// The arrow over an end of a menu that has more rows there.
+fn arrow(art: &'static str) -> gpui::Div {
+    div().absolute().left_0().w_full().h(px(ARROW)).bg(rgba(style::MENU_FILL | 0xFF)).flex().items_center().justify_center()
+        .child(sign(art, style::TEXT))
+}
+
+/// In a popup with its top at `top`. `lit`: with its highlight.
+fn panel<A: Acts>(column: &Column<A>, top: f32, lit: bool) -> impl IntoElement {
+    let r = column.rect;
+    let (above, below) = column.more();
+    // Only the rows in sight, clipped inside the frame.
+    let seen = (0..column.rows.len()).filter(|&i| {
+        let row = column.row(i);
+        row.bottom() > r.y && row.y < r.bottom()
+    });
+    div().absolute().left(px(r.x)).top(px(r.y - top)).w(px(r.w)).h(px(r.h)).rounded(px(FRAME + 6.)).shadow_lg()
+        .bg(rgba(style::MENU_FILL)).border_1().border_color(rgba(style::MENU_EDGE)).overflow_hidden()
+        .children(column.head.as_ref().map(|h| {
+            let at = column.head_rect();
+            div().absolute().left(px(at.x - r.x - 1.)).top(px(at.y - r.y - 1.)).w(px(at.w)).h(px(at.h)).child(h.draw())
+        }))
+        .children(seen.map(|i| row(column, i, lit)))
+        .when(above, |d| d.child(arrow(style::UP).top_0().rounded_t(px(FRAME + 5.))))
+        .when(below, |d| d.child(arrow(style::DOWN).bottom_0().rounded_b(px(FRAME + 5.))))
+}
+
+impl<H: Host> Render for MenuView<H> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (menus, top) = (self.host.read(cx).menus(), self.top);
+        let columns = menus.track.columns();
+        let leaving = menus.leaving.as_ref();
+        if leaving.is_some() {
+            window.request_animation_frame();
+        }
+        let ghost = leaving.map(|l| {
+            let look = l.look(Instant::now());
+            // Only the chosen row blinks, not the rows that led to it.
+            let panels = l.menu.columns.iter().enumerate().map(|(i, c)| panel(c, top, look.lit || l.menu.chosen != Some(i)));
+            div().absolute().size_full().opacity(look.opacity).children(panels.collect::<Vec<_>>())
+        });
+        let whole = window.bounds().size;
+        // All of it while something is held: the compositor closes a popup
+        // when the button is let go outside of where it takes the pointer.
+        let held = menus.track.holds().then(|| vec![rect(0.0, 0.0, whole.width.into(), whole.height.into())]);
+        let region: Vec<Rect> = held.unwrap_or_else(|| columns.iter().map(|c| rect(c.rect.x, c.rect.y - top, c.rect.w, c.rect.h)).collect());
+        if self.region.as_ref() != Some(&region) {
+            window.set_input_region(Some(&region.iter().copied().map(bounds).collect::<Vec<_>>()));
+            self.region = Some(region);
+        }
+        div().size_full().relative().track_focus(&self.focus).font(menus.font.clone())
+            .text_size(px(style::MENU_SIZE)).text_color(rgba(style::TEXT))
+            .children(columns.iter().map(|c| panel(c, top, true)).collect::<Vec<_>>())
+            .children(ghost)
+            .child(listen(self.host.clone(), top, false))
+            .on_key_down(cx.listener(|view, e: &KeyDownEvent, _, cx| {
+                let (key, m) = (&e.keystroke, e.keystroke.modifiers);
+                if (m.control || m.platform) && key.key == "v" {
+                    if let Some(text) = cx.read_from_clipboard().and_then(|c| c.text()) {
+                        view.host.update(cx, |host, cx| host.paste(&text, cx));
+                    }
+                } else if !(m.control || m.alt || m.platform) {
+                    view.host.update(cx, |host, cx| host.key(&key.key, key.key_char.as_deref(), cx));
+                }
+            }))
+    }
+}
+
+/// Opens the popup for `host`'s menus, of `size` and where `popup` says, with
+/// its top at `top` in the titles' coordinates. The host is to be told once it
+/// is up ([`Host::opened`]).
+pub fn open<H: Host>(
+    host: Entity<H>, size: (f32, f32), top: f32, popup: PopupOptions, cx: &mut App,
+) -> Task<gpui::Result<WindowHandle<MenuView<H>>>> {
+    let options = WindowOptions {
+        titlebar: None,
+        window_bounds: Some(WindowBounds::Windowed(bounds(rect(0.0, 0.0, size.0, size.1)))),
+        window_background: WindowBackgroundAppearance::Transparent,
+        window_decorations: Some(WindowDecorations::Client),
+        kind: WindowKind::AnchoredPopup(popup),
+        ..Default::default()
+    };
+    cx.open_window(options, move |window, cx| {
+        let focus = cx.focus_handle();
+        window.focus(&focus, cx);
+        cx.new(|cx| {
+            cx.observe(&host, |_, _, cx| cx.notify()).detach();
+            MenuView { host, top, focus, region: None }
+        })
+    })
+}

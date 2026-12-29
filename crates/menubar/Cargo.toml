@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 anyhow = "1"
 async-channel = "2"
+efnyui = { path = "../efnyui" }
 gpui = "0.3"
 gpui_platform = { version = "0.3", features = ["font-kit", "wayland"] }
 image = { version = "0.25", default-features = false, features = ["png"] }

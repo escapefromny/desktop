@@ -2,7 +2,8 @@
 //! again, and then the menu fades. Closed without a choice, it only fades.
 use std::time::{Duration, Instant};
 
-use crate::column::Column;
+use super::column::Column;
+use super::rows::Acts;
 
 /// The highlight is off for the first half of this and on for the second.
 /// What was chosen is done at its end, without waiting for the fade.
@@ -11,16 +12,16 @@ pub const FADE: Duration = Duration::from_millis(180);
 
 /// A menu as it was when it closed.
 #[derive(Clone, Debug)]
-pub struct Closed {
+pub struct Closed<A: Acts> {
     pub title: usize,
-    pub columns: Vec<Column>,
+    pub columns: Vec<Column<A>>,
     /// The column of the chosen item, whose `hot` row it is.
     pub chosen: Option<usize>,
 }
 
 #[derive(Clone, Debug)]
-pub struct Leaving {
-    pub menu: Closed,
+pub struct Leaving<A: Acts> {
+    pub menu: Closed<A>,
     pub since: Instant,
 }
 
@@ -34,7 +35,7 @@ pub struct Look {
     pub opacity: f32,
 }
 
-impl Leaving {
+impl<A: Acts> Leaving<A> {
     /// How long before the fade.
     pub fn wait(&self) -> Duration {
         if self.menu.chosen.is_some() { BLINK } else { Duration::ZERO }
@@ -54,8 +55,9 @@ impl Leaving {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::menu::testing::Do;
 
-    fn leaving(chosen: Option<usize>) -> Leaving {
+    fn leaving(chosen: Option<usize>) -> Leaving<Do> {
         Leaving { menu: Closed { title: 0, columns: vec![], chosen }, since: Instant::now() }
     }
 

@@ -1,21 +1,17 @@
-//! What a menu shows, decided before anything is measured or drawn.
+//! What the bar's menus show, decided before anything is measured or drawn.
+use efnyui::menu::field::Secret;
+use efnyui::menu::rows::Acts;
+pub use efnyui::menu::rows::Mark;
+
 use crate::head::Head;
 use crate::host::{Facts, WindowAct};
 use crate::keys;
 use crate::sound::Wish;
+use crate::track::Art;
 use crate::system;
 use crate::bluetooth;
-use crate::field::Field;
 use crate::wifi;
 use crate::wire::{Item, Kind};
-
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub enum Mark {
-    #[default]
-    None,
-    Check,
-    Dot,
-}
 
 /// What choosing a row does.
 #[derive(Clone, Debug, PartialEq)]
@@ -37,51 +33,22 @@ pub enum Act {
     AskPassword { ssid: Vec<u8>, least: usize },
 }
 
-/// Where a submenu's rows come from.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Source {
-    Rows(Vec<Row>),
-    /// Rows with something above them.
-    Headed(Head, Vec<Row>),
-    /// Ask snake for this submenu.
-    Ask(String),
-}
+pub type Row = efnyui::menu::rows::Row<Act>;
+pub type Source = efnyui::menu::rows::Source<Act>;
 
-#[derive(Clone, Debug, PartialEq)]
-pub enum Row {
-    Separator,
-    /// Without an `act` it cannot be chosen, and is drawn dimmed.
-    Item { label: String, keys: String, mark: Mark, act: Option<Act> },
-    Submenu { label: String, source: Source },
-    /// Something to read, not to choose. Without a value it is a remark.
-    Info { label: String, value: String },
-    /// These three leave the menu open.
-    Choice { label: String, note: String, mark: Mark, act: Act },
-    Switch { label: String, on: bool, act: Option<Act> },
-    Network { label: String, note: String, waves: u8, locked: bool, mark: Mark, act: Act },
-    Field(Field),
-}
+impl Acts for Act {
+    type Head = Head;
+    type Art = Art;
 
-impl Row {
-    pub fn label(&self) -> &str {
-        match self {
-            Row::Separator | Row::Field(_) => "",
-            Row::Choice { label, .. } | Row::Switch { label, .. } | Row::Network { label, .. } => label,
-            Row::Item { label, .. } | Row::Submenu { label, .. } | Row::Info { label, .. } => label,
-        }
+    fn asks(&self) -> Option<usize> {
+        if let Act::AskPassword { least, .. } = self { Some(*least) } else { None }
     }
 
-    /// Whether the pointer and the arrow keys stop on it.
-    pub fn live(&self) -> bool {
+    fn answered(&self, password: Secret) -> Act {
         match self {
-            Row::Separator | Row::Info { .. } | Row::Field(_) => false,
-            Row::Item { act, .. } | Row::Switch { act, .. } => act.is_some(),
-            Row::Submenu { .. } | Row::Choice { .. } | Row::Network { .. } => true,
+            Act::AskPassword { ssid, .. } => Act::Wifi(wifi::Wish::Join { ssid: ssid.clone(), password: Some(password) }),
+            other => other.clone(),
         }
-    }
-
-    pub fn note(label: &str) -> Row {
-        Row::Item { label: label.into(), keys: String::new(), mark: Mark::None, act: None }
     }
 }
 

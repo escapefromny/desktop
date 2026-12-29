@@ -3,9 +3,11 @@
 use std::time::Instant;
 
 use super::{leads_on, Effect, Track, WORD};
+use crate::menu::rows::Acts;
+use crate::menu::head::Head;
 
-impl Track {
-    pub fn key(&mut self, key: &str, now: Instant) -> Effect {
+impl<A: Acts> Track<A> {
+    pub fn key(&mut self, key: &str, now: Instant) -> Effect<A> {
         let n = self.titles.len();
         let Some(o) = &mut self.open else { return Effect::Nothing };
         let (title, pointer) = (o.title, o.pointer);
@@ -36,14 +38,15 @@ impl Track {
             }
             "right" => match column.hot.filter(|_| leads_on(column, column.hot)) {
                 Some(i) => self.fly(i, true),
-                None => self.go((title + 1) % n, true, false, pointer),
+                None if n > 1 => self.go((title + 1) % n, true, false, pointer),
+                None => Effect::Nothing,
             },
             "left" if depth > 1 => {
                 o.columns.pop();
                 o.awaited = None;
                 Effect::Redraw
             }
-            "left" => self.go((title + n - 1) % n, true, false, pointer),
+            "left" if n > 1 => self.go((title + n - 1) % n, true, false, pointer),
             "enter" | "space" => match column.hot {
                 Some(i) => self.choose(depth - 1, i, true),
                 None => Effect::Nothing,

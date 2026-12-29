@@ -3,7 +3,7 @@
 # package but snake (crates/snake, package escapefromny), which keeps tokio
 # by decision, and the GPUI processes (crates/dock, package efny-dock;
 # crates/menubar, package efny-menubar; crates/settings, package
-# efny-settings). A cabbie crate or any new crate that reaches tokio,
+# efny-settings) and what they share (crates/efnyui). A cabbie crate or any new crate that reaches tokio,
 # directly or through another package, fails it.
 # scripts/test-no-tokio.sh proves it.
 #
@@ -54,9 +54,9 @@ check() {
 }
 
 check "every package but snake, the dock, the menu bar and settings, every target" \
-    --workspace --exclude escapefromny --exclude efny-dock --exclude efny-menubar --exclude efny-settings \
+    --workspace --exclude escapefromny --exclude efny-dock --exclude efny-menubar --exclude efny-settings --exclude efnyui \
     --target all --all-features --edges all
-for pkg in efny-dock efny-menubar efny-settings; do
+for pkg in efny-dock efny-menubar efny-settings efnyui; do
     for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
         check "$pkg on $target" -p "$pkg" --target "$target" --edges all
     done
