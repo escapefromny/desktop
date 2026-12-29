@@ -6,7 +6,9 @@ use gpui::{
     TestAppContext, WindowHandle, point, px,
 };
 
+use super::drag::files;
 use super::*;
+use crate::art::picture;
 use crate::protocol::OUTBOX_LEN;
 use crate::stack::tests::{page, row, view};
 
@@ -106,4 +108,21 @@ fn a_dismissed_stack_goes_once_its_drag_ends(cx: &mut TestAppContext) {
     );
     send(w, FileDropEvent::Ended, cx);
     assert!(w.update(cx, |_, _, _| ()).is_err(), "the window is gone");
+}
+
+#[test]
+fn a_drag_shows_the_items_icon_centred_under_the_pointer() {
+    let icon = picture(image::RgbaImage::new(2, 2));
+    let dragged = |icon| Dragged {
+        path: "/d/0".into(),
+        directory: false,
+        icon,
+    };
+    let with = files(dragged(Some((icon.clone(), 69.0))));
+    assert_eq!(with.entries(), [("/d/0".into(), false)]);
+    let shown = with.image().expect("a picture");
+    assert!(std::sync::Arc::ptr_eq(shown.image(), &icon));
+    assert_eq!(shown.size(), gpui::size(px(69.0), px(69.0)));
+    assert_eq!(shown.offset_from_pointer(), point(px(-34.5), px(-34.5)));
+    assert_eq!(files(dragged(None)).image(), None);
 }

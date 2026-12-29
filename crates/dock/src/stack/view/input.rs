@@ -44,7 +44,7 @@ impl View {
         }
     }
 
-    fn draggable(&self, target: Target) -> Option<(PathBuf, bool)> {
+    fn draggable(&self, target: Target) -> Option<Dragged> {
         if self.building || self.closing() || self.page.apps {
             return None;
         }
@@ -52,11 +52,20 @@ impl View {
             return None;
         };
         let item = self.page.items.get(i).filter(|_| i < self.shown_items())?;
-        match item.does {
-            Does::Open => Some((uri_path(&item.id)?, false)),
-            Does::Folder => Some((uri_path(&item.id)?, true)),
-            Does::Nothing => None,
-        }
+        let directory = match item.does {
+            Does::Open => false,
+            Does::Folder => true,
+            Does::Nothing => return None,
+        };
+        let side = match &self.body {
+            Body::Fan(_) => fan::ICON,
+            Body::Grid(_) => grid::ICON,
+        };
+        Some(Dragged {
+            path: uri_path(&item.id)?,
+            directory,
+            icon: item.icon.as_ref().map(|i| (i.image.clone(), side)),
+        })
     }
 
     pub fn activate(&mut self, target: Target, now: f64) -> Vec<Act> {
@@ -193,11 +202,11 @@ impl View {
         if (p.0 - from.0).hypot(p.1 - from.1) < DRAG_DISTANCE {
             return vec![];
         }
-        let Some((path, directory)) = self.draggable(target) else {
+        let Some(dragged) = self.draggable(target) else {
             return vec![];
         };
         self.pressed = None;
-        let mut acts = vec![Act::Drag { path, directory }];
+        let mut acts = vec![Act::Drag(dragged)];
         acts.extend(self.close(now));
         acts
     }

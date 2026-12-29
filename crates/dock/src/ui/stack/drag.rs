@@ -3,16 +3,35 @@
 //! stack popup spans the whole monitor) and keeps the window alive with an
 //! empty input region until `FileDropEvent::Ended` arrives.
 use gpui::{
-    App, AppContext, Context, DispatchPhase, DragMoveEvent, Empty, Entity, ExternalDragPayload,
-    FileDragPaths, FileDropEvent, InputEvent, InteractiveElement, IntoElement, Modifiers,
-    MouseButton, MouseMoveEvent, Stateful, StatefulInteractiveElement, Styled, Window, canvas,
-    point, px,
+    App, AppContext, Context, DispatchPhase, DragImage, DragMoveEvent, Empty, Entity,
+    ExternalDragPayload, FileDragPaths, FileDropEvent, InputEvent, InteractiveElement, IntoElement,
+    Modifiers, MouseButton, MouseMoveEvent, Stateful, StatefulInteractiveElement, Styled, Window,
+    canvas, point, px, size,
 };
 
 use super::{StackView, at};
+use crate::stack::view::Dragged;
 
 #[derive(Clone, Copy)]
 pub(super) struct StackDrag;
+
+/// What the platform drags: the file, with its icon centred under the
+/// pointer.
+pub(super) fn files(dragged: Dragged) -> FileDragPaths {
+    let Dragged {
+        path,
+        directory,
+        icon,
+    } = dragged;
+    let files = FileDragPaths::new([(path, directory)]);
+    match icon {
+        Some((image, side)) => {
+            let side = px(side as f32);
+            files.with_image(DragImage::new(image, size(side, side)))
+        }
+        None => files,
+    }
+}
 
 impl StackView {
     pub fn dragging(&self) -> bool {
@@ -100,10 +119,8 @@ impl StackView {
             );
         }))
         .external_drag_payload(move |_: &StackDrag, _, cx| {
-            let (path, directory) = on_payload.update(cx, |s, _| s.drag_payload.take())?;
-            Some(ExternalDragPayload::Files(FileDragPaths::new([(
-                path, directory,
-            )])))
+            let dragged = on_payload.update(cx, |s, _| s.drag_payload.take())?;
+            Some(ExternalDragPayload::Files(files(dragged)))
         })
     }
 }

@@ -2,7 +2,6 @@
 //! every click, with the fan or the grid drawn in it. It leaves the dock's
 //! own strip alone. Clicks outside close it, with its closing animation.
 //! What it does is [`View`]'s; this only turns gpui's events into calls.
-use std::path::PathBuf;
 use std::time::Instant;
 
 use gpui::{
@@ -17,7 +16,7 @@ use crate::geometry::{grid, rect};
 use crate::link::Outbox;
 use crate::model::StackRequest;
 use crate::stack::grid::GridBody;
-use crate::stack::view::{Act, Body, View};
+use crate::stack::view::{Act, Body, Dragged, View};
 
 mod drag;
 #[cfg(test)]
@@ -29,7 +28,7 @@ pub struct StackView {
     outbox: Outbox,
     focus: FocusHandle,
     placed: bool,
-    drag_payload: Option<(PathBuf, bool)>,
+    drag_payload: Option<Dragged>,
     platform_dragging: bool,
     dismissed: bool,
 }
@@ -58,8 +57,8 @@ impl StackView {
                 Act::Say(message) => self.outbox.send(&message),
                 // Clicks go through to the windows behind while it goes.
                 Act::Closing => window.set_input_region(Some(&[])),
-                Act::Drag { path, directory } => {
-                    self.drag_payload = Some((path, directory));
+                Act::Drag(dragged) => {
+                    self.drag_payload = Some(dragged);
                     // Not `defer_in`: that would update this view throughout.
                     let view = cx.entity();
                     window.defer(cx, move |window, cx| Self::promote_drag(&view, window, cx));

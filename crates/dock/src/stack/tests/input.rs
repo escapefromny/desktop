@@ -1,5 +1,12 @@
 //! Presses and keys on an open view.
 use super::*;
+use crate::art::Picture;
+use crate::stack::view::Dragged;
+
+fn icon_of(v: &View, item: usize, side: f64) -> Option<(Picture, f64)> {
+    let icon = v.page().items[item].icon.as_ref().expect("an icon");
+    Some((icon.image.clone(), side))
+}
 
 #[test]
 fn presses_outside_close_presses_inside_activate_on_release() {
@@ -166,10 +173,11 @@ fn dragging_a_file_or_folder_out_of_a_stack_starts_a_drag_and_closes_without_ope
     assert_eq!(
         acts,
         [
-            Act::Drag {
+            Act::Drag(Dragged {
                 path: PathBuf::from("/d/0"),
                 directory: false,
-            },
+                icon: icon_of(&v, 0, grid::ICON),
+            }),
             Act::Closing,
         ]
     );
@@ -183,10 +191,11 @@ fn dragging_a_file_or_folder_out_of_a_stack_starts_a_drag_and_closes_without_ope
     assert_eq!(
         acts,
         [
-            Act::Drag {
+            Act::Drag(Dragged {
                 path: PathBuf::from("/d/1"),
                 directory: true,
-            },
+                icon: icon_of(&v, 1, grid::ICON),
+            }),
             Act::Closing,
         ]
     );
@@ -199,10 +208,11 @@ fn dragging_a_file_or_folder_out_of_a_stack_starts_a_drag_and_closes_without_ope
     assert_eq!(
         acts,
         [
-            Act::Drag {
+            Act::Drag(Dragged {
                 path: PathBuf::from("/d/0"),
                 directory: false,
-            },
+                icon: icon_of(&v, 0, fan::ICON),
+            }),
             Act::Closing,
         ]
     );

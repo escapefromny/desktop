@@ -7,6 +7,7 @@ use std::sync::Arc;
 use super::Target;
 use super::fan::FanBody;
 use super::grid::GridBody;
+use crate::art::Picture;
 use crate::art::page::Page;
 use crate::geometry::{fan, grid};
 use crate::log;
@@ -31,12 +32,34 @@ pub enum Act {
         page: Arc<Page>,
         back: bool,
     },
-    /// Hand a file or folder drag to the platform (`directory`: true for a
-    /// folder).
-    Drag {
-        path: PathBuf,
-        directory: bool,
-    },
+    /// Hand a file or folder drag to the platform.
+    Drag(Dragged),
+}
+
+/// The file or folder a drag carries out of a stack.
+#[derive(Clone, Debug)]
+pub struct Dragged {
+    pub path: PathBuf,
+    pub directory: bool,
+    /// What goes along under the pointer, and the side it is drawn at: as
+    /// it looked in the view, upright.
+    pub icon: Option<(Picture, f64)>,
+}
+
+impl PartialEq for Dragged {
+    fn eq(&self, other: &Dragged) -> bool {
+        let Dragged {
+            path,
+            directory,
+            icon,
+        } = self;
+        let same = match (icon, &other.icon) {
+            (Some((a, m)), Some((b, n))) => Arc::ptr_eq(a, b) && m == n,
+            (None, None) => true,
+            _ => false,
+        };
+        same && *path == other.path && *directory == other.directory
+    }
 }
 
 impl PartialEq for Act {
@@ -56,16 +79,7 @@ impl PartialEq for Act {
                     back: c,
                 },
             ) => t == u && Arc::ptr_eq(p, q) && b == c,
-            (
-                Act::Drag {
-                    path: a,
-                    directory: d1,
-                },
-                Act::Drag {
-                    path: b,
-                    directory: d2,
-                },
-            ) => a == b && d1 == d2,
+            (Act::Drag(a), Act::Drag(b)) => a == b,
             _ => false,
         }
     }
