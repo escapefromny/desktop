@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use async_channel::Sender;
-use gpui::{div, prelude::*, px, rgba, Context, Entity, Font, Task, Window, WindowHandle, WindowTextSystem};
+use gpui::{div, prelude::*, px, rgba, App, Context, Entity, Font, Task, Window, WindowHandle, WindowTextSystem};
 use jiff::civil::Weekday;
 
 use super::menu::{self, MenuView};
@@ -30,9 +30,17 @@ use crate::{run, system};
 pub mod art;
 mod news;
 mod pointer;
+#[cfg(test)]
+mod tests;
 mod titles;
 
 pub use pointer::listen;
+
+/// How wide and tall the screen is below the bar in `window`.
+fn below(window: &Window, cx: &App) -> (f32, f32) {
+    let tall = window.display(cx).map_or(1000.0, |d| f32::from(d.bounds().size.height)) - BAR;
+    (f32::from(window.bounds().size.width), tall)
+}
 
 pub struct Bar {
     pub track: Track,
@@ -239,6 +247,12 @@ impl Bar {
     /// `main`: in the bar's window, not the popup.
     fn press(&mut self, p: Spot, main: bool, window: &mut Window, cx: &mut Context<Self>) {
         let was = self.track.title().is_some();
+        if main && self.popup.is_none() {
+            // A menu whose rows are known is laid out by the press itself.
+            let (wide, tall) = below(window, cx);
+            // Some space at the edges for the shadow.
+            self.track.set_room(rect(START, BAR + DROP, wide - 2.0 * START, tall - 4.0 * DROP));
+        }
         let effect = self.track.press(p);
         if main && !was && self.track.title().is_none() {
             // Nothing there to press, so drag the window by it.
@@ -251,18 +265,10 @@ impl Bar {
             // The popup of a menu still fading serves this one.
             self.leaving = None;
             if main && self.popup.is_none() {
-                self.open_popup(window, cx);
+                menu::open(cx.entity(), below(window, cx), window, cx);
             }
         }
         self.apply(effect, cx);
-    }
-
-    fn open_popup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let wide = f32::from(window.bounds().size.width);
-        let tall = window.display(cx).map_or(1000.0, |d| f32::from(d.bounds().size.height)) - BAR;
-        // Some space at the edges for the shadow.
-        self.track.set_room(rect(START, BAR + DROP, wide - 2.0 * START, tall - 4.0 * DROP));
-        menu::open(cx.entity(), (wide, tall), window, cx);
     }
 
     /// The popup is up; when it goes for any reason, so does the menu.
