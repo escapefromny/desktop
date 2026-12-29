@@ -1,0 +1,20 @@
+[package]
+name = "hauk"
+description = "Lets apps on Wayland say where a window's menu is, from inside GNOME Shell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The workspace lints, except that this crate is FFI into GNOME Shell: the
+# crate root allows `unsafe_code` and the pure modules deny it again.
+[lints]
+workspace = true
+
+[lib]
+name = "hauk"
+crate-type = ["cdylib"]
+
+# No dependencies: this runs in the compositor, so it is as little as it can
+# be. What it calls is declared by hand (src/ffi.rs).
+[dependencies]

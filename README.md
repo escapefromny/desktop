@@ -9,6 +9,7 @@ file is cabbie's README.
 | `crates/snake/` | snake, the daemon (menus, borders, dock services): package `escapefromny`, binary `snake` |
 | `crates/cabbie*/` | cabbie's crates (see Crates below) |
 | `crates/gtk4-menus/` | the GTK 4 menus GIO module, an install option (see GTK 4 menus below) |
+| `crates/hauk/` | hauk, which GNOME Shell loads so that Chrome, Electron and Qt apps on Wayland can say where their menus are ([README](crates/hauk/README.md)) |
 | `extension/` | the GNOME Shell extension (TypeScript), with its own justfile for building and testing |
 | `install/` | the one installer, for snake, the extension, the data snapshot and the Mac keys ([install/README.md](install/README.md)) |
 | `crates/install-tests/` | the installer's tests |
