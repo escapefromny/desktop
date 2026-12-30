@@ -9,7 +9,7 @@ use async_channel::{Receiver, Sender};
 use common::{connect, Bus};
 use efnyui::menu::field::Secret;
 use efny_menubar::net::{Net, Wired};
-use efny_menubar::wifi::{nm, Link, Lock, Network, Wifi, Wish};
+use efny_menubar::wifi::{join, nm, Link, Lock, Network, Wifi, Wish};
 use zbus::blocking::{connection::Builder, Connection};
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 
@@ -55,6 +55,14 @@ struct World {
     turn: u32,
     /// The cable's state, and how far it reaches.
     cable: (u32, u32),
+    /// The saved connection in use.
+    of: Option<OwnedObjectPath>,
+    /// When each saved connection was last up; 0 if it has only failed.
+    stamps: HashMap<OwnedObjectPath, u64>,
+    /// Attempts go no further by themselves.
+    held: bool,
+    /// Saved connections do not say what their settings are.
+    mute: bool,
 }
 
 type Shared = Arc<Mutex<World>>;
@@ -120,13 +128,37 @@ impl World {
 
     /// Joins as NetworkManager does: a wrong password shows for a moment,
     /// and then the connection is gone.
-    fn join(&mut self, point: &OwnedObjectPath, password: Option<&str>) -> bool {
+    fn join(&mut self, saved: OwnedObjectPath, point: &OwnedObjectPath, password: Option<&str>) -> bool {
+        self.of = Some(saved);
         self.using = (0..self.points.len()).find(|i| point_path(*i) == *point);
         let open = self.points[self.using.unwrap()].2 == 0;
         let right = open || password == Some(RIGHT);
         self.state = (50, 0);
         self.turn += 1;
         right
+    }
+
+    /// Moves the device on, stamping the saved connection as NetworkManager
+    /// does: with the time on coming up and on going down from there, and with
+    /// 0 on failing if it has no stamp.
+    fn moved(&mut self, state: (u32, u32)) {
+        if let Some(of) = &self.of {
+            if (self.state.0 == 100) != (state.0 == 100) {
+                self.stamps.insert(of.clone(), 1_700_000_000);
+            } else if state.0 == 120 {
+                self.stamps.entry(of.clone()).or_insert(0);
+            }
+        }
+        self.state = state;
+        if state.0 < 40 {
+            self.using = None;
+        }
+    }
+
+    /// Ends the attempt or the connection, leaving the device in this state.
+    fn end(&mut self, state: (u32, u32)) {
+        self.turn += 1;
+        self.moved(state);
     }
 }
 
@@ -137,13 +169,10 @@ fn later(shared: &Shared, bus: &Connection, right: bool, turn: u32) {
         for (wait, state) in steps {
             std::thread::sleep(Duration::from_millis(*wait));
             let mut w = shared.lock().unwrap();
-            if w.turn != turn {
+            if w.turn != turn || w.held {
                 return;
             }
-            w.state = *state;
-            if state.0 < 40 {
-                w.using = None;
-            }
+            w.moved(*state);
             drop(w);
             say(&bus);
         }
@@ -163,7 +192,7 @@ impl Manager {
     ) -> OwnedObjectPath {
         let mut w = self.0.lock().unwrap();
         let password = w.saved.iter().find(|s| s.0 == saved).and_then(|s| s.2.clone());
-        let right = w.join(&point, password.as_deref());
+        let right = w.join(saved, &point, password.as_deref());
         w.log.push("activate".into());
         later(&self.0, &bus.clone().into(), right, w.turn);
         path(ACTIVE)
@@ -175,9 +204,9 @@ impl Manager {
         let mut w = self.0.lock().unwrap();
         let given = |key: &str| settings.get("802-11-wireless-security").and_then(|s| String::try_from(s.get(key)?.try_clone().unwrap()).ok());
         let (password, way) = (given("psk"), given("key-mgmt").unwrap_or_default());
-        let right = w.join(&point, password.as_deref());
         w.made += 1;
         let made = path(&format!("/org/freedesktop/NetworkManager/Settings/{}", 100 + w.made));
+        let right = w.join(made.clone(), &point, password.as_deref());
         let name = w.points[w.using.unwrap()].0.to_string();
         w.saved.push((made.clone(), name, password));
         w.log.push(format!("add {way}"));
@@ -187,8 +216,7 @@ impl Manager {
 
     fn deactivate_connection(&self, _active: OwnedObjectPath) {
         let mut w = self.0.lock().unwrap();
-        (w.using, w.state) = (None, (30, 39));
-        w.turn += 1;
+        w.end((30, 39));
         w.log.push("deactivate".into());
     }
 
@@ -252,15 +280,21 @@ struct Saved(Shared, OwnedObjectPath);
 
 #[zbus::interface(name = "org.freedesktop.NetworkManager.Settings.Connection")]
 impl Saved {
-    fn get_settings(&self) -> Settings {
+    fn get_settings(&self) -> zbus::fdo::Result<Settings> {
         let w = self.0.lock().unwrap();
+        if w.mute {
+            return Err(zbus::fdo::Error::Failed("no answer".into()));
+        }
         let name = w.saved.iter().find(|s| s.0 == self.1).map(|s| s.1.clone()).unwrap_or_default();
+        // A stamp of 0 is left out, as NetworkManager does.
+        let stamp = w.stamps.get(&self.1).filter(|t| **t != 0).map(|t| ("timestamp", value(*t)));
         // Never with the password.
-        HashMap::from([
+        Ok(HashMap::from([
+            ("connection".into(), props(stamp.into_iter().collect())),
             ("802-11-wireless".into(), props(vec![("ssid", value(name.into_bytes()))])),
             ("802-11-wireless-security".into(), props(vec![("key-mgmt", value("wpa-psk"))])),
             ("ipv4".into(), props(vec![("method", value("auto"))])),
-        ])
+        ]))
     }
 
     fn update(&self, settings: Settings) {
@@ -283,7 +317,7 @@ struct Test {
     nm: Connection,
     wish: Sender<Wish>,
     heard: Receiver<Net>,
-    _bus: Bus,
+    bus: Bus,
 }
 
 fn test() -> Test {
@@ -299,6 +333,10 @@ fn test() -> Test {
         made: 0,
         turn: 0,
         cable: (20, 0),
+        of: None,
+        stamps: HashMap::new(),
+        held: false,
+        mute: false,
     }));
     let mut nm = Builder::address(bus.1.as_str()).unwrap()
         .serve_at("/org/freedesktop", All(world.clone())).unwrap()
@@ -314,7 +352,7 @@ fn test() -> Test {
     let (wish, wishes) = async_channel::unbounded();
     let (tell, heard) = async_channel::unbounded();
     nm::start(|| connect(&bus.1), wishes, move |w| tell.send_blocking(w).is_ok()).unwrap();
-    Test { world, nm, wish, heard, _bus: bus }
+    Test { world, nm, wish, heard, bus }
 }
 
 impl Test {
@@ -348,6 +386,20 @@ impl Test {
 
     fn log(&self) -> Vec<String> {
         std::mem::take(&mut self.world.lock().unwrap().log)
+    }
+
+    /// Joins `cafe` here, the stand-in going only where `look` takes it: that
+    /// is run each time the join asks whether it is still wanted, so between
+    /// one look at NetworkManager and the next.
+    fn join_cafe(&self, look: impl Fn(&Connection) -> bool) -> Result<(), join::Failed> {
+        self.world.lock().unwrap().held = true;
+        let bus = self.bus.connect();
+        join::join(&bus, b"cafe", Some(&Secret(RIGHT.into())), || look(&bus)).unwrap()
+    }
+
+    /// The networks that are saved.
+    fn saved(&self) -> Vec<String> {
+        self.world.lock().unwrap().saved.iter().map(|s| s.1.clone()).collect()
     }
 }
 
@@ -390,6 +442,74 @@ fn joins_with_a_password_and_leaves() {
     t.join("wpa3", Some(RIGHT));
     t.until(up("wpa3"));
     assert_eq!(t.log(), ["add sae"]);
+}
+
+#[test]
+fn a_network_that_came_up_unseen_is_kept_on_leaving() {
+    let t = test();
+    let result = t.join_cafe(|bus| {
+        t.world.lock().unwrap().moved((100, 0));
+        bus.call_method(Some(NM), ROOT, Some(NM), "DeactivateConnection", &path(ACTIVE)).unwrap();
+        false
+    });
+    assert_eq!(result, Err(join::Failed::Dropped));
+    assert_eq!(t.log(), ["add wpa-psk", "deactivate"]);
+    assert_eq!(t.saved(), ["home", "cafe"]);
+}
+
+#[test]
+fn a_network_that_came_up_unseen_is_kept_on_switching() {
+    let t = test();
+    let result = t.join_cafe(|bus| {
+        {
+            let mut w = t.world.lock().unwrap();
+            w.moved((100, 0));
+            w.held = false;
+        }
+        assert_eq!(join::join(bus, b"Park", None, || true).unwrap(), Ok(()));
+        false
+    });
+    assert_eq!(result, Err(join::Failed::Dropped));
+    assert_eq!(t.log(), ["add wpa-psk", "add "]);
+    assert_eq!(t.saved(), ["home", "cafe", "Park"]);
+}
+
+#[test]
+fn a_network_that_came_and_went_unseen_is_kept() {
+    let t = test();
+    let result = t.join_cafe(|_| {
+        let mut w = t.world.lock().unwrap();
+        w.moved((100, 0));
+        w.end((30, 39));
+        true
+    });
+    assert_eq!(result, Err(join::Failed::Because("Couldn’t Join")));
+    assert_eq!(t.log(), ["add wpa-psk", "deactivate"]);
+    assert_eq!(t.saved(), ["home", "cafe"]);
+}
+
+#[test]
+fn a_network_left_before_it_came_up_is_forgotten() {
+    let t = test();
+    let result = t.join_cafe(|bus| {
+        bus.call_method(Some(NM), ROOT, Some(NM), "DeactivateConnection", &path(ACTIVE)).unwrap();
+        false
+    });
+    assert_eq!(result, Err(join::Failed::Dropped));
+    assert_eq!(t.log(), ["add wpa-psk", "deactivate", "delete"]);
+    assert_eq!(t.saved(), ["home"]);
+}
+
+#[test]
+fn a_network_is_kept_when_there_is_no_telling_whether_it_came_up() {
+    let t = test();
+    let result = t.join_cafe(|_| {
+        t.world.lock().unwrap().mute = true;
+        false
+    });
+    assert_eq!(result, Err(join::Failed::Dropped));
+    assert_eq!(t.log(), ["add wpa-psk"]);
+    assert_eq!(t.saved(), ["home", "cafe"]);
 }
 
 #[test]

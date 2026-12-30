@@ -108,8 +108,16 @@ fn wait(bus: &Connection, card: &OwnedObjectPath, active: &OwnedObjectPath, want
     Err(NO)
 }
 
+/// Whether NetworkManager says that `saved` has never been up. It stamps a
+/// saved connection the moment it comes up, so this holds however briefly that
+/// was. With no answer it is not said: a password that works is worse to lose
+/// than one that does not is to keep.
+fn never_up(bus: &Connection, saved: &OwnedObjectPath) -> bool {
+    view::settings(bus, saved).is_ok_and(|s| s.get("connection").and_then(|c| get::<u64>(c, "timestamp")).unwrap_or(0) == 0)
+}
+
 /// Joins `ssid`, for as long as `wanted` says so. What it saved for a network
-/// that it could not join is removed again.
+/// that never came up is removed again.
 pub fn join(bus: &Connection, ssid: &[u8], password: Option<&Secret>, wanted: impl Fn() -> bool) -> zbus::Result<Result<(), Failed>> {
     let objects = view::objects(bus)?;
     let mut saved = Saved::default();
@@ -122,7 +130,7 @@ pub fn join(bus: &Connection, ssid: &[u8], password: Option<&Secret>, wanted: im
             // Or it would go on asking for a password elsewhere.
             let _ = bus.call_method(Some(NM), ROOT, Some(NM), "DeactivateConnection", &going.active);
         }
-        if let Some(made) = going.made {
+        if let Some(made) = going.made.filter(|made| never_up(bus, made)) {
             let _ = bus.call_method(Some(NM), &made, Some(SAVED), "Delete", &());
         }
     }
