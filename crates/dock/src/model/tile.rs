@@ -57,7 +57,7 @@ impl Default for Pictures {
     fn default() -> Pictures {
         Pictures {
             icons: icons::cache(),
-            faces: Cache::new(64),
+            faces: Cache::new(64, icons::SPARE, |(_, icon)| icons::alone(icon)),
         }
     }
 }

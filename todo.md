@@ -313,6 +313,14 @@ toggle autohide off during `hiding` (a slide-in must be seen) and change
   the first pinned (or running) app"; a recent app can lead too. Code and
   schema text are right (17a0920); no history rewrite.
 
+### Dock program (`crates/dock`)
+
+**Every stack's page is kept drawn while it is closed (memory audit, 2026-12-30)**
+`crates/dock/src/model/dock.rs` (`pages`): all labels as bitmaps, about 35 KiB
+an item at scale 2, so 33 MiB for a 1000-item grid. Drawing them when the
+stack opens would save that and could make opening slower. Fix only if big
+stacks turn out common; then draw the rows in view first.
+
 ### Clock on the right (loop clock-r1 review leftovers)
 
 **Clock: REVIEW-V1 nits (V1-01..V1-03; no concrete trigger)**

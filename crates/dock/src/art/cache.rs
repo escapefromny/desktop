@@ -1,5 +1,6 @@
 //! A small cache that forgets what it has not used for longest, so a
-//! session of changing folders and thumbnails cannot grow it.
+//! session of changing folders and thumbnails cannot grow it: so many
+//! values, and so much memory held by the cache alone.
 use std::collections::HashMap;
 use std::hash::Hash;
 
@@ -7,14 +8,21 @@ use std::hash::Hash;
 pub struct Cache<K, V> {
     map: HashMap<K, (V, u64)>,
     cap: usize,
+    room: usize,
+    alone: fn(&V) -> usize,
     tick: u64,
 }
 
 impl<K: Hash + Eq + Clone, V: Clone> Cache<K, V> {
-    pub fn new(cap: usize) -> Cache<K, V> {
+    /// Keeps at most `cap` values, and of those that only the cache still
+    /// holds, `room` bytes. `alone`: how many bytes would go with a value,
+    /// 0 while something else holds it too.
+    pub fn new(cap: usize, room: usize, alone: fn(&V) -> usize) -> Cache<K, V> {
         Cache {
             map: HashMap::new(),
             cap: cap.max(1),
+            room,
+            alone,
             tick: 0,
         }
     }
@@ -35,14 +43,28 @@ impl<K: Hash + Eq + Clone, V: Clone> Cache<K, V> {
             return v.clone();
         }
         let v = make();
-        if !self.map.contains_key(&key) && self.map.len() >= self.cap {
-            let oldest = self.map.iter().min_by_key(|(_, (_, used))| *used);
-            if let Some(k) = oldest.map(|(k, _)| k.clone()) {
-                self.map.remove(&k);
-            }
-        }
         self.map.insert(key, (v.clone(), self.tick));
+        while self.map.len() > self.cap && self.forget(|_| true) {}
+        while self.spare() > self.room && self.forget(|bytes| bytes > 0) {}
         v
+    }
+
+    /// The bytes only the cache holds.
+    pub fn spare(&self) -> usize {
+        self.map.values().map(|(v, _)| (self.alone)(v)).sum()
+    }
+
+    /// Forgets what was used longest ago of the values whose [`alone`]
+    /// bytes are `such`; false when there is none.
+    ///
+    /// [`alone`]: Cache::new
+    fn forget(&mut self, such: impl Fn(usize) -> bool) -> bool {
+        let those = self.map.iter().filter(|(_, (v, _))| such((self.alone)(v)));
+        let oldest = those.min_by_key(|(_, (_, used))| *used);
+        let Some(key) = oldest.map(|(k, _)| k.clone()) else {
+            return false;
+        };
+        self.map.remove(&key).is_some()
     }
 
     /// The value for `key`, made with `make` when it is not there.

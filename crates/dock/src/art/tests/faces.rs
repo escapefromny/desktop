@@ -11,7 +11,7 @@ fn sizes_are_bounded() {
 
 #[test]
 fn a_cache_forgets_what_it_used_longest_ago() {
-    let mut c: Cache<u32, u32> = Cache::new(2);
+    let mut c: Cache<u32, u32> = Cache::new(2, 0, |_| 0);
     assert_eq!(c.get_or(1, || 10), 10);
     assert_eq!(c.get_or(2, || 20), 20);
     assert_eq!(c.get_or(1, || 99), 10, "kept");
@@ -23,6 +23,71 @@ fn a_cache_forgets_what_it_used_longest_ago() {
     assert_eq!(c.len(), 2);
     assert_eq!(c.get_or(2, || 21), 21, "2 was the oldest, so it went");
     assert!(!c.is_empty());
+}
+
+#[test]
+fn a_cache_keeps_only_so_much_that_nothing_else_holds() {
+    use std::sync::Arc;
+    type Value = Arc<Vec<u8>>;
+    let alone = |v: &Value| {
+        if Arc::strong_count(v) == 1 {
+            v.len()
+        } else {
+            0
+        }
+    };
+    let mut c: Cache<u32, Value> = Cache::new(100, 25, alone);
+    let ten = || Arc::new(vec![0; 10]);
+    // All shown, as a page's are while it is made: none goes, so making it
+    // again reads nothing.
+    let shown: Vec<Value> = (0..10).map(|i| c.get_or(i, ten)).collect();
+    assert_eq!((c.len(), c.spare()), (10, 0));
+    for (i, v) in shown.iter().enumerate() {
+        let again = c.get_or(i as u32, || panic!("{i} was forgotten"));
+        assert!(Arc::ptr_eq(&again, v));
+    }
+    // Shown no more: the next new one makes room, longest unused first.
+    let still = shown[0].clone();
+    drop(shown);
+    assert_eq!(c.spare(), 90);
+    drop(c.get_or(10, ten));
+    assert_eq!((c.len(), c.spare()), (4, 30), "0 is shown, 10 is new");
+    let kept = |c: &mut Cache<u32, Value>, k| {
+        let mut made = false;
+        let v = c.get_if(
+            k,
+            |_| true,
+            || {
+                made = true;
+                Arc::new(vec![])
+            },
+        );
+        drop(v);
+        !made
+    };
+    assert!(kept(&mut c, 0) && kept(&mut c, 8) && kept(&mut c, 9) && kept(&mut c, 10));
+    assert!(!kept(&mut c, 1));
+    drop(still);
+    // One larger than the room is kept while it is shown.
+    let big = c.get_or(20, || Arc::new(vec![0; 1000]));
+    assert!(Arc::ptr_eq(&big, &c.get_or(20, ten)));
+}
+
+#[test]
+fn icons_no_longer_shown_are_forgotten_by_size() {
+    let s = Scratch::new("spare");
+    let mut c = icons::cache();
+    let px = icons::MAX_PX;
+    let each = (px * px * 4) as usize;
+    let room = icons::SPARE / each;
+    // An SVG, as it is drawn that large faster than a PNG is resized.
+    let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>"#;
+    for i in 0..room + 2 {
+        let path = s.file(&format!("{i}.svg"), svg);
+        assert!(icons::cached(&mut c, &path, px, false).is_some());
+    }
+    assert!(c.spare() <= icons::SPARE + each, "{}", c.spare());
+    assert!(c.len() <= room + 1, "{}", c.len());
 }
 
 fn layer(icon: &str, size: f64) -> Layer {

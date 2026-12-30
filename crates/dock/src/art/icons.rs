@@ -1,6 +1,7 @@
 //! Icons from the paths the host sends, at the size they are drawn, maybe
 //! normalized (`dock-icon-normalize-skip`).
 use std::path::Path;
+use std::sync::Arc;
 use std::time::SystemTime;
 
 use super::cache::Cache;
@@ -17,6 +18,11 @@ pub struct Icon {
 
 /// Icons a loader keeps: more than a dock and a big stack show at once.
 pub const CACHE: usize = 1500;
+
+/// The most memory a loader's pictures take that nothing shows any more,
+/// kept in case they are shown again: a folder of 200 thumbnails is 20 MB at
+/// scale 2, and 1500 of them would be 150, or 375 of the tiles' size.
+pub const SPARE: usize = 32 * 1024 * 1024;
 
 /// The largest square an icon is drawn into, in pixels.
 pub const MAX_PX: u32 = 1024;
@@ -64,7 +70,16 @@ pub fn stamp(path: &str) -> Option<Stamp> {
 pub type Icons = Cache<(String, u32, bool), (Option<Stamp>, Option<Icon>)>;
 
 pub fn cache() -> Icons {
-    Cache::new(CACHE)
+    Cache::new(CACHE, SPARE, |(_, icon)| alone(icon))
+}
+
+/// The bytes of a picture that only its cache holds: 0 for one that a tile
+/// or a page shows, which forgetting it would not free.
+pub fn alone(icon: &Option<Icon>) -> usize {
+    match icon {
+        Some(i) if Arc::strong_count(&i.image) == 1 => i.image.as_bytes(0).map_or(0, <[u8]>::len),
+        _ => 0,
+    }
 }
 
 /// The side, in pixels, of a picture `logical` wide at `scale`.
@@ -132,7 +147,7 @@ pub fn load(path: &str, px: u32, normalize: bool) -> Option<Icon> {
 /// [`load`] through `cache`, reloaded when the file's [`Stamp`] on disk
 /// changes. An empty path is `None` without touching the cache, and a path
 /// too long to load is not kept: the cache holds at most [`CACHE`] paths of
-/// at most [`MAX_PATH`] bytes.
+/// at most [`MAX_PATH`] bytes, and [`SPARE`] bytes of pictures not shown.
 pub fn cached(cache: &mut Icons, path: &str, px: u32, normalize: bool) -> Option<Icon> {
     if path.is_empty() {
         return None;
