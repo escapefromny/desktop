@@ -2,8 +2,8 @@
  * Where the program's dock is on the screen, as far as the host needs to
  * know: the strip it reserves, where its window goes, the part of the
  * screen that is the dock's (`reach`: the overview lets go of its grab
- * only there), what the program is told of the screen, and where a pinned
- * app dropped at a point lands. Pure.
+ * only there), where a tile's icon is, what the program is told of the
+ * screen, and where a pinned app dropped at a point lands. Pure.
  */
 
 import type {Rect} from './geometry.js';
@@ -53,6 +53,21 @@ export function reachOf(frame: Rect | null, tiles: readonly Pick<Tile, 'kind'>[]
     const reserved = reservedFor(iconSize);
     const height = magnified ? reserved + Math.max(0, magnification - iconSize) : reserved;
     return {x: frame.x + (frame.width - width) / 2, y: frame.y + frame.height - height, width, height};
+}
+
+/**
+ * Where the icon of the tile `key` is on the screen with the dock at rest
+ * in `reach` (`reachOf`, not magnified), in whole px. Null without a dock
+ * window or such a tile.
+ */
+export function iconRect(reach: Rect | null, tiles: readonly Pick<Tile, 'kind' | 'key'>[], key: string,
+    iconSize = ICON): Rect | null {
+    const i = tiles.findIndex(t => t.key === key);
+    if (!reach || i < 0) return null;
+    // The dock's width up to the tile holds both paddings: one too many.
+    const x = reach.x + dockWidth(tiles.slice(0, i), iconSize) - PADDING + GAP / 2;
+    const y = reach.y + reach.height - EDGE_MARGIN - PADDING - iconSize;
+    return {x: Math.round(x), y: Math.round(y), width: iconSize, height: iconSize};
 }
 
 /** Whether (x, y) is in `r` (left and top edges in, right and bottom out). */

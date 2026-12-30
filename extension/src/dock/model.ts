@@ -36,6 +36,11 @@ export interface AppFacts {
     recent?: readonly string[];
 }
 
+/** The key of an app's tile. */
+export function appKey(appId: string): string {
+    return `app:${appId}`;
+}
+
 /**
  * Running apps that are not pinned, in a stable order: the order of the
  * last list with apps that stopped dropped and newly running apps
@@ -68,7 +73,7 @@ export function buildItems(facts: AppFacts, runningOrder: readonly string[], sho
     const addApp = (appId: string, pinned: boolean) => {
         if (shown.has(appId)) return;
         shown.add(appId);
-        items.push({kind: 'app', key: `app:${appId}`, appId, pinned, running: live.has(appId)});
+        items.push({kind: 'app', key: appKey(appId), appId, pinned, running: live.has(appId)});
     };
     for (const id of facts.favorites) addApp(id, true);
     for (const id of runningOrder) addApp(id, false);

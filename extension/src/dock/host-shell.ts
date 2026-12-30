@@ -3,8 +3,8 @@
  * shared supervisor (`../program/supervisor.js`), tells it what to show
  * (`content-shell.ts`) and where (`window-shell.ts`), carries out what it
  * is asked (`actions-shell.ts`, after `checks.ts`), and makes the dock
- * work in the overview (`overview-host.ts`, `drag-shell.ts`). Every run
- * gets the whole state when it matches the handshake and starts with
+ * work in the overview (`overview-host.ts`, `drag-shell.ts`) and windows
+ * minimize into it (`minimize-shell.ts`). Every run gets the whole state when it matches the handshake and starts with
  * nothing open.
  *
  * `onGaveUp` hears, at most once, that the program is missing, does not
@@ -26,6 +26,7 @@ import {DockActions} from './actions-shell.js';
 import {Sent} from './checks.js';
 import {DockContent} from './content-shell.js';
 import {DockDrag} from './drag-shell.js';
+import {DockMinimize} from './minimize-shell.js';
 import {DockInOverview} from './overview-host.js';
 import {PROGRAM_PATH} from './program.js';
 import type {HostMessage} from './protocol-host.js';
@@ -66,7 +67,11 @@ export function startProcessDock(settings: Gio.Settings, onGaveUp: (reason: stri
         };
 
         let actions: DockActions | null = null;
-        const content = new DockContent(settings, send, app => actions?.launched(app), logs);
+        let minimize: DockMinimize | null = null;
+        const content = new DockContent(settings, m => {
+            send(m);
+            if (m.type === 'tiles') minimize?.sync();
+        }, app => actions?.launched(app), logs);
         made.push(() => content.destroy());
         const a = new DockActions(settings, content, send, logs);
         actions = a;
@@ -76,10 +81,14 @@ export function startProcessDock(settings: Gio.Settings, onGaveUp: (reason: stri
         const placement = new DockPlacement({
             screen: screen => send({type: 'screen', ...screen}),
             window: win => overview?.window(win),
+            placed: () => minimize?.sync(),
         }, logs, content.config().iconSize);
         made.push(() => placement.destroy());
         const sizeChanged = settings.connect(`changed::${ICON_SIZE_KEY}`,
-            logs.guard('failed:icon-size', 'following dock-icon-size', () => placement.setIconSize(content.config().iconSize)));
+            logs.guard('failed:icon-size', 'following dock-icon-size', () => {
+                placement.setIconSize(content.config().iconSize);
+                minimize?.sync();
+            }));
         made.push(() => settings.disconnect(sizeChanged));
         const reach = (magnified: boolean) => {
             const cfg = content.config();
@@ -104,6 +113,11 @@ export function startProcessDock(settings: Gio.Settings, onGaveUp: (reason: stri
             gap: place => send({type: 'gap', place}),
         }, logs);
         made.push(() => drag.destroy());
+        const min = new DockMinimize({
+            reach: () => reach(false), tiles: () => content.tiles, iconSize: () => content.config().iconSize,
+        }, logs);
+        minimize = min;
+        made.push(() => min.destroy());
         const showing = Main.overview.connect('showing',
             logs.guard('overview:showing', 'closing for the overview', () => send({type: 'close'})));
         made.push(() => Main.overview.disconnect(showing));

@@ -1,4 +1,5 @@
 // A right click on the dock, beside the bar: their menus are the same ones.
+// And a window minimizes into its tile there.
 import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -29,10 +30,31 @@ export async function runDock(t, texts, all, sleep, until) {
     while (x < width / 2 && !await right(x))
         x += 20;
     t._check('a right click on the dock opens a menu', popups().length === 1, `at ${x}`);
+    // That was on the app's tile: the icon, or half the gap beside it.
+    const [aimed, tile] = texts()[0].get_icon_geometry();
+    t._check('the window knows its tile', aimed && x >= tile.x - 3 && x <= tile.x + tile.width + 3 && y > tile.y && y < tile.y + tile.height,
+        aimed ? [x, y, tile.x, tile.y, tile.width, tile.height] : 'no icon geometry');
     await sleep(300);
     await t._shot('dock-1-menu');
     await t._key(Clutter.KEY_Escape);
     t._check('Escape closes it', await until(() => popups().length === 0, 1500));
+
+    const actor = texts()[0].get_compositor_private();
+    const ends = [];
+    const watch = global.window_manager.connect_after('minimize', (_wm, a) => {
+        if (a !== actor) return;
+        for (const p of ['x', 'y', 'scale-x'])
+            ends.push(a.get_transition(p)?.get_interval().peek_final_value() ?? null);
+    });
+    const wide = actor.width;
+    texts()[0].minimize();
+    await until(() => ends.length > 0, 1500);
+    global.window_manager.disconnect(watch);
+    t._check('minimizing goes into the tile', aimed && ends[0] === tile.x && ends[1] === tile.y && Math.abs(ends[2] * wide - tile.width) < 1, ends);
+    await sleep(600);
+    texts()[0].unminimize();
+    texts()[0].activate(global.get_current_time());
+    await sleep(600);
 
     // Options by its name, and into its flyout.
     await right(x);

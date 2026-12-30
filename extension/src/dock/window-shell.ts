@@ -31,6 +31,8 @@ export interface PlacementEvents {
     screen(screen: Screen): void;
     /** One of the program's windows was adopted (the dock) or seen (a popup). */
     window(win: Meta.Window): void;
+    /** The dock's window may be somewhere else or another size now, or is gone. */
+    placed(): void;
 }
 
 const rectOf = (r: {x: number; y: number; width: number; height: number}): Rect =>
@@ -142,6 +144,7 @@ export class DockPlacement {
         this.#dock = null;
         if (!dock) return;
         for (const id of dock.ids) dock.win.disconnect(id);
+        this.#events.placed();
     }
 
     #popupGone(win: Meta.Window): void {
@@ -162,6 +165,7 @@ export class DockPlacement {
         const frame = win.get_frame_rect();
         const at = windowPlace(rectOf(m), frame);
         if (frame.x !== at.x || frame.y !== at.y) win.move_frame(false, at.x, at.y);
+        this.#events.placed();
     }
 
     #layout(): void {
