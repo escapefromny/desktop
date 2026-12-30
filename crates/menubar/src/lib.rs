@@ -27,7 +27,6 @@ pub mod settings;
 pub mod slider;
 pub mod sound;
 pub mod system;
-pub mod thrift;
 pub mod track;
 pub mod tray;
 pub mod ui;

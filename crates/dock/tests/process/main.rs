@@ -92,6 +92,31 @@ fn only_hello(out: &Output) {
     assert!(stdout.ends_with('\n'));
 }
 
+/// glibc's thread pools are most of what an idle dock takes
+/// (`efnyui::thrift`): it runs with few of them, unless told how many.
+#[cfg(target_os = "linux")]
+#[test]
+fn runs_with_few_memory_pools_unless_told() {
+    use efnyui::thrift::POOLS;
+    use std::io::{BufRead, BufReader};
+    let s = Scratch::new("pools");
+    for (given, runs_with) in [(None, "2"), (Some("7"), "7")] {
+        let env: Vec<_> = given.iter().map(|n| (POOLS, *n)).collect();
+        let mut child = dock(&s, &[], &env).spawn().unwrap();
+        // Its hello comes from the program that has started again.
+        let mut out = BufReader::new(child.stdout.take().unwrap());
+        out.read_line(&mut String::new()).unwrap();
+        let environ = std::fs::read(format!("/proc/{}/environ", child.id())).unwrap();
+        drop(child.stdin.take());
+        finish(child);
+        let want = format!("{POOLS}={runs_with}");
+        assert!(
+            environ.split(|b| *b == 0).any(|v| v == want.as_bytes()),
+            "not {want}"
+        );
+    }
+}
+
 #[test]
 fn version_prints_one_line_and_starts_nothing() {
     let s = Scratch::new("version");

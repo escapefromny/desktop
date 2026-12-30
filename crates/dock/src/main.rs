@@ -15,9 +15,12 @@ use efny_dock::protocol::{LineReader, OUTBOX_LEN};
 use efny_dock::{art, log, ui};
 
 fn main() -> ExitCode {
-    let epoch = Instant::now();
     match cli::parse(std::env::args_os().skip(1)) {
-        Ok(Command::Run) => ExitCode::from(run(epoch)),
+        Ok(Command::Run) => {
+            // Before the clock, the hello and any thread.
+            efnyui::thrift::start(|m| log::line(m));
+            ExitCode::from(run(Instant::now()))
+        }
         Ok(Command::Version) => {
             let mut out = io::stdout();
             match writeln!(out, "{}", cli::version()).and_then(|()| out.flush()) {

@@ -1,15 +1,14 @@
 //! Keeps the memory small. glibc gives threads pools of their own to take
-//! memory from, up to eight for every core, and each takes 2 MB at once. The
-//! bar has many threads that do next to nothing, and that came to 300 MB.
-//! It reads how many there may be only as a program starts, so the bar
+//! memory from, up to eight for every core, and each takes 2 MB at once. gpui
+//! starts a thread for every core that does next to nothing, and that came to
+//! 300 MB in the menu bar and half of what the dock took.
+//! glibc reads how many there may be only as a program starts, so the program
 //! starts itself again with the answer.
 use std::ffi::OsStr;
 use std::os::unix::process::CommandExt;
 use std::process::Command;
 
-use crate::log;
-
-/// Not for the programs the bar starts, which have use for more.
+/// Not for the programs ours start, which have use for more.
 pub const POOLS: &str = "MALLOC_ARENA_MAX";
 /// Enough that two busy threads do not wait for each other.
 const FEW: &str = "2";
@@ -25,12 +24,13 @@ fn again(program: &OsStr, args: impl Iterator<Item = std::ffi::OsString>, said: 
 }
 
 /// Call it first of all, before there are threads. It is the same process
-/// after, with the same files open; if it cannot be, the bar goes on as it is.
-pub fn start() {
+/// after, with the same files open. It returns only in a program that has
+/// started again, or that cannot: that goes on as it is, and `log` hears why.
+pub fn start(log: impl FnOnce(std::fmt::Arguments<'_>)) {
     let Ok(program) = std::env::current_exe() else { return };
     if let Some(mut command) = again(program.as_os_str(), std::env::args_os().skip(1), std::env::var_os(POOLS).as_deref()) {
         let e = command.exec();
-        log::line(format_args!("cannot start again with less memory: {e}"));
+        log(format_args!("cannot start again with less memory: {e}"));
     }
 }
 

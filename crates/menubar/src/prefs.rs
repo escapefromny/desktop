@@ -8,8 +8,9 @@ use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
+use efnyui::thrift::POOLS;
+
 use crate::log;
-use crate::thrift::POOLS;
 
 pub const SCHEMA: &str = "org.gnome.shell.extensions.escapefromny";
 pub const OPACITY_KEY: &str = "menubar-opacity";

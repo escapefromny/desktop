@@ -11,7 +11,7 @@ fn main() {
         let _ = writeln!(std::io::stdout(), "efny-menubar {}", env!("CARGO_PKG_VERSION"));
         return;
     }
-    efny_menubar::thrift::start();
+    efnyui::thrift::start(|m| efny_menubar::log::line(m));
     let given = |flag| std::env::args().any(|a| a == flag);
     let mode = if given("--hosted") { Mode::Hosted } else if given("--demo") { Mode::Demo } else { Mode::Window };
     if let Err(e) = ui::run(mode) {

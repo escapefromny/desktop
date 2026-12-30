@@ -2,10 +2,11 @@
 //! skull's items.
 use std::process::{Command, Stdio};
 
+use efnyui::thrift::POOLS;
+
 use crate::log;
 use crate::rows::Act;
 use crate::system;
-use crate::thrift::POOLS;
 
 /// The program and arguments for `act`; None if there is no command for it.
 pub fn command(act: &Act) -> Option<Vec<&str>> {

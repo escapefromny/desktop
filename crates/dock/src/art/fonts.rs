@@ -35,6 +35,7 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 fn output(cmd: &str, args: &[&str]) -> Option<String> {
     let mut child = std::process::Command::new(cmd)
         .args(args)
+        .env_remove(efnyui::thrift::POOLS)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::null())
