@@ -2,6 +2,7 @@
 mod common;
 
 use std::collections::HashMap;
+use std::io::Write;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -328,6 +329,15 @@ fn an_app_on_the_list_keeps_its_colours_and_the_list_may_change() {
     assert_eq!(colour(next(&heard)), red);
     // A mistake changes nothing.
     std::fs::write(&file, "keep_color = [").unwrap();
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(heard.is_empty());
+    // Nor does a file that is still being written, empty at first.
+    let mut slow = std::fs::File::create(&file).unwrap();
+    std::thread::sleep(Duration::from_millis(200));
+    slow.write_all(b"# Whose icons keep their colours\n").unwrap();
+    std::thread::sleep(Duration::from_millis(200));
+    slow.write_all(b"keep_color = [\"app\"]\n").unwrap();
+    drop(slow);
     std::thread::sleep(Duration::from_millis(200));
     assert!(heard.is_empty());
     std::fs::remove_file(&file).unwrap();

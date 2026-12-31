@@ -199,7 +199,7 @@ impl Tray {
 
     /// Reads which icons keep their colours. False if they are the same.
     fn learn(&mut self, file: &Path) -> bool {
-        // One with a mistake in it changes nothing: it may be half written.
+        // One with a mistake in it changes nothing.
         let Some(keep) = Keep::read(file).filter(|k| *k != self.keep) else { return false };
         self.keep = keep;
         self.renew(self.entries.iter().map(|e| e.name.clone()).collect());
