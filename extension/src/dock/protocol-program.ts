@@ -84,7 +84,7 @@ export function encodeProgram(m: ProgramMessage): Encoded {
 /** What the program's first line says about it (PROTOCOL.md "Handshake"). */
 export type HelloVerdict =
     | {readonly kind: 'matches'}
-    /** A `hello` of another version: fall back to the in-shell dock. */
+    /** A `hello` of another version: give up on the program. */
     | {readonly kind: 'mismatch'; readonly version: number}
     /** Anything else: it does not speak this protocol; fall back. */
     | {readonly kind: 'not-hello'; readonly reason: string};

@@ -1,7 +1,7 @@
 # The dock's protocol
 
 How `efny-dock` (this crate, "the program") and its host in the GNOME Shell
-extension (`extension/src/dock-process/`, "the host") talk. The host starts
+extension (`extension/src/dock/`, "the host") talk. The host starts
 the program as a private Wayland client and owns its stdin and stdout:
 
 - host to program: the program's stdin;
@@ -14,13 +14,13 @@ The protocol version is **3**. Both ends carry it as a constant (Rust
 end's tests compare its constant with the header, so neither can change
 alone. Any change to a message, a field or its meaning bumps it. Both ends
 ship together, so there is no negotiation: the versions are equal or the
-host falls back (DP-4).
+host gives up on the program.
 
 This file and [PROTOCOL-SETTINGS.md](PROTOCOL-SETTINGS.md) (which settings
 each end follows) are the protocol's one description.
 
 The codecs: Rust `src/protocol/`, TypeScript
-`extension/src/dock-process/protocol*.ts`. Both decode every input to a
+`extension/src/dock/protocol*.ts`. Both decode every input to a
 message or a rejection and never panic or throw; both encode by building the
 line and decoding it again, so neither ever writes a line the other would
 reject.
@@ -96,12 +96,12 @@ a display), and must read the host's `hello` as its first line.
   A `hello` of version 3: it sends the whole state. A `hello` of another
   version, any other first line, or no line in 10 s: the program does not
   speak this protocol. The host logs that once (with both versions when it
-  has them), kills the program, and the in-shell dock takes over for the
-  session (DP-4); no restart. An upgraded binary beside an extension that
+  has them), kills the program and gives up: no restart, and no dock until
+  `dock-enabled` is turned off and on or the next login. An upgraded binary beside an extension that
   has not been reloaded lands here, by design.
 - **The program**, if the host's first line is not `hello` of version 3,
   writes one line on stderr saying what it got and exits with status **3**
-  without opening any window. The host, seeing status 3, falls back as for a
+  without opening any window. The host, seeing status 3, gives up as for a
   mismatch. Before the host's `hello`, the program sends nothing but its own.
 
 ## The whole state, and restarts
@@ -109,7 +109,7 @@ a display), and must read the host's `hello` as its first line.
 After the handshake, the host sends `config`, `screen`, `tiles`, then a
 `stack` for every stack tile, in that order. The program shows nothing until
 it has `config`, `screen` and `tiles`. A program that dies is restarted
-(250 ms later in the spike; the "keeps dying" limit is the host's, DP-4) and
+(250 ms later in the spike; the "keeps dying" limit is the host's) and
 the new one gets a new handshake and the whole state again: the host keeps
 nothing per process (no pending menu, no open stack, no gap), and the new
 program starts with nothing open.
@@ -241,7 +241,7 @@ A hung program (alive, reading nothing, drawing nothing) cannot hurt the
 shell: with the rules above, its writes stop at 64 KiB and its queue stays
 bounded. But nothing else would notice it: an idle program sends nothing at
 all, so silence is normal. The user would be left with a frozen dock for the
-session, which DP-4 rules out. So the host detects it:
+session. So the host detects it:
 
 - After the handshake, the host sends `ping` with a new `id` every
   **15 s**, only when no ping is outstanding.
@@ -299,8 +299,7 @@ without reading stdin or opening a display (the installer runs it).
 ## Settings
 
 Which of the extension's `dock-*` settings each end follows, and how (the
-`config` fields above, the tiles and pages the host sends, and those not
-followed yet), is in [PROTOCOL-SETTINGS.md](PROTOCOL-SETTINGS.md), the
+`config` fields above, the tiles and pages the host sends), is in [PROTOCOL-SETTINGS.md](PROTOCOL-SETTINGS.md), the
 rest of this description.
 
 ## Fixtures

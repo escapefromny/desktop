@@ -1,8 +1,6 @@
 //! The dock's geometry and motion: ports of the extension's TypeScript
-//! (`extension/src/dock/`), checked against it by the files in `golden/`
-//! beside this crate. `extension/tests/dock-process-golden.test.ts` makes
-//! them from the TypeScript and fails when they differ, so the two docks
-//! cannot drift apart unnoticed. Pure logic, in logical pixels and
+//! for a dock it no longer draws, checked against what that gave: the files
+//! in `golden/` beside this crate. Pure logic, in logical pixels and
 //! milliseconds.
 
 pub mod curve;

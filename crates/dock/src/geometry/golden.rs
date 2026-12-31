@@ -1,6 +1,5 @@
 //! Reads `golden/` (beside this crate): lines of `<what> <numbers…>` that
-//! `extension/tests/dock-process-golden-make.ts` computed with the
-//! extension's own TypeScript.
+//! the extension's own TypeScript gave, when it still drew a dock.
 
 /// One golden line: its name (the words before the numbers) and numbers.
 pub struct Line {

@@ -3,12 +3,12 @@
 EscapeFromNY's dock as a program of its own: package and binary
 `efny-dock`, drawn with gpui 0.3 on Wayland. It is not started by hand.
 The GNOME Shell extension's dock host
-([extension/src/dock-process/](../../extension/src/dock-process/README.md))
-starts it from `/usr/local/bin/efny-dock` when `dock-renderer` is
-`process`, places its windows and serves it from the shell. The plan is
-[docs/plans/dock-process.md](../../docs/plans/dock-process.md); which dock
-runs and what this one does not do yet is in
-[docs/plans/dock.md](../../docs/plans/dock.md) (Two docks).
+([extension/src/dock/](../../extension/src/dock/), from `host-shell.ts`)
+starts it from `/usr/local/bin/efny-dock` while `dock-enabled` is on,
+places its windows and serves it from the shell. The plans it was built by
+are [docs/plans/dock-process.md](../../docs/plans/dock-process.md) and
+[docs/plans/dock.md](../../docs/plans/dock.md); they also speak of a dock
+drawn in the shell itself, which is gone.
 
 ## Host and program
 
@@ -18,8 +18,8 @@ or files. The host tells it what to show (config, screen, tiles, stack
 pages, menus) and carries out what it asks (clicks, menu commands, items,
 drops), checking each against what it last sent.
 
-They talk in JSON lines over the program's stdin and stdout, version 1,
-described once in [PROTOCOL.md](PROTOCOL.md): every message both ways, the
+They talk in JSON lines over the program's stdin and stdout, described
+once in [PROTOCOL.md](PROTOCOL.md): its version, every message both ways, the
 handshake, the caps and rejections, the queues, the ping that finds a
 hung program and the exit statuses; which settings each end follows is in
 [PROTOCOL-SETTINGS.md](PROTOCOL-SETTINGS.md), which it points to.
@@ -30,7 +30,8 @@ apart (DPR-4).
 The program is a private Wayland client of the shell: an xdg toplevel for
 the dock and grabbing xdg popups for its menus and stacks. Where they go,
 and how they stay usable in the overview (the shell's grab, a layer of
-the host's own above the overview), is the host's (see its README).
+the host's own above the overview), is the host's (`window-shell.ts`,
+`overview-host.ts`).
 
 ## From the spike
 
@@ -64,10 +65,11 @@ full); pictures and stack bodies are made off it. Nothing the host sends
 can panic it or grow it without bound: lines, tiles, pages, names, icon
 files (size, kind, SVG, `.svgz` inflation) and log lines all have caps.
 
-`geometry/` is checked against the in-shell dock's TypeScript: the files in
-`golden/` are made from it by `extension/tests/dock-process-golden.test.ts`
-(`EFNY_DOCK_GOLDEN=write` rewrites them) and read by the Rust tests, so a
-change on one side alone fails a suite.
+`geometry/` is checked against the files in `golden/`, which were computed
+by the shell's own dock before it went; nothing makes them now, so a change
+that is meant is made there by hand too. The host has a few of the sizes as
+well (`reach.ts`), and `extension/tests/dock-process-reach.test.ts` holds
+those to `golden/constants.txt`.
 
 ## Running and debugging
 
@@ -123,19 +125,24 @@ cargo clippy --locked -p efny-dock --all-targets -- -D warnings
 `tests/process/` runs the built binary: exit statuses, stdin ending or
 failing, a wrong hello, no display, the command line. A debug build is
 large (gpui and wgpu with debug info); use a release build for anything
-but tests. The program in a real nested shell, with its host, is the
-extension's headless suite, `extension/tests/headless/dock-process.sh`:
-its modes (`single`, `dual`, `peers`, `all`, the close-and-kill
-`matrix-single`, `matrix-dual` and `matrix`, `defects`, and the W8
-`states`, `fonts`, `peerstates` and `w8`), their times and what each
-shows are in the host's README (Tests).
+but tests. The host's own tests are the extension's (`just test` in
+`extension/`, the `dock-*` files). Both together, in a headless GNOME Shell
+with a real pointer, are part of the menu bar's nested test, which opens the
+dock's menus and minimizes a window into it:
+
+```sh
+cargo build --release --locked -p efny-dock -p efny-menubar -p hauk
+HOSTED=1 FULL=1 sh crates/menubar/tests/nested/run.sh
+```
+
+It needs EscapeFromNY installed and `npm ci` run in `extension/`.
 
 ## Installing
 
 `install/install.sh` builds it in the same `cargo build --release
 --locked` as snake and installs it to `/usr/local/bin/efny-dock`, the one
 path the host knows (DPR-1); see
-[install/README.md](../../install/README.md) (The dock program).
+[install/README.md](../../install/README.md) (The desktop programs).
 
 ## Licences
 

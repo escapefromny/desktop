@@ -1,7 +1,7 @@
 //! The dock's protocol with its host in GNOME Shell: one JSON object a line,
 //! the host's on the program's stdin, the program's on its stdout.
 //! `PROTOCOL.md` beside this crate is the description; this module is its
-//! Rust end and `extension/src/dock-process/protocol*.ts` the other.
+//! Rust end and `extension/src/dock/protocol*.ts` the other.
 //! `protocol-fixtures.jsonl` holds lines both ends' tests decode, re-encode
 //! and reject alike.
 //!

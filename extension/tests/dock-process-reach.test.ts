@@ -1,9 +1,8 @@
-// The host's own copy of the program's dock geometry (dock-process/reach.ts:
-// where it reserves the strip, where the overview lets go of its grab, where
-// a pinned app lands, and where the headless probe points) is the in-shell
-// dock's tuning, which the golden files tie to the program's Rust constants
-// (crates/dock/golden/constants.txt, dock-process-golden.test.ts). Without
-// this, reach.ts could drift from both docks with every golden test green.
+// The host's own copy of the program's dock geometry (dock/reach.ts: where
+// it reserves the strip, where the overview lets go of its grab, where a
+// pinned app lands and where a window minimizes to). The golden file is what
+// the program's tests hold its constants to (crates/dock/golden/constants.txt).
+// Without this, reach.ts could drift from the program with every test green.
 
 import {describe, test} from 'node:test';
 import assert from 'node:assert/strict';
