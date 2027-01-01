@@ -5,7 +5,7 @@
 use std::time::Instant;
 
 use gpui::{
-    div, popup::PopupOptions, prelude::*, px, rgba, size, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, Pixels, Task, Window,
+    div, popup::PopupOptions, prelude::*, px, size, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, Pixels, Task, Window,
     WindowBackgroundAppearance, WindowBounds, WindowDecorations, WindowHandle, WindowKind, WindowOptions,
 };
 
@@ -18,6 +18,7 @@ use super::rows::Acts;
 use crate::art::sign;
 use crate::geometry::{rect, Rect};
 use crate::style;
+use crate::theme::Theme;
 
 #[derive(Debug)]
 pub struct MenuView<H> {
@@ -41,13 +42,13 @@ pub fn bounds(r: Rect) -> Bounds<Pixels> {
 }
 
 /// The arrow over an end of a menu that has more rows there.
-fn arrow(art: &'static str) -> gpui::Div {
-    div().absolute().left_0().w_full().h(px(ARROW)).bg(rgba(style::MENU_FILL | 0xFF)).flex().items_center().justify_center()
-        .child(sign(art, style::TEXT))
+fn arrow(art: &'static str, theme: &Theme) -> gpui::Div {
+    div().absolute().left_0().w_full().h(px(ARROW)).bg(theme.fill).flex().items_center().justify_center()
+        .child(sign(art, theme.text))
 }
 
 /// In a popup with its top at `top`. `lit`: with its highlight.
-fn panel<A: Acts>(column: &Column<A>, top: f32, lit: bool) -> impl IntoElement {
+fn panel<A: Acts>(column: &Column<A>, top: f32, lit: bool, theme: &Theme) -> impl IntoElement {
     let r = column.rect;
     let (above, below) = column.more();
     // Only the rows in sight, clipped inside the frame.
@@ -56,18 +57,19 @@ fn panel<A: Acts>(column: &Column<A>, top: f32, lit: bool) -> impl IntoElement {
         row.bottom() > r.y && row.y < r.bottom()
     });
     div().absolute().left(px(r.x)).top(px(r.y - top)).w(px(r.w)).h(px(r.h)).rounded(px(FRAME + 6.)).shadow_lg()
-        .bg(rgba(style::MENU_FILL)).border_1().border_color(rgba(style::MENU_EDGE)).overflow_hidden()
+        .bg(theme.fill).border_1().border_color(theme.edge).overflow_hidden()
         .children(column.head.as_ref().map(|h| {
             let at = column.head_rect();
-            div().absolute().left(px(at.x - r.x - 1.)).top(px(at.y - r.y - 1.)).w(px(at.w)).h(px(at.h)).child(h.draw())
+            div().absolute().left(px(at.x - r.x - 1.)).top(px(at.y - r.y - 1.)).w(px(at.w)).h(px(at.h)).child(h.draw(theme))
         }))
-        .children(seen.map(|i| row(column, i, lit)))
-        .when(above, |d| d.child(arrow(style::UP).top_0().rounded_t(px(FRAME + 5.))))
-        .when(below, |d| d.child(arrow(style::DOWN).bottom_0().rounded_b(px(FRAME + 5.))))
+        .children(seen.map(|i| row(column, i, lit, theme)))
+        .when(above, |d| d.child(arrow(style::UP, theme).top_0().rounded_t(px(FRAME + 5.))))
+        .when(below, |d| d.child(arrow(style::DOWN, theme).bottom_0().rounded_b(px(FRAME + 5.))))
 }
 
 impl<H: Host> Render for MenuView<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let theme = Theme::get(cx);
         let (menus, top) = (self.host.read(cx).menus(), self.top);
         let columns = menus.track.columns();
         let leaving = menus.leaving.as_ref();
@@ -77,7 +79,7 @@ impl<H: Host> Render for MenuView<H> {
         let ghost = leaving.map(|l| {
             let look = l.look(Instant::now());
             // Only the chosen row blinks, not the rows that led to it.
-            let panels = l.menu.columns.iter().enumerate().map(|(i, c)| panel(c, top, look.lit || l.menu.chosen != Some(i)));
+            let panels = l.menu.columns.iter().enumerate().map(|(i, c)| panel(c, top, look.lit || l.menu.chosen != Some(i), &theme));
             div().absolute().size_full().opacity(look.opacity).children(panels.collect::<Vec<_>>())
         });
         let whole = window.bounds().size;
@@ -90,8 +92,8 @@ impl<H: Host> Render for MenuView<H> {
             self.region = Some(region);
         }
         div().size_full().relative().track_focus(&self.focus).font(menus.font.clone())
-            .text_size(px(style::MENU_SIZE)).text_color(rgba(style::TEXT))
-            .children(columns.iter().map(|c| panel(c, top, true)).collect::<Vec<_>>())
+            .text_size(px(style::MENU_SIZE)).text_color(theme.text)
+            .children(columns.iter().map(|c| panel(c, top, true, &theme)).collect::<Vec<_>>())
             .children(ghost)
             .child(listen(self.host.clone(), top, false))
             .on_key_down(cx.listener(|view, e: &KeyDownEvent, _, cx| {

@@ -6,6 +6,7 @@ use gpui::AnyElement;
 
 use super::rows::Acts;
 use crate::geometry::Spot;
+use crate::theme::Theme;
 
 /// What came of something done to it.
 #[derive(Clone, Debug, PartialEq)]
@@ -42,7 +43,8 @@ pub trait Head<A>: Clone + Debug + PartialEq + 'static {
     /// Takes over what changed outside, while its menu is open.
     fn renew(&mut self, new: &Self);
 
-    fn draw(&self) -> AnyElement;
+    /// In the colours of `theme`.
+    fn draw(&self, theme: &Theme) -> AnyElement;
 }
 
 /// For menus that are only rows.
@@ -78,7 +80,7 @@ impl<A: Acts> Head<A> for NoHead {
         match *self {}
     }
 
-    fn draw(&self) -> AnyElement {
+    fn draw(&self, _: &Theme) -> AnyElement {
         match *self {}
     }
 }

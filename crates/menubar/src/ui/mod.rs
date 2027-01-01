@@ -38,6 +38,7 @@ pub fn run(mode: Mode) -> Result<(), String> {
     let sources::Started { doors, changes, screen, prefs_watch: _prefs_watch } = sources::start(mode)?;
     let width = screen.map_or(WIDTH, |s| s.width);
     application.run(move |cx: &mut App| {
+        efnyui::theme::follow(|m| log::line(m), cx);
         let options = WindowOptions {
             titlebar: None,
             window_bounds: Some(WindowBounds::Windowed(Bounds::new(Default::default(), size(px(width), px(style::BAR))))),

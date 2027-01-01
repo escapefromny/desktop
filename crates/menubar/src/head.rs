@@ -3,6 +3,7 @@ use gpui::AnyElement;
 
 use crate::calendar::{self, Month};
 use efnyui::geometry::Spot;
+use efnyui::theme::Theme;
 use crate::rows::Act;
 use crate::slider::{self, Slider};
 use crate::sound::Wish;
@@ -72,7 +73,7 @@ impl efnyui::menu::head::Head<Act> for Head {
         // The calendar stays on the page it was turned to.
     }
 
-    fn draw(&self) -> AnyElement {
-        head::draw(self)
+    fn draw(&self, theme: &Theme) -> AnyElement {
+        head::draw(self, theme)
     }
 }

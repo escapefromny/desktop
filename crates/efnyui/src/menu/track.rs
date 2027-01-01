@@ -2,7 +2,7 @@
 //! their open menu, as on macOS. Titles are what menus belong to: the words
 //! on a menu bar, or an icon on the dock. Hovering switches menus once one is open, a
 //! press can be dragged to an item and let go there, and flyouts open on
-//! hover. Pure: the caller draws, asks snake for rows and runs what is chosen.
+//! hover. Pure: the caller draws, gets the rows and runs what is chosen.
 use std::time::{Duration, Instant};
 
 use super::column::{Column, Metrics, Place};

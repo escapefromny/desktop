@@ -1406,7 +1406,9 @@ name = "efnyui"
 version = "0.2.0"
 dependencies = [
  "anyhow",
+ "async-channel",
  "gpui",
+ "zbus 5.19.0",
 ]
 
 [[package]]

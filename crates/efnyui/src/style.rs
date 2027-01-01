@@ -1,4 +1,4 @@
-//! Sizes and colours, and how wide text is.
+//! Sizes and the pictures' names, and how wide text is.
 use std::rc::Rc;
 
 use gpui::{px, Font, TextRun, WindowTextSystem};
@@ -17,18 +17,6 @@ pub const SIGN: f32 = 12.0;
 
 pub const MENU_SIZE: f32 = 14.5;
 pub const KEYS_SIZE: f32 = 13.0;
-
-pub const MENU_FILL: u32 = 0x2828_28F5;
-pub const MENU_EDGE: u32 = 0xFFFF_FF26;
-pub const HOT: u32 = 0x3584_E4FF;
-pub const LINK: u32 = 0x78AE_EDFF;
-pub const FIELD: u32 = 0x0000_0059;
-pub const SWITCH_ON: u32 = HOT;
-pub const SWITCH_OFF: u32 = 0xFFFF_FF40;
-pub const SWITCH_HOT: u32 = 0x1A4F_8AFF;
-pub const TEXT: u32 = 0xFFFF_FFF2;
-pub const DIM: u32 = 0xFFFF_FF59;
-pub const FAINT: u32 = 0xFFFF_FF80;
 
 /// Measures one line of text in `font` at `size`.
 pub fn ruler(system: Rc<WindowTextSystem>, font: Font, size: f32) -> Box<dyn Fn(&str) -> f32> {

@@ -1,10 +1,10 @@
 //! The pictures on the bar.
 use std::sync::Arc;
 
-use gpui::{div, img, prelude::*, px, rgba, svg, AnyElement, App, RenderImage};
+use gpui::{div, img, prelude::*, px, rgba, svg, AnyElement, App, RenderImage, Rgba};
 use image::{Frame, RgbaImage};
 
-use efnyui::art::FAINT;
+use efnyui::art::off;
 
 use crate::bluetooth;
 use crate::net::{Sign, Wired};
@@ -26,6 +26,7 @@ const NET: f32 = 20.0;
 const RUNE: f32 = 18.0;
 const LOW: u32 = 0xFF45_3AFF;
 const EDGE: u32 = 0xFFFF_FF8C;
+const ON: u32 = 0xFFFF_FFFF;
 
 pub fn width(art: &Art) -> f32 {
     match art {
@@ -45,7 +46,7 @@ pub fn draw(art: &Art, pictures: &Pictures) -> Option<AnyElement> {
         Art::Net(Sign::Wifi(sign)) => Some(wifi(*sign).into_any_element()),
         Art::Net(Sign::Wired(wired)) => Some(cable(*wired).into_any_element()),
         Art::Bluetooth(sign) => Some(rune(*sign).into_any_element()),
-        Art::Sound(waves) => Some(speaker(*waves, SOUND).into_any_element()),
+        Art::Sound(waves) => Some(speaker(*waves, SOUND, rgba(ON)).into_any_element()),
         Art::Battery(b) => Some(battery(*b).into_any_element()),
         Art::Logo(p) | Art::Tray(p) => pictures.of(p).map(|i| img(i).size(px(ICON)).flex_none().into_any_element()),
     }
@@ -80,7 +81,7 @@ impl Pictures {
 /// Three waves of Wi-Fi with `strong` of them bright; None: crossed out.
 fn waves(strong: Option<u8>) -> impl IntoElement {
     let layer = |art: &'static str, color| svg().absolute().size(px(NET)).path(art).text_color(rgba(color));
-    efnyui::art::waves(strong.unwrap_or(0), NET)
+    efnyui::art::waves(strong.unwrap_or(0), NET, rgba(ON))
         .when(strong.is_none(), |d| d.child(layer(style::SLASH_EDGE, style::BAR_FILL)).child(layer(style::SLASH, 0xFFFF_FFFF)))
 }
 
@@ -115,14 +116,14 @@ fn wifi(sign: wifi::Sign) -> impl IntoElement {
 }
 
 /// A speaker with `waves` of its three waves, or crossed out.
-pub fn speaker(waves: Option<u8>, side: f32) -> impl IntoElement {
-    let layer = |art: &'static str, color| svg().absolute().size(px(side)).path(art).text_color(rgba(color));
+pub fn speaker(waves: Option<u8>, side: f32, color: Rgba) -> impl IntoElement {
+    let layer = |art: &'static str, color: Rgba| svg().absolute().size(px(side)).path(art).text_color(color);
     let sides = match waves {
-        None => vec![layer(style::CROSS, 0xFFFF_FFFF)],
+        None => vec![layer(style::CROSS, color)],
         // The waves it lacks show faintly, so that it keeps its shape.
-        Some(n) => style::WAVES.iter().enumerate().map(|(i, wave)| layer(wave, if i < usize::from(n) { 0xFFFF_FFFF } else { FAINT })).collect(),
+        Some(n) => style::WAVES.iter().enumerate().map(|(i, wave)| layer(wave, if i < usize::from(n) { color } else { off(color) })).collect(),
     };
-    div().relative().size(px(side)).flex_none().child(layer(style::SPEAKER, 0xFFFF_FFFF)).children(sides)
+    div().relative().size(px(side)).flex_none().child(layer(style::SPEAKER, color)).children(sides)
 }
 
 fn battery(b: Battery) -> impl IntoElement {

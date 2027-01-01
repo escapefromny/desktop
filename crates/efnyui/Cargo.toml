@@ -11,7 +11,12 @@ workspace = true
 
 [dependencies]
 anyhow = "1"
+async-channel = "2"
 gpui = "0.3"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Its default executor (async-io), so no Tokio.
+zbus = "5"
 
 [dev-dependencies]
 # Windows to send events to, without a display.

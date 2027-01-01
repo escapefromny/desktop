@@ -6,6 +6,7 @@ use super::field::Secret;
 use super::head::{Did, Head};
 use super::rows::{Acts, Mark, Row, Source};
 use crate::geometry::{rect, Spot};
+use crate::theme::Theme;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Do {
@@ -69,7 +70,7 @@ impl Head<Do> for Knob {
         self.clone_from(new);
     }
 
-    fn draw(&self) -> AnyElement {
+    fn draw(&self, _: &Theme) -> AnyElement {
         div().into_any_element()
     }
 }

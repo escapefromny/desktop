@@ -114,6 +114,7 @@ fn start(
     epoch: Instant,
 ) {
     cx.set_quit_mode(QuitMode::Explicit);
+    efnyui::theme::follow(|m| log::line(m), cx);
     let dock = cx.new(|_| DockView::new(outbox, exit.clone(), epoch));
     let watched = dock.clone();
     // Called inside the update that removed the window, which may be the

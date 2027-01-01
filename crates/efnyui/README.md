@@ -6,10 +6,27 @@ behaves the same in each. A gpui library; no program of its own.
 | Module | What |
 |---|---|
 | `menu` | menus as on macOS: rows, flyouts, tracking by pointer and keyboard, the blink and fade, and the popup they are drawn in |
-| `style`, `art`, `assets` | the colours, sizes and pictures those are made of |
+| `theme` | the colours everything is drawn in, which are the desktop's |
+| `style`, `art`, `assets` | the sizes and pictures those are made of |
 | `geometry` | points and rectangles |
+| `thrift` | keeps a gpui program's memory small |
 
 The menu bar (`crates/menubar`) and the dock (`crates/dock`) use it.
+
+## Colours
+
+No colour is written into what draws. A program calls `theme::follow` once as
+it starts, and draws with `Theme::get`; when the desktop changes, every window
+is drawn again. They come from the desktop portal:
+
+| Desktop | Colours |
+|---|---|
+| GNOME | libadwaita's, dark or light, with the accent and contrast that are set |
+| KDE | its colour scheme's, with the accent; Breeze's until a scheme is chosen |
+| any other with a portal | as GNOME's |
+| none, or not Linux | dark, as GNOME's. macOS is still to be done |
+
+The bar itself and the dock do not use them yet, only their menus.
 
 ## Menus
 
