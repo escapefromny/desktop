@@ -8,13 +8,32 @@ use super::*;
 
 const PURPLE: u32 = 0x91_41AC;
 
+/// About what AppKit says with its blue.
+fn mac(scheme: Scheme) -> mac::Colors {
+    let (ink, window, text_background) = match scheme {
+        Scheme::Light => (rgb(0), rgb(0xEC_ECEC), rgb(0xFF_FFFF)),
+        Scheme::Dark => (rgb(0xFF_FFFF), rgb(0x32_3232), rgb(0x1E_1E1E)),
+    };
+    mac::Colors {
+        window_background: window,
+        separator: faded(ink, 0.1),
+        label: faded(ink, 0.85),
+        secondary_label: faded(ink, 0.55),
+        tertiary_label: faded(ink, 0.25),
+        selected_content_background: rgb(0x00_59D1),
+        selected_menu_item_text: rgb(0xFF_FFFF),
+        link: rgb(0x00_68DA),
+        text_background,
+    }
+}
+
 /// Every kind of desktop there can be, with an accent.
 fn desktops(accent: Option<Rgba>) -> Vec<System> {
     let mut all = vec![];
     for scheme in [Scheme::Light, Scheme::Dark] {
         for contrast in [false, true] {
-            for kde in [None, Some(kde::Colors::breeze(scheme))] {
-                all.push(System { scheme, accent, contrast, kde });
+            for own in [None, Some(Own::Kde(kde::Colors::breeze(scheme))), Some(Own::Mac(mac(scheme)))] {
+                all.push(System { scheme, accent, contrast, own });
             }
         }
     }
@@ -41,7 +60,8 @@ fn text_can_be_read_on_every_desktop() {
 fn the_highlight_is_exactly_the_accent() {
     // Not one of GNOME's nine.
     let odd = rgb(0x7F_FF3A);
-    for system in desktops(Some(odd)) {
+    // AppKit has its own shade of it to highlight with.
+    for system in desktops(Some(odd)).into_iter().filter(|s| !matches!(s.own, Some(Own::Mac(_)))) {
         assert_eq!(Theme::of(&system).hot, odd);
     }
 }
@@ -49,8 +69,16 @@ fn the_highlight_is_exactly_the_accent() {
 #[test]
 fn a_kde_scheme_is_used_as_it_is() {
     let colors = kde::Colors { window: rgb(0xFD_F6E3), text: rgb(0x58_6E75), selected: rgb(0x00_2B36), ..kde::Colors::breeze(Scheme::Light) };
-    let t = Theme::of(&System { scheme: Scheme::Light, kde: Some(colors), ..System::default() });
+    let t = Theme::of(&System { scheme: Scheme::Light, own: Some(Own::Kde(colors)), ..System::default() });
     assert_eq!((t.fill, t.text, t.on_hot, t.hot), (colors.window, colors.text, colors.selected, colors.selection));
+}
+
+#[test]
+fn appkits_colours_are_used_as_they_are() {
+    let colors = mac(Scheme::Dark);
+    let t = Theme::of(&System { accent: Some(rgb(PURPLE)), own: Some(Own::Mac(colors)), ..System::default() });
+    assert_eq!((t.fill, t.text, t.faint, t.dim), (colors.window_background, colors.label, colors.secondary_label, colors.tertiary_label));
+    assert_eq!((t.hot, t.on_hot), (colors.selected_content_background, colors.selected_menu_item_text));
 }
 
 #[test]

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use async_channel::Receiver;
-use efnyui::theme::{kde::Colors, portal, Scheme, System, Theme};
+use efnyui::theme::{kde::Colors, portal, Own, Scheme, System, Theme};
 use gpui::rgb;
 use zbus::blocking::{connection::Builder, Connection};
 use zbus::zvariant::{OwnedValue, Value};
@@ -79,7 +79,7 @@ fn follows_gnome() {
         // Its blue, as precisely as GNOME says it.
         (APPEARANCE, "accent-color", accent((53.0_f32 / 255.0).into(), (132.0_f32 / 255.0).into(), (228.0_f32 / 255.0).into())),
     ]);
-    let dark = System { scheme: Scheme::Dark, accent: Some(rgb(0x35_84E4)), contrast: false, kde: None };
+    let dark = System { scheme: Scheme::Dark, accent: Some(rgb(0x35_84E4)), contrast: false, own: None };
     assert_eq!(next(&d.heard), dark);
     // Light is 0, as GNOME has no word for it.
     d.set(APPEARANCE, "color-scheme", &Value::from(0u32));
@@ -95,7 +95,7 @@ fn follows_kdes_scheme_which_only_says_its_name() {
         (APPEARANCE, "accent-color", accent(0.5, 0.0, 1.0)),
     ]);
     let fresh = next(&d.heard);
-    assert_eq!(fresh.kde, Some(Colors::breeze(Scheme::Light)), "nothing is written down until a scheme is chosen");
+    assert_eq!(fresh.own, Some(Own::Kde(Colors::breeze(Scheme::Light))), "nothing is written down until a scheme is chosen");
     assert_eq!(Theme::of(&fresh).hot, rgb(0x80_00FF));
     d.set("org.kde.kdeglobals.Colors:Window", "BackgroundNormal", &Value::from("253,246,227"));
     d.say("org.kde.kdeglobals.General", "ColorScheme");

@@ -17,18 +17,23 @@ The menu bar (`crates/menubar`) and the dock (`crates/dock`) use it.
 
 No colour is written into what draws. A program calls `theme::follow` once as
 it starts, and draws with `Theme::get`; when the desktop changes, every window
-is drawn again. They come from the desktop portal:
+is drawn again. On Linux they
+come from the desktop portal:
 
 | Desktop | Colours |
 |---|---|
 | GNOME | libadwaita's, dark or light, with the accent and contrast that are set |
 | KDE | its colour scheme's, with the accent; Breeze's until a scheme is chosen |
 | any other with a portal | as GNOME's |
-| none, or not Linux | dark, as GNOME's. macOS is still to be done |
+| macOS | AppKit's own, for the appearance and accent that are set. Not yet tried on a Mac |
+| none of these | dark, as GNOME's |
 
 The bar itself and the dock do not use them yet, only their menus.
 
 ## Menus
+
+Not on macOS yet: gpui has no popups there that belong to a window, so `view::open`
+fails.
 
 A program says what choosing a row does with a type of its own, which
 implements `menu::rows::Acts`, and has a `menu::host::Host`:

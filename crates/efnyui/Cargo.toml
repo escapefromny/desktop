@@ -18,6 +18,13 @@ gpui = "0.3"
 # Its default executor (async-io), so no Tokio.
 zbus = "5"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# The ones gpui has.
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSAppearance", "NSApplication", "NSColor", "NSColorSpace", "NSResponder", "block2", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSDictionary", "NSKeyValueObserving", "NSNotification", "NSObject", "NSString"] }
+
 [dev-dependencies]
 # Windows to send events to, without a display.
 gpui = { version = "0.3", features = ["test-support"] }

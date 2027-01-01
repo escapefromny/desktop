@@ -9,7 +9,7 @@ use zbus::zvariant::OwnedValue;
 use zbus::MatchRule;
 
 use super::kde::{self, Colors};
-use super::{Scheme, System};
+use super::{Own, Scheme, System};
 
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const PATH: &str = "/org/freedesktop/portal/desktop";
@@ -51,7 +51,7 @@ fn system(settings: &Settings, plasma: bool) -> System {
         scheme,
         accent: appearance("accent-color").and_then(accent),
         contrast: number("contrast") == Some(1),
-        kde: (plasma || written).then(|| Colors::read(scheme, entry)),
+        own: (plasma || written).then(|| Own::Kde(Colors::read(scheme, entry))),
     }
 }
 

@@ -1407,7 +1407,11 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "async-channel",
+ "block2 0.6.2",
  "gpui",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
  "zbus 5.19.0",
 ]
 

@@ -1,14 +1,17 @@
 //! The colours everything is drawn in, which are the desktop's.
 //!
 //! A [`System`] is what the desktop says of its look: dark or light, the
-//! accent colour, whether it wants more contrast, and on KDE the colours of
-//! its scheme. A [`Theme`] is what ours have from that, by what it is for. A
+//! accent colour, whether it wants more contrast, and on KDE and macOS their
+//! own colours. A [`Theme`] is what ours have from that, by what it is for. A
 //! program calls [`follow`] once as it starts, and draws with [`Theme::get`].
 //!
 //! Without the desktop's word it is dark, as the bar is.
 mod adwaita;
+#[cfg(target_os = "macos")]
+mod appkit;
 pub mod color;
 pub mod kde;
+pub mod mac;
 #[cfg(target_os = "linux")]
 pub mod portal;
 
@@ -31,8 +34,15 @@ pub struct System {
     pub accent: Option<Rgba>,
     /// It is to be easier to make out.
     pub contrast: bool,
-    /// KDE's own colours, on KDE.
-    pub kde: Option<kde::Colors>,
+    /// The colours it has of its own, if it says.
+    pub own: Option<Own>,
+}
+
+/// A desktop's own colours.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Own {
+    Kde(kde::Colors),
+    Mac(mac::Colors),
 }
 
 /// Colours by what they are for.
@@ -71,8 +81,9 @@ impl Default for Theme {
 
 impl Theme {
     pub fn of(system: &System) -> Theme {
-        match &system.kde {
-            Some(colors) => colors.theme(system),
+        match &system.own {
+            Some(Own::Kde(colors)) => colors.theme(system),
+            Some(Own::Mac(colors)) => colors.theme(),
             // GNOME's, which also do for a desktop that has none to tell of.
             None => adwaita::theme(system),
         }
@@ -119,7 +130,21 @@ pub fn follow(log: fn(std::fmt::Arguments<'_>), cx: &mut App) {
         })
         .detach();
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    match objc2::MainThreadMarker::new() {
+        Some(main) => {
+            let changed = appkit::watch(main);
+            Theme::of(&appkit::ask(main)).set(cx);
+            cx.spawn(async move |cx| {
+                while changed.recv().await.is_ok() {
+                    cx.update(|cx| Theme::of(&appkit::ask(main)).set(cx));
+                }
+            })
+            .detach();
+        }
+        None => log(format_args!("can only ask macOS for its colours on the main thread")),
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     log(format_args!("does not know how to ask this system for its colours"));
 }
 
