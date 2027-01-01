@@ -1,4 +1,4 @@
-{"header":{"version":3,"maxLineBytes":4194304,"maxDepth":16,"exitProtocol":3}}
+{"header":{"version":4,"maxLineBytes":4194304,"maxDepth":16,"exitProtocol":3}}
 {"from":"host","expect":"ok","line":"{\"type\":\"hello\",\"version\":2}"}
 {"from":"host","expect":"ok","line":"{\"type\":\"hello\",\"version\":3}","note":"another version still decodes; the handshake, not the decoder, refuses it"}
 {"from":"host","expect":"ok","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":88,\"showIndicators\":true,\"animateOpening\":true}"}
@@ -178,6 +178,7 @@
 {"from":"program","expect":"ok","line":"{\"type\":\"arrange\",\"key\":\"app:x.desktop\",\"before\":\"app:org.gnome.Nautilus.desktop\"}"}
 {"from":"program","expect":"ok","line":"{\"type\":\"arrange\",\"key\":\"stack:/home/u/Downloads\",\"before\":null}"}
 {"from":"program","expect":"ok","line":"{\"type\":\"remove\",\"key\":\"app:x.desktop\"}"}
+{"from":"program","expect":"ok","line":"{\"type\":\"shape\",\"x\":482.9,\"y\":72,\"width\":314.2,\"height\":60}"}
 {"from":"program","expect":"ok","line":"{\"type\":\"pong\",\"id\":7}"}
 {"from":"program","expect":"ok","line":"{\"type\":\"show-apps\",\"x\":[]}","canonical":"{\"type\":\"show-apps\"}"}
 {"from":"program","expect":"unknown-type","line":"{\"type\":\"tiles\",\"tiles\":[]}","note":"a host message, from the program"}
@@ -191,6 +192,8 @@
 {"from":"program","expect":"not-utf8","bytes":[123,34,116,121,112,101,34,58,34,99,108,105,99,107,34,44,34,107,101,121,34,58,34,128,34,125]}
 {"from":"program","expect":"bad-field","line":"{\"type\":\"hello\",\"version\":\"x\"}","at":"version"}
 {"from":"program","expect":"bad-field","line":"{\"type\":\"click\",\"key\":\"\"}","at":"key"}
+{"from":"program","expect":"bad-field","line":"{\"type\":\"shape\",\"x\":-1,\"y\":72,\"width\":314,\"height\":60}","at":"x"}
+{"from":"program","expect":"bad-field","line":"{\"type\":\"shape\",\"x\":1,\"y\":72,\"width\":314,\"height\":0}","at":"height"}
 {"from":"program","expect":"bad-field","line":"{\"type\":\"click\"}","at":"key"}
 {"from":"program","expect":"bad-field","line":"{\"type\":\"drop-files\",\"key\":\"a\",\"files\":[\"/a\",1]}","at":"files[1]"}
 {"from":"program","expect":"bad-field","line":"{\"type\":\"drop-files\",\"key\":\"a\",\"files\":\"/a\"}","at":"files"}

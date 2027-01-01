@@ -42,6 +42,7 @@ pub struct DockView {
     outbox: Outbox,
     pub window: Option<WindowHandle<DockView>>,
     region: Option<gpui::Bounds<Pixels>>,
+    shape: shape::Shape,
     popup: Option<Open>,
     /// Counts the popups asked for: one that opens after another was asked
     /// for, or after a dismissal, is closed as soon as it is up.
@@ -69,6 +70,7 @@ pub fn quit(exit: &Cell<Option<u8>>, code: u8, cx: &App) {
 mod carrying;
 mod popups;
 mod render;
+mod shape;
 #[cfg(test)]
 mod tests;
 
@@ -80,6 +82,7 @@ impl DockView {
             outbox,
             window: None,
             region: None,
+            shape: shape::Shape::default(),
             popup: None,
             asked: 0,
             carrying: carrying::Carrying::default(),

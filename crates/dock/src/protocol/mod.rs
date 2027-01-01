@@ -36,7 +36,7 @@ pub use tiles::{AppState, Drag, Face, Layer, Tile};
 
 /// The protocol's version, sent in both `hello`s. Both ends must speak the
 /// same one; `protocol-fixtures.jsonl` and the TypeScript end carry it too.
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 
 /// The longest line either end accepts or writes, in bytes, without its
 /// `\n`.

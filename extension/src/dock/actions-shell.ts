@@ -92,6 +92,8 @@ export class DockActions {
         case 'remove': this.#rearrange(removed(this.#content.items, m.key)); break;
         case 'hello':
         case 'pong':
+        // The host's own (`backdrop-shell.ts`).
+        case 'shape':
             break;
         }
     }

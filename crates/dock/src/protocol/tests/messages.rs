@@ -190,6 +190,12 @@ fn every_message_survives_encoding() {
     }
     let program = [
         ProgramMessage::ShowApps,
+        ProgramMessage::Shape {
+            x: 0.0,
+            y: 72.5,
+            width: 314.2,
+            height: 60.0,
+        },
         ProgramMessage::Remove {
             key: "app:a".into(),
         },

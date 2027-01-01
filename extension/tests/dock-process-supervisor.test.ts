@@ -169,7 +169,7 @@ describe('dock host: the supervisor', () => {
 
     test('a program that does not speak the protocol: give up at once, no restart', () => {
         for (const run of [
-            (r: Run) => r.sink.output(bytes('{"type":"hello","version":4}\n')),
+            (r: Run) => r.sink.output(bytes('{"type":"hello","version":3}\n')),
             (r: Run) => r.sink.output(bytes('hello\n')),
             (r: Run) => r.sink.exited({code: 3, signal: null}),
         ]) {

@@ -2,7 +2,7 @@
  * The dock program's host: runs `efny-dock` (`PROGRAM_PATH`) through the
  * shared supervisor (`../program/supervisor.js`), tells it what to show
  * (`content-shell.ts`) and where (`window-shell.ts`), carries out what it
- * is asked (`actions-shell.ts`, after `checks.ts`), and makes the dock
+ * is asked (`actions-shell.ts`, after `checks.ts`), blurs the wallpaper behind it (`backdrop-shell.ts`), and makes the dock
  * work in the overview (`overview-host.ts`, `drag-shell.ts`) and windows
  * minimize into it (`minimize-shell.ts`). Every run gets the whole state when it matches the handshake and starts with
  * nothing open.
@@ -23,6 +23,7 @@ import {programSpawner} from '../program/process-shell.js';
 import {Supervisor} from '../program/supervisor.js';
 import {mainLoopTimers} from '../program/timers.js';
 import {DockActions} from './actions-shell.js';
+import {DockBackdrop} from './backdrop-shell.js';
 import {Sent} from './checks.js';
 import {DockContent} from './content-shell.js';
 import {DockDrag} from './drag-shell.js';
@@ -78,12 +79,19 @@ export function startProcessDock(settings: Gio.Settings, onGaveUp: (reason: stri
         made.push(() => a.destroy());
 
         let overview: DockInOverview | null = null;
+        let backdrop: DockBackdrop | null = null;
         const placement = new DockPlacement({
             screen: screen => send({type: 'screen', ...screen}),
             window: win => overview?.window(win),
-            placed: () => minimize?.sync(),
+            placed: () => {
+                minimize?.sync();
+                backdrop?.update();
+            },
         }, logs, content.config().iconSize);
         made.push(() => placement.destroy());
+        const behind = new DockBackdrop(() => placement.window?.get_frame_rect() ?? null, logs);
+        backdrop = behind;
+        made.push(() => behind.destroy());
         const sizeChanged = settings.connect(`changed::${ICON_SIZE_KEY}`,
             logs.guard('failed:icon-size', 'following dock-icon-size', () => {
                 placement.setIconSize(content.config().iconSize);
@@ -139,12 +147,17 @@ export function startProcessDock(settings: Gio.Settings, onGaveUp: (reason: stri
                     for (const m of [config, ...(screen ? [{type: 'screen', ...screen} as const] : []), ...rest]) send(m);
                 },
                 message: (m: ProgramMessage) => {
+                    if (m.type === 'shape') {
+                        behind.shape(m);
+                        return;
+                    }
                     const why = sent.check(m);
                     if (why === null) a.run(m);
                     else logs.once(`ignored:${m.type}`, () => `ignored a ${m.type}: ${why}`);
                 },
                 gone: () => {
                     forget();
+                    behind.shape(null);
                     placement.setRun(null);
                 },
                 gaveUp: onGaveUp,

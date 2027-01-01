@@ -15,7 +15,7 @@ import {setup} from './dock-process-session-setup.js';
 describe('dock host session: the handshake', () => {
     test('the host says hello at once and nothing else before the program has', () => {
         const {wire, session, readies} = setup();
-        assert.deepEqual(wire.lines, ['{"type":"hello","version":3}']);
+        assert.deepEqual(wire.lines, ['{"type":"hello","version":4}']);
         assert.equal(session.ready, false);
         assert.equal(session.push({type: 'gap', place: 1}), false, 'nothing is queued before the hello');
         assert.equal(readies(), 0);
@@ -35,7 +35,7 @@ describe('dock host session: the handshake', () => {
 
     test('the hello split across chunks, with a \\r before its \\n', () => {
         const {session} = setup();
-        for (const c of ['{"type":"hel', 'lo","version"', ':3}\r', '\n']) session.feed(bytes(c));
+        for (const c of ['{"type":"hel', 'lo","version"', ':4}\r', '\n']) session.feed(bytes(c));
         assert.equal(session.ready, true);
     });
 
@@ -53,15 +53,15 @@ describe('dock host session: the handshake', () => {
 
     test('half a line in 10 s is no hello either', () => {
         const {clock, session} = setup();
-        session.feed(bytes('{"type":"hello","version":3}'));
+        session.feed(bytes('{"type":"hello","version":4}'));
         clock.advance(HELLO_TIMEOUT_MS);
         assert.equal(session.verdict?.kind, 'unfit');
     });
 
     test('another version: fallback naming both', () => {
         const {wire, session} = setup();
-        session.feed(bytes('{"type":"hello","version":4}\n'));
-        assert.deepEqual(session.verdict, {kind: 'unfit', reason: 'it speaks protocol version 4, this host 3'});
+        session.feed(bytes('{"type":"hello","version":3}\n'));
+        assert.deepEqual(session.verdict, {kind: 'unfit', reason: 'it speaks protocol version 3, this host 4'});
         assert.equal(wire.kills, 1);
         assert.deepEqual(wire.types(), ['hello'], 'nothing but the hello was ever written');
     });
