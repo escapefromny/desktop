@@ -66,6 +66,13 @@
       <description>Size in logical pixels an icon grows to under the pointer; 0 turns magnification off. Values from 1 to 15 count as 16. A size at or below the icon size does not magnify.</description>
     </key>
 
+    <key name="dock-opacity" type="i">
+      <range min="0" max="100"/>
+      <default>55</default>
+      <summary>Dock background opacity</summary>
+      <description>Dock background opacity percentage (0 = fully transparent, 100 = solid opaque).</description>
+    </key>
+
     <key name="dock-animate-opening" type="b">
       <default>true</default>
       <summary>Animate opening applications</summary>

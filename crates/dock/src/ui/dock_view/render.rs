@@ -39,7 +39,7 @@ impl Render for DockView {
             self.popup_state(cx),
             Popup::None | Popup::View { closing: true }
         );
-        let glass = Glass::of(&Theme::get(cx));
+        let glass = Glass::of(&Theme::get(cx)).with_dock(self.dock.opacity());
         self.dock.light = glass.light;
         let mut frame = self.dock.frame(self.now(), busy);
         if !self.carrying.shown {

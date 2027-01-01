@@ -46,7 +46,7 @@ impl Glass {
         let light = ink.r + ink.g + ink.b < 1.5;
         Glass {
             light,
-            dock: faded(theme.fill, 0.55),
+            dock: theme.fill,
             dock_edge: faded(ink, 0.12),
             dot: faded(ink, 0.85),
             separator: faded(ink, 0.3),
@@ -60,6 +60,25 @@ impl Glass {
             sign: faded(ink, 0.75),
             hover: faded(ink, 0.15),
             scrollbar: faded(ink, 0.3),
+        }
+    }
+
+    /// With the dock's background at `percent`: 100 is solid, and at 0 there
+    /// is neither that nor its edge.
+    pub fn with_dock(self, percent: u32) -> Glass {
+        let part = percent.min(100) as f32 / 100.0;
+        let edge = self.dock_edge;
+        Glass {
+            dock: Rgba {
+                a: part,
+                ..self.dock
+            },
+            // All of it from a quarter on, and no jump on the way there.
+            dock_edge: Rgba {
+                a: edge.a * (part * 4.0).min(1.0),
+                ..edge
+            },
+            ..self
         }
     }
 }
@@ -83,6 +102,22 @@ mod tests {
             a: 1.0,
             ..mix(ground, Rgba { a: 1.0, ..c }, c.a)
         }
+    }
+
+    #[test]
+    fn only_the_dock_itself_goes_by_its_opacity() {
+        let g = Glass::default();
+        let (none, half, solid) = (g.with_dock(0), g.with_dock(50), g.with_dock(100));
+        assert_eq!((none.dock.a, none.dock_edge.a), (0.0, 0.0));
+        assert_eq!((half.dock.a, half.dock_edge), (0.5, g.dock_edge));
+        assert_eq!((solid.dock.a, solid.dock_edge), (1.0, g.dock_edge));
+        assert_eq!(g.with_dock(900), solid);
+        let rest = Glass {
+            dock: g.dock,
+            dock_edge: g.dock_edge,
+            ..none
+        };
+        assert_eq!(rest, g);
     }
 
     #[test]

@@ -3,7 +3,9 @@
 use serde_json::{Value, json};
 
 use super::fields::Obj;
-use super::{DecodeError, ICON_SIZE_MAX, ICON_SIZE_MIN, MAGNIFICATION_MAX, MAGNIFICATION_MIN};
+use super::{
+    DecodeError, ICON_SIZE_MAX, ICON_SIZE_MIN, MAGNIFICATION_MAX, MAGNIFICATION_MIN, OPACITY_MAX,
+};
 
 type Result<T> = std::result::Result<T, DecodeError>;
 
@@ -28,6 +30,8 @@ pub struct Config {
     pub show_indicators: bool,
     /// Bounce an app's tile while it starts.
     pub animate_opening: bool,
+    /// Of the dock's background, in percent: 0 is none of it, 100 hides what is behind.
+    pub opacity: u32,
 }
 
 impl Screen {
@@ -75,6 +79,7 @@ impl Config {
             magnification,
             show_indicators: o.bool("showIndicators")?,
             animate_opening: o.bool("animateOpening")?,
+            opacity: o.uint("opacity", 0, OPACITY_MAX)?,
         })
     }
 
@@ -84,6 +89,7 @@ impl Config {
             "magnification": self.magnification,
             "showIndicators": self.show_indicators,
             "animateOpening": self.animate_opening,
+            "opacity": self.opacity,
         })
     }
 }

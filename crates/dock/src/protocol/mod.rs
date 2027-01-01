@@ -36,7 +36,7 @@ pub use tiles::{AppState, Drag, Face, Layer, Tile};
 
 /// The protocol's version, sent in both `hello`s. Both ends must speak the
 /// same one; `protocol-fixtures.jsonl` and the TypeScript end carry it too.
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 5;
 
 /// The longest line either end accepts or writes, in bytes, without its
 /// `\n`.
@@ -71,3 +71,6 @@ pub const MAGNIFICATION_MIN: u32 = 16;
 
 /// The largest magnified icon size.
 pub const MAGNIFICATION_MAX: u32 = 128;
+
+/// The dock's background is solid (as the extension's `clampOpacity`).
+pub const OPACITY_MAX: u32 = 100;

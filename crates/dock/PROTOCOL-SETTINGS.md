@@ -12,6 +12,7 @@ sees only the result.
 | `dock-magnification` | program | `config.magnification` (the host clamps it as `clampMagnification`) |
 | `dock-show-indicators` | program | `config.showIndicators` |
 | `dock-animate-opening` | program | `config.animateOpening` |
+| `dock-opacity` | program | `config.opacity` (the host clamps it as `clampOpacity`) |
 | `dock-icon-normalize-skip` | host | per tile, `normalize` |
 | `dock-show-apps-button`, `dock-show-recent`, `dock-recent-apps` | host | which tiles it sends |
 | `dock-stacks`, `dock-stacks-*` | host | which stack tiles, their faces and pages, `view`, `display` (a `list` view opens as a grid) |

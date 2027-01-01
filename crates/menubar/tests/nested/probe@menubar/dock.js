@@ -1,11 +1,13 @@
 // A right click on the dock, beside the bar: their menus are the same ones.
 // And a window minimizes into its tile there.
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 /** With the app that `texts` finds as the first tile, and running. */
-export async function runDock(t, texts, all, sleep, until) {
+export async function runDock(t, settings, texts, all, sleep, until) {
     const {width, height} = Main.layoutManager.primaryMonitor;
     const dock = () => all().find(w => w.get_window_type() === Meta.WindowType.DOCK && w !== t._bar && w.get_pid() !== t._bar.get_pid());
     if (!await until(() => dock()?.get_frame_rect().width === width, 5000)) {
@@ -38,6 +40,8 @@ export async function runDock(t, texts, all, sleep, until) {
     await t._shot('dock-1-menu');
     await t._key(Clutter.KEY_Escape);
     t._check('Escape closes it', await until(() => popups().length === 0, 1500));
+
+    await opacity(t, settings, tile, height, sleep);
 
     // Past the separator: the applications, and the downloads.
     for (const [name, at] of [['applications', 66], ['downloads', 121]]) {
@@ -88,4 +92,41 @@ export async function runDock(t, texts, all, sleep, until) {
     t._check('Quit there quits the app', await until(() => texts().length === 0, 4000));
     t._check('and the menu is gone', await until(() => popups().length === 0, 1500));
     await t._move(width / 2, height / 3);
+}
+
+/** The dock's background lets through as much as its setting says, the moment that changes. */
+async function opacity(t, settings, tile, height, sleep) {
+    const pixel = (x, y) => new Promise(res => new Shell.Screenshot().pick_color(x, y, (o, r) => {
+        const [, c] = o.pick_color_finish(r);
+        res(Math.round((c.red + c.green + c.blue) / 3));
+    }));
+    // Nothing between it and the wallpaper.
+    for (const w of global.get_window_actors().map(a => a.meta_window)) {
+        if (/TextEditor/i.test(w.get_wm_class() ?? ''))
+            w.move_frame(true, w.get_frame_rect().x, 40);
+    }
+    await t._move(tile.x, height / 2);
+    const wallpaper = new Gio.Settings({schema_id: 'org.gnome.desktop.background'});
+    wallpaper.set_string('picture-options', 'none');
+    const near = (a, b) => Math.abs(a - b) <= 4;
+    const solids = [];
+    for (const [color, bare] of [['#808080', 128], ['#b0b0b0', 176]]) {
+        wallpaper.set_string('primary-color', color);
+        const seen = {};
+        for (const percent of [100, 50, 0]) {
+            settings.set_int('dock-opacity', percent);
+            await sleep(1000);
+            // Beside the first icon, in the dock.
+            seen[percent] = await pixel(Math.round(tile.x) - 4, height - 34);
+            await t._shot(`dock-4-${color.slice(1)}-${percent}`);
+        }
+        t._check(`on ${color} the dock is solid, half and gone at 100, 50 and 0%`,
+            !near(seen[100], bare) && near(seen[50], (seen[100] + bare) / 2) && near(seen[0], bare), seen);
+        solids.push(seen[100]);
+    }
+    t._check('a solid dock is the same on any wallpaper', near(solids[0], solids[1]), solids);
+    settings.reset('dock-opacity');
+    for (const key of ['picture-options', 'primary-color'])
+        wallpaper.reset(key);
+    await sleep(800);
 }

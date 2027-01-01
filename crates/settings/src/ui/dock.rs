@@ -51,6 +51,13 @@ impl SettingsView {
                 &palette,
             )
             .into_any_element(),
+            action_row(
+                "Dock Opacity",
+                Some("Background transparency from fully clear to solid opaque"),
+                self.render_slider(SliderKind::DockOpacity, s.dock_opacity, cx),
+                &palette,
+            )
+            .into_any_element(),
         ];
 
         let behavior_rows: Vec<AnyElement> = vec![

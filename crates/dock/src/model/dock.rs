@@ -83,6 +83,11 @@ impl Dock {
         magnify::thick(self.icon_size())
     }
 
+    /// Of the background, in percent (there is none before any config).
+    pub fn opacity(&self) -> u32 {
+        self.config.map_or(0, |c| c.opacity)
+    }
+
     /// The setting's largest icon scale (1 before any config).
     pub fn max_scale(&self) -> f64 {
         magnify::max_scale_for(self.config.map_or(0, |c| c.magnification), self.icon_size())

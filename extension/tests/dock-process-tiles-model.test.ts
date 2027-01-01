@@ -66,13 +66,15 @@ describe('dock host tiles: faces', () => {
 });
 
 describe('dock host tiles: config', () => {
-    const settings = (mag: number, size = 48, dots = true, anim = false) => ({
-        get_int: (k: string) => (k === 'dock-magnification' ? mag : k === 'dock-icon-size' ? size : 0),
+    const settings = (mag: number, size = 48, dots = true, anim = false, opacity = 55) => ({
+        get_int: (k: string) => (k === 'dock-magnification' ? mag : k === 'dock-icon-size' ? size : k === 'dock-opacity' ? opacity : 0),
         get_boolean: (k: string) => (k === 'dock-show-indicators' ? dots : k === 'dock-animate-opening' ? anim : false),
     });
 
-    test('icon size and magnification clamped as the dock clamps them', () => {
-        assert.deepEqual(configOf(settings(88)), {iconSize: 48, magnification: 88, showIndicators: true, animateOpening: false});
+    test('its numbers clamped as the dock clamps them', () => {
+        assert.deepEqual(configOf(settings(88)), {iconSize: 48, magnification: 88, showIndicators: true, animateOpening: false, opacity: 55});
+        assert.equal(configOf(settings(88, 48, true, true, 140)).opacity, 100);
+        assert.equal(configOf(settings(88, 48, true, true, -1)).opacity, 0);
         assert.equal(configOf(settings(88, 0)).iconSize, 16);
         assert.equal(configOf(settings(88, 64)).iconSize, 64);
         assert.equal(configOf(settings(88, 500)).iconSize, 128);

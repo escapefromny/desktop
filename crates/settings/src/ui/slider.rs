@@ -20,19 +20,20 @@ pub enum SliderKind {
     MenubarOpacity,
     DockIconSize,
     DockMagnification,
+    DockOpacity,
 }
 
 impl SliderKind {
     pub fn min(self) -> i32 {
         match self {
             Self::DockIconSize => 16,
-            Self::MenubarOpacity | Self::DockMagnification => 0,
+            Self::MenubarOpacity | Self::DockMagnification | Self::DockOpacity => 0,
         }
     }
 
     pub fn max(self) -> i32 {
         match self {
-            Self::MenubarOpacity => 100,
+            Self::MenubarOpacity | Self::DockOpacity => 100,
             Self::DockIconSize | Self::DockMagnification => 128,
         }
     }
@@ -42,6 +43,7 @@ impl SliderKind {
             Self::MenubarOpacity => "slider-menubar-opacity",
             Self::DockIconSize => "slider-dock-icon-size",
             Self::DockMagnification => "slider-dock-magnification",
+            Self::DockOpacity => "slider-dock-opacity",
         }
     }
 
@@ -50,6 +52,7 @@ impl SliderKind {
             Self::MenubarOpacity => keys::MENUBAR_OPACITY,
             Self::DockIconSize => keys::DOCK_ICON_SIZE,
             Self::DockMagnification => keys::DOCK_MAGNIFICATION,
+            Self::DockOpacity => keys::DOCK_OPACITY,
         }
     }
 
@@ -58,6 +61,7 @@ impl SliderKind {
             Self::MenubarOpacity => settings.menubar_opacity,
             Self::DockIconSize => settings.dock_icon_size,
             Self::DockMagnification => settings.dock_magnification,
+            Self::DockOpacity => settings.dock_opacity,
         }
     }
 
@@ -66,12 +70,13 @@ impl SliderKind {
             Self::MenubarOpacity => &mut settings.menubar_opacity,
             Self::DockIconSize => &mut settings.dock_icon_size,
             Self::DockMagnification => &mut settings.dock_magnification,
+            Self::DockOpacity => &mut settings.dock_opacity,
         }
     }
 
     pub fn format_value(self, value: i32) -> String {
         match self {
-            Self::MenubarOpacity => format!("{value}%"),
+            Self::MenubarOpacity | Self::DockOpacity => format!("{value}%"),
             Self::DockIconSize => format!("{value} px"),
             Self::DockMagnification => {
                 if value <= 0 {
@@ -90,6 +95,7 @@ pub struct SliderState {
     pub opacity_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub icon_size_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub mag_bounds: Rc<Cell<Bounds<Pixels>>>,
+    pub dock_opacity_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub active: Option<SliderKind>,
     writer: SliderWriter,
 }
@@ -100,6 +106,7 @@ impl SliderState {
             opacity_bounds: Rc::default(),
             icon_size_bounds: Rc::default(),
             mag_bounds: Rc::default(),
+            dock_opacity_bounds: Rc::default(),
             active: None,
             writer: SliderWriter::new(store),
         }
@@ -110,6 +117,7 @@ impl SliderState {
             SliderKind::MenubarOpacity => &self.opacity_bounds,
             SliderKind::DockIconSize => &self.icon_size_bounds,
             SliderKind::DockMagnification => &self.mag_bounds,
+            SliderKind::DockOpacity => &self.dock_opacity_bounds,
         }
     }
 
@@ -119,6 +127,7 @@ impl SliderState {
             SliderKind::MenubarOpacity,
             SliderKind::DockIconSize,
             SliderKind::DockMagnification,
+            SliderKind::DockOpacity,
         ] {
             if self.active == Some(kind) {
                 *kind.slot_in(fresh) = kind.value_in(current);
@@ -309,5 +318,16 @@ mod tests {
         assert_eq!(SliderKind::DockIconSize.min(), 16);
         assert_eq!(SliderKind::DockIconSize.max(), 128);
         assert_eq!(SliderKind::MenubarOpacity.format_value(75), "75%");
+    }
+
+    #[test]
+    fn the_docks_opacity_is_its_own_and_goes_as_far_as_the_bars() {
+        let (dock, bar) = (SliderKind::DockOpacity, SliderKind::MenubarOpacity);
+        assert_eq!((dock.min(), dock.max()), (bar.min(), bar.max()));
+        assert_eq!(dock.format_value(55), "55%");
+        let mut s = DesktopSettings::default();
+        *dock.slot_in(&mut s) = 20;
+        assert_eq!((dock.value_in(&s), bar.value_in(&s)), (20, 100));
+        assert_eq!(dock.key(), "dock-opacity");
     }
 }

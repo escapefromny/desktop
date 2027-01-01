@@ -20,12 +20,14 @@ const screen = (width: number): HostMessage => ({type: 'screen', width, height: 
 describe('dock protocol: encoding', () => {
     test('refuses what the program would reject', () => {
         for (const w of [NaN, Infinity, -Infinity, 0, -1]) assert.equal(refused(encodeHost(screen(w))).at, 'width', `${w}`);
-        const config = (iconSize: number, magnification: number): HostMessage => ({
-            type: 'config', iconSize, magnification, showIndicators: true, animateOpening: true,
+        const config = (iconSize: number, magnification: number, opacity = 55): HostMessage => ({
+            type: 'config', iconSize, magnification, showIndicators: true, animateOpening: true, opacity,
         });
         for (const bad of [0, 1, 15, 129, 16.5, -1]) assert.equal(refused(encodeHost(config(bad, 88))).at, 'iconSize', `${bad}`);
         for (const good of [16, 48, 128]) assert.ok(encodeHost(config(good, 88)).ok, `${good}`);
         for (const bad of [1, 15, 129, 16.5, -1]) assert.equal(refused(encodeHost(config(48, bad))).at, 'magnification', `${bad}`);
+        for (const bad of [-1, 101, 5.5]) assert.equal(refused(encodeHost(config(48, 88, bad))).at, 'opacity', `${bad}`);
+        for (const good of [0, 55, 100]) assert.ok(encodeHost(config(48, 88, good)).ok, `${good}`);
         for (const good of [0, 16, 88, 128]) assert.ok(encodeHost(config(48, good)).ok, `${good}`);
         assert.equal(refused(encodeHost({type: 'tiles', tiles: [{kind: 'separator', key: 'a'}, {kind: 'separator', key: ''}]})).at, 'tiles[1].key');
         assert.equal(refused(encodeHost({type: 'launched', key: '\ud800'})).reject, 'bad-json');

@@ -67,6 +67,7 @@ fn shown(cx: &mut TestAppContext) -> Shown {
             magnification: 88,
             show_indicators: true,
             animate_opening: true,
+            opacity: 80,
         };
         d.window = Some(window);
         for event in [

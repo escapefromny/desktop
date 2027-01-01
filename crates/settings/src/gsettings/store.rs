@@ -83,6 +83,9 @@ impl Store {
         if let Some(v) = self.get_int(keys::DOCK_MAGNIFICATION) {
             s.dock_magnification = v.clamp(0, 128);
         }
+        if let Some(v) = self.get_int(keys::DOCK_OPACITY) {
+            s.dock_opacity = v.clamp(0, 100);
+        }
         if let Some(v) = self.get_bool(keys::DOCK_SHOW_INDICATORS) {
             s.dock_show_indicators = v;
         }

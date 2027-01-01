@@ -174,7 +174,7 @@ export async function runHosted(t, bars, all, sleep, until) {
     await edit();
     t._check('and another can be shown', texts().length === 1);
     if (GLib.getenv('PROBE_FULL')) {
-        await runDock(t, texts, all, sleep, until);
+        await runDock(t, settings, texts, all, sleep, until);
         await edit();
     }
 

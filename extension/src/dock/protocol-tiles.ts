@@ -5,7 +5,7 @@
  */
 
 import {
-    ICON_SIZE_MAX, ICON_SIZE_MIN, MAGNIFICATION_MAX, MAGNIFICATION_MIN, MAGNIFICATION_OFF,
+    ICON_SIZE_MAX, ICON_SIZE_MIN, MAGNIFICATION_MAX, MAGNIFICATION_MIN, MAGNIFICATION_OFF, OPACITY_MAX,
 } from './tuning.js';
 import {ANY, asNumber, asObj, type Obj} from './protocol-fields.js';
 import {reject, type Json, type JsonObject} from './protocol.js';
@@ -27,6 +27,8 @@ export interface Config {
     readonly magnification: number;
     readonly showIndicators: boolean;
     readonly animateOpening: boolean;
+    /** Of the background, in percent, 0 to OPACITY_MAX (`clampOpacity`). */
+    readonly opacity: number;
 }
 
 export const APP_STATES = ['stopped', 'starting', 'running'] as const;
@@ -88,13 +90,14 @@ export function readConfig(o: Obj): Config {
     }
     return {
         iconSize, magnification, showIndicators: o.bool('showIndicators'), animateOpening: o.bool('animateOpening'),
+        opacity: o.uint('opacity', 0, OPACITY_MAX),
     };
 }
 
 export function configJson(c: Config): JsonObject {
     return {
         iconSize: c.iconSize, magnification: c.magnification, showIndicators: c.showIndicators,
-        animateOpening: c.animateOpening,
+        animateOpening: c.animateOpening, opacity: c.opacity,
     };
 }
 

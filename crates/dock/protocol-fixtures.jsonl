@@ -1,10 +1,10 @@
-{"header":{"version":3,"maxLineBytes":4194304,"maxDepth":16,"exitProtocol":3}}
+{"header":{"version":5,"maxLineBytes":4194304,"maxDepth":16,"exitProtocol":3}}
 {"from":"host","expect":"ok","line":"{\"type\":\"hello\",\"version\":2}"}
 {"from":"host","expect":"ok","line":"{\"type\":\"hello\",\"version\":3}","note":"another version still decodes; the handshake, not the decoder, refuses it"}
-{"from":"host","expect":"ok","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":88,\"showIndicators\":true,\"animateOpening\":true}"}
-{"from":"host","expect":"ok","line":"{\"type\":\"config\",\"iconSize\":32,\"magnification\":0,\"showIndicators\":false,\"animateOpening\":false}"}
-{"from":"host","expect":"ok","line":"{\"type\":\"config\",\"iconSize\":16,\"magnification\":16,\"showIndicators\":true,\"animateOpening\":false}"}
-{"from":"host","expect":"ok","line":"{\"type\":\"config\",\"iconSize\":128,\"magnification\":128,\"showIndicators\":false,\"animateOpening\":true}"}
+{"from":"host","expect":"ok","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":88,\"showIndicators\":true,\"animateOpening\":true,\"opacity\":0}"}
+{"from":"host","expect":"ok","line":"{\"type\":\"config\",\"iconSize\":32,\"magnification\":0,\"showIndicators\":false,\"animateOpening\":false,\"opacity\":100}"}
+{"from":"host","expect":"ok","line":"{\"type\":\"config\",\"iconSize\":16,\"magnification\":16,\"showIndicators\":true,\"animateOpening\":false,\"opacity\":55}"}
+{"from":"host","expect":"ok","line":"{\"type\":\"config\",\"iconSize\":128,\"magnification\":128,\"showIndicators\":false,\"animateOpening\":true,\"opacity\":55}"}
 {"from":"host","expect":"ok","line":"{\"type\":\"screen\",\"width\":1536,\"height\":864,\"scale\":1.25,\"work\":[0,32,1536,768]}"}
 {"from":"host","expect":"ok","line":"{\"type\":\"screen\",\"width\":1280.5,\"height\":800,\"scale\":2,\"work\":[-10,0,0,0]}"}
 {"from":"host","expect":"ok","line":"{\"type\":\"tiles\",\"tiles\":[{\"kind\":\"app\",\"key\":\"show-apps\",\"name\":\"Show Apps\",\"icon\":\"/usr/share/icons/a.svg\",\"state\":\"stopped\",\"normalize\":false,\"files\":false,\"drag\":\"none\"},{\"kind\":\"app\",\"key\":\"app:org.gnome.Nautilus.desktop\",\"name\":\"Files\",\"icon\":\"/usr/share/icons/hicolor/scalable/apps/org.gnome.Nautilus.svg\",\"state\":\"running\",\"normalize\":true,\"files\":true,\"drag\":\"pinned\"},{\"kind\":\"app\",\"key\":\"app:x.desktop\",\"name\":\"\u05e9\u05dc\u05d5\u05dd \ud83d\ude00\",\"icon\":\"\",\"state\":\"starting\",\"normalize\":true,\"files\":false,\"drag\":\"pin\"},{\"kind\":\"separator\",\"key\":\"separator:stacks\"},{\"kind\":\"stack\",\"key\":\"stack:applications\",\"name\":\"Applications\",\"face\":{\"kind\":\"icon\",\"icon\":\"/usr/share/icons/folder.svg\",\"glyph\":{\"icon\":\"/usr/share/icons/Adwaita/symbolic/places/view-app-grid-symbolic.svg\",\"x\":250,\"y\":300,\"size\":500,\"rotation\":0},\"dimmed\":false},\"drag\":\"stack\"},{\"kind\":\"stack\",\"key\":\"stack:/home/u/Downloads\",\"name\":\"Downloads\",\"face\":{\"kind\":\"pile\",\"layers\":[{\"icon\":\"/home/u/.cache/thumbnails/large/0a.png\",\"x\":120.5,\"y\":80,\"size\":760,\"rotation\":-6.5},{\"icon\":\"\",\"x\":0,\"y\":0,\"size\":0,\"rotation\":12}],\"dimmed\":true},\"drag\":\"stack\"},{\"kind\":\"stack\",\"key\":\"stack:/home/u/Gone\",\"name\":\"\",\"face\":{\"kind\":\"icon\",\"icon\":\"/usr/share/icons/folder.svg\",\"glyph\":null,\"dimmed\":true},\"drag\":\"stack\"},{\"kind\":\"app\",\"key\":\"trash\",\"name\":\"Trash\",\"icon\":\"/usr/share/icons/user-trash-full.svg\",\"state\":\"stopped\",\"normalize\":true,\"files\":false,\"drag\":\"none\"}]}"}
@@ -99,12 +99,15 @@
 {"from":"host","expect":"bad-field","line":"{\"type\":\"hello\",\"version\":1.5}","at":"version"}
 {"from":"host","expect":"bad-field","line":"{\"type\":\"hello\",\"version\":4294967296}","at":"version"}
 {"from":"host","expect":"bad-field","line":"{\"type\":\"hello\"}","at":"version"}
-{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":15,\"magnification\":88,\"showIndicators\":true,\"animateOpening\":true}","at":"iconSize"}
-{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":129,\"magnification\":88,\"showIndicators\":true,\"animateOpening\":true}","at":"iconSize"}
-{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":15,\"showIndicators\":true,\"animateOpening\":true}","at":"magnification"}
-{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":129,\"showIndicators\":true,\"animateOpening\":true}","at":"magnification"}
-{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":88,\"animateOpening\":true}","at":"showIndicators"}
-{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":88,\"showIndicators\":true,\"animateOpening\":\"yes\"}","at":"animateOpening"}
+{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":15,\"magnification\":88,\"showIndicators\":true,\"animateOpening\":true,\"opacity\":55}","at":"iconSize"}
+{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":129,\"magnification\":88,\"showIndicators\":true,\"animateOpening\":true,\"opacity\":55}","at":"iconSize"}
+{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":15,\"showIndicators\":true,\"animateOpening\":true,\"opacity\":55}","at":"magnification"}
+{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":129,\"showIndicators\":true,\"animateOpening\":true,\"opacity\":55}","at":"magnification"}
+{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":88,\"animateOpening\":true,\"opacity\":55}","at":"showIndicators"}
+{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":88,\"showIndicators\":true,\"animateOpening\":\"yes\",\"opacity\":55}","at":"animateOpening"}
+{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":88,\"showIndicators\":true,\"animateOpening\":true,\"opacity\":101}","at":"opacity"}
+{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":88,\"showIndicators\":true,\"animateOpening\":true,\"opacity\":-1}","at":"opacity"}
+{"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"iconSize\":48,\"magnification\":88,\"showIndicators\":true,\"animateOpening\":true}","at":"opacity"}
 {"from":"host","expect":"bad-field","line":"{\"type\":\"config\",\"showIndicators\":1}","at":"iconSize","note":"fields are checked in the order PROTOCOL.md lists them"}
 {"from":"host","expect":"bad-field","line":"{\"type\":\"screen\",\"width\":0,\"height\":864,\"scale\":1.25,\"work\":[0,32,1536,768]}","at":"width"}
 {"from":"host","expect":"bad-field","line":"{\"type\":\"screen\",\"width\":1536,\"height\":-1,\"scale\":1.25,\"work\":[0,32,1536,768]}","at":"height"}

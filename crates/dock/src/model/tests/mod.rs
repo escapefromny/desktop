@@ -43,6 +43,7 @@ fn config_with_size(icon_size: u32, magnification: u32, dots: bool, animate: boo
         magnification,
         show_indicators: dots,
         animate_opening: animate,
+        opacity: 55,
     }))
 }
 
