@@ -3,7 +3,10 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use super::ops::{Op, Turn, alpha};
+use efnyui::theme::color::faded;
+
+use super::glass::Glass;
+use super::ops::{Op, Turn};
 use super::{ARROW, Target};
 use crate::art::Picture;
 use crate::art::page::{Label, Page};
@@ -133,7 +136,13 @@ impl FanBody {
     }
 
     /// The labels, and the icons in front of them, at progress `p`.
-    pub fn ops(&self, p: f64, look: Look, hot: Option<Target>) -> (Vec<Op>, Vec<Op>) {
+    pub fn ops(
+        &self,
+        p: f64,
+        look: Look,
+        hot: Option<Target>,
+        glass: &Glass,
+    ) -> (Vec<Op>, Vec<Op>) {
         let (mut labels, mut icons) = (vec![], vec![]);
         let svg = |ops: &mut Vec<Op>, at, key, svg: Arc<str>, color, turn| {
             ops.push(Op::Svg {
@@ -160,7 +169,7 @@ impl FanBody {
                 let pill = |style: &str| -> Arc<str> {
                     format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{PILL}">{style}</svg>"#).into()
                 };
-                let a = look.label.1;
+                let a = look.label.1.clamp(0.0, 1.0) as f32;
                 let full = pill(&format!(
                     r#"<rect width="{w}" height="{PILL}" rx="{PILL_RADIUS}"/>"#
                 ));
@@ -169,7 +178,7 @@ impl FanBody {
                     at,
                     format!("pill {w}"),
                     full,
-                    alpha(if hot { 0x4E4E_4EEB } else { 0x2C2C_2CCC }, a),
+                    faded(if hot { glass.pill_hot } else { glass.pill }, a),
                     turn,
                 );
                 let edge = pill(&format!(
@@ -182,7 +191,7 @@ impl FanBody {
                     at,
                     format!("edge {w}"),
                     edge,
-                    alpha(0x0000_0080, a),
+                    faded(glass.edge, a),
                     turn,
                 );
                 let text = rect(
@@ -196,7 +205,7 @@ impl FanBody {
                     text,
                     line.key(),
                     line.svg.clone(),
-                    alpha(0xFFFF_FFE6, a),
+                    faded(glass.text, a),
                     turn,
                 );
             }
@@ -222,7 +231,7 @@ impl FanBody {
                         format!(r##"<svg xmlns="http://www.w3.org/2000/svg" width="58" height="58"><circle cx="29" cy="29" {style}/></svg>"##).into()
                     };
                     let at = rect(-BUTTON / 2.0, -BUTTON / 2.0, BUTTON, BUTTON);
-                    let fill = gpui::rgba(if hot { 0x4E4E_4EEB } else { 0x2C2C_2CCC });
+                    let fill = if hot { glass.pill_hot } else { glass.pill };
                     svg(
                         &mut icons,
                         at,
@@ -237,7 +246,7 @@ impl FanBody {
                         at,
                         "ring".into(),
                         ring(stroke),
-                        gpui::rgba(0xFFFF_FFBF),
+                        glass.sign,
                         turn,
                     );
                     let g = BUTTON * GLYPH;
@@ -246,7 +255,7 @@ impl FanBody {
                         rect(-g / 2.0, -g / 2.0, g, g),
                         "arrow".into(),
                         ARROW.into(),
-                        gpui::rgba(0xFFFF_FFBF),
+                        glass.sign,
                         turn,
                     );
                 }

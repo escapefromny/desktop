@@ -15,6 +15,7 @@ use crate::stack::tests::{page, row, view};
 fn window(fan: bool, cx: &mut TestAppContext) -> WindowHandle<StackView> {
     let view = view(page(3, fan, false));
     cx.add_window(|_, cx| StackView {
+        glass: Glass::default(),
         view,
         epoch: Instant::now(),
         outbox: Outbox::start(std::io::sink(), OUTBOX_LEN).0,

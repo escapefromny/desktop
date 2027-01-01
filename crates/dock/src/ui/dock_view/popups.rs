@@ -1,7 +1,9 @@
 //! The one popup: a menu or a stack's view, opened, tracked and dismissed.
+use efnyui::theme::Theme;
 use gpui::Bounds;
 
 use super::*;
+use crate::stack::glass::Glass;
 
 impl DockView {
     /// Takes the popup away at once, and any on its way, keeping a stack
@@ -78,16 +80,17 @@ impl DockView {
         let Some(parent) = self.window else { return };
         self.dismiss(cx);
         let (page, tile, screen) = (request.page.clone(), request.tile, request.screen);
+        let glass = Glass::of(&Theme::get(cx));
         // Its text and turned icons take a while: made off the UI thread.
         let body = cx
             .background_executor()
-            .spawn(async move { first_body(&page, tile, &screen) });
+            .spawn(async move { first_body(&page, tile, &screen).inked(&glass) });
         let (height, outbox, mine) = (self.dock.height(), self.outbox.clone(), self.asked + 1);
         let opening = cx.spawn(async move |this, cx| {
             let body = body.await;
             let open = |d: &mut DockView, cx: &mut Context<DockView>| {
                 (d.asked == mine)
-                    .then(|| stack::open(request, body, parent.into(), height, outbox, cx))
+                    .then(|| stack::open(request, body, glass, parent.into(), height, outbox, cx))
             };
             this.update(cx, open).ok().flatten()
         });

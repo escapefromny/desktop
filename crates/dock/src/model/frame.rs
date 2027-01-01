@@ -98,7 +98,7 @@ impl Dock {
                 .map_or(0.0, |b| hop(now - b.0) * icon_size * BOUNCE_RATIO);
             if let Some(icon) = &t.icon {
                 let (x, y, d) = icon.fit.place(c, base - lift, icon_size * s);
-                f.icons.push((rect(x, y, d, d), icon.image.clone()));
+                f.icons.push((rect(x, y, d, d), icon.on(self.light)));
             }
         }
         f.back = Some(rect(

@@ -61,7 +61,7 @@ impl Dock {
     pub fn carried(&self) -> Option<Carried> {
         let c = self.carry.as_ref()?;
         Some(Carried {
-            icon: c.tile.icon.as_ref().map(|i| i.image.clone()),
+            icon: c.tile.icon.as_ref().map(|i| i.on(self.light)),
             side: self.icon_size(),
             at: c.at,
             removes: self.fate(c) == Fate::Remove,

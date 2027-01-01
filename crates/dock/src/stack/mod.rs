@@ -3,6 +3,7 @@
 //! turned icons take time); `ui::stack` shows them in a see-through popup.
 
 pub mod fan;
+pub mod glass;
 pub mod grid;
 pub mod ops;
 pub mod view;

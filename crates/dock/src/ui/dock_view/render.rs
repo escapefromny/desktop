@@ -1,6 +1,8 @@
 //! The dock window's frame and the pointer on it.
 use super::super::carry;
 use super::*;
+use crate::stack::glass::Glass;
+use efnyui::theme::Theme;
 
 impl DockView {
     fn press(&mut self, e: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -37,6 +39,8 @@ impl Render for DockView {
             self.popup_state(cx),
             Popup::None | Popup::View { closing: true }
         );
+        let glass = Glass::of(&Theme::get(cx));
+        self.dock.light = glass.light;
         let mut frame = self.dock.frame(self.now(), busy);
         if !self.carrying.shown {
             // Its own window is not up yet.
@@ -72,8 +76,8 @@ impl Render for DockView {
             .on_drop(
                 cx.listener(|d, paths: &ExternalPaths, window, cx| d.dropped(paths, window, cx)),
             )
-            .child(paint::frame(frame))
+            .child(paint::frame(frame, glass))
             .child(self.pointer_listener(cx))
-            .children(label.map(|(text, x, y)| paint::label(text, x, y)))
+            .children(label.map(|(text, x, y)| paint::label(text, x, y, &glass)))
     }
 }

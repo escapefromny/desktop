@@ -183,7 +183,7 @@ fn a_cached_icon_reloads_when_its_file_changes_or_appears() {
     let target = s.0.join("calc.png");
     let path = target.display().to_string();
     let mut c = icons::cache();
-    let bgra = |icon: &icons::Icon| {
+    let bgra = |icon: &Icon| {
         let (_, b) = bytes(&icon.image).unwrap();
         b[..4].to_vec()
     };

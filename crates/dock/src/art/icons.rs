@@ -6,14 +6,31 @@ use std::time::SystemTime;
 
 use super::cache::Cache;
 use super::raster::raster;
-use super::{Picture, picture, straight};
+use super::{Picture, inked, picture, straight};
 use crate::geometry::fit::Fit;
 use crate::log;
 
 #[derive(Clone, Debug)]
 pub struct Icon {
     pub image: Picture,
+    /// A symbolic one has only a shape, drawn white, and this is it in black
+    /// for a light ground.
+    pub dark: Option<Picture>,
     pub fit: Fit,
+}
+
+impl Icon {
+    /// The one to draw on a ground that is `light`, or not.
+    pub fn on(&self, light: bool) -> Picture {
+        let dark = self.dark.as_ref().filter(|_| light);
+        dark.unwrap_or(&self.image).clone()
+    }
+
+    /// The bytes of its pixels.
+    pub fn bytes(&self) -> usize {
+        let pixels = |p: &Picture| p.as_bytes(0).map_or(0, <[u8]>::len);
+        pixels(&self.image) + self.dark.as_ref().map_or(0, pixels)
+    }
 }
 
 /// Icons a loader keeps: more than a dock and a big stack show at once.
@@ -77,7 +94,7 @@ pub fn cache() -> Icons {
 /// or a page shows, which forgetting it would not free.
 pub fn alone(icon: &Option<Icon>) -> usize {
     match icon {
-        Some(i) if Arc::strong_count(&i.image) == 1 => i.image.as_bytes(0).map_or(0, <[u8]>::len),
+        Some(i) if Arc::strong_count(&i.image) == 1 => i.bytes(),
         _ => 0,
     }
 }
@@ -107,7 +124,7 @@ pub fn load(path: &str, px: u32, normalize: bool) -> Option<Icon> {
         );
         return None;
     }
-    // Symbolic icons are drawn in the text colour, as the shell does.
+    // Symbolic icons are drawn in the text's colour, as the shell does.
     let symbolic = path.contains("-symbolic");
     let draw = |px: u32| match raster(file, px) {
         Ok(map) => {
@@ -125,23 +142,22 @@ pub fn load(path: &str, px: u32, normalize: bool) -> Option<Icon> {
             None
         }
     };
+    let made = |img, fit| {
+        let image = picture(img);
+        let dark = symbolic.then(|| inked(&image, gpui::rgb(0))).flatten();
+        Some(Icon { image, dark, fit })
+    };
     let px = px.clamp(1, MAX_PX);
     let mut img = draw(px)?;
     if !normalize {
-        return Some(Icon {
-            image: picture(img),
-            fit: Fit::NONE,
-        });
+        return made(img, Fit::NONE);
     }
     let fit = Fit::measure(&img);
     if fit.scale > 1.0 {
         // Drawn larger than its tile, so made larger too.
         img = draw(pixels(f64::from(px), fit.scale))?;
     }
-    Some(Icon {
-        image: picture(img),
-        fit,
-    })
+    made(img, fit)
 }
 
 /// [`load`] through `cache`, reloaded when the file's [`Stamp`] on disk

@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use super::Target;
 use super::fan::FanBody;
+use super::glass::Glass;
 use super::grid::GridBody;
 use crate::art::Picture;
 use crate::art::page::Page;
@@ -104,6 +105,16 @@ pub struct View {
     /// The last body asked for: one built for an older ask is dropped.
     ticket: u64,
     building: bool,
+}
+
+impl Body {
+    /// See [`GridBody::inked`]. The fan's words are coloured as it is drawn.
+    pub fn inked(self, glass: &Glass) -> Body {
+        match self {
+            Body::Grid(g) => Body::Grid(g.inked(glass)),
+            fan => fan,
+        }
+    }
 }
 
 /// The body `page` opens with. Slow: off the UI thread.

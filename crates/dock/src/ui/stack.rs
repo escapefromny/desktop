@@ -15,6 +15,7 @@ use super::draw::layer;
 use crate::geometry::{grid, rect};
 use crate::link::Outbox;
 use crate::model::StackRequest;
+use crate::stack::glass::Glass;
 use crate::stack::grid::GridBody;
 use crate::stack::view::{Act, Body, Dragged, View};
 
@@ -24,6 +25,7 @@ mod tests;
 
 pub struct StackView {
     pub view: View,
+    glass: Glass,
     epoch: Instant,
     outbox: Outbox,
     focus: FocusHandle,
@@ -64,10 +66,10 @@ impl StackView {
                     window.defer(cx, move |window, cx| Self::promote_drag(&view, window, cx));
                 }
                 Act::Build { ticket, page, back } => {
-                    let (tile, screen) = (self.view.tile, self.view.screen);
-                    let build = cx
-                        .background_executor()
-                        .spawn(async move { GridBody::build(&page, back, tile, &screen) });
+                    let (tile, screen, glass) = (self.view.tile, self.view.screen, self.glass);
+                    let build = cx.background_executor().spawn(async move {
+                        GridBody::build(&page, back, tile, &screen).inked(&glass)
+                    });
                     cx.spawn(async move |this, cx| {
                         let body = build.await;
                         let _ = this.update(cx, |s, cx| {
@@ -158,10 +160,10 @@ impl Render for StackView {
             match view.body() {
                 Body::Fan(f) => {
                     let look = view.look(now);
-                    let (labels, icons) = f.ops(p, look, view.hot);
+                    let (labels, icons) = f.ops(p, look, view.hot, &self.glass);
                     (labels, icons, look.icon.1)
                 }
-                Body::Grid(g) => (vec![], g.ops(p, view.hot), opacity),
+                Body::Grid(g) => (vec![], g.ops(p, view.hot, &self.glass), opacity),
             }
         };
         if !view.started() {
@@ -205,11 +207,12 @@ impl Render for StackView {
     }
 }
 
-/// Opens `request`'s view with its first `body`, over the dock window
+/// Opens `request`'s view with its first `body`, in `glass`, over the dock window
 /// `parent`, with the dock's height `dock_height`.
 pub fn open(
     request: StackRequest,
     body: Body,
+    glass: Glass,
     parent: AnyWindowHandle,
     dock_height: f64,
     outbox: Outbox,
@@ -250,6 +253,7 @@ pub fn open(
         let view = View::new(page, body, screen, tile, strip);
         cx.new(|_| StackView {
             view,
+            glass,
             epoch: Instant::now(),
             outbox,
             focus,

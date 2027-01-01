@@ -31,6 +31,7 @@ fn item(bitmap: &crate::art::Picture, icon: &crate::art::Picture) -> Item {
         id: "id".into(),
         name: "name".into(),
         icon: Some(Icon {
+            dark: None,
             image: icon.clone(),
             fit: Fit::NONE,
         }),

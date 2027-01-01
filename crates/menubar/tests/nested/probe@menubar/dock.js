@@ -39,6 +39,21 @@ export async function runDock(t, texts, all, sleep, until) {
     await t._key(Clutter.KEY_Escape);
     t._check('Escape closes it', await until(() => popups().length === 0, 1500));
 
+    // Past the separator: the applications, and the downloads.
+    for (const [name, at] of [['applications', 66], ['downloads', 121]]) {
+        await t._move(tile.x + tile.width / 2 + at, y);
+        await sleep(400);
+        await t._shot(`dock-3-${name}-label`);
+        await t._click(tile.x + tile.width / 2 + at, y);
+        t._check(`a click opens the ${name}`, await until(() => popups().length === 1, 3000));
+        await sleep(800);
+        await t._shot(`dock-3-${name}`);
+        await t._key(Clutter.KEY_Escape);
+        t._check('and Escape closes them', await until(() => popups().length === 0, 2500));
+    }
+    await t._move(width / 2, height / 3);
+    await sleep(400);
+
     const actor = texts()[0].get_compositor_private();
     const ends = [];
     const watch = global.window_manager.connect_after('minimize', (_wm, a) => {

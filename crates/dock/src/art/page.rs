@@ -2,9 +2,11 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use super::Picture;
+use gpui::Rgba;
+
 use super::icons::{self, Icon, Icons};
 use super::text::{self, Line};
+use super::{Picture, inked};
 use crate::geometry::{fan, grid};
 use crate::protocol::{self, Display, Does, PageKind, View};
 
@@ -28,6 +30,13 @@ impl Label {
         Label {
             bitmap: line.bitmap(scale),
             line,
+        }
+    }
+
+    /// Made white, and drawn in `color`.
+    pub fn inked(&mut self, color: Rgba) {
+        if let Some(inked) = self.bitmap.as_ref().and_then(|b| inked(b, color)) {
+            self.bitmap = Some(inked);
         }
     }
 }
@@ -94,7 +103,7 @@ impl Page {
                 + text(&i.label.line.svg)
                 + text(&i.label.line.text)
                 + i.label.bitmap.as_ref().map_or(0, pixels)
-                + icon.map_or(0, |c| pixels(&c.image))
+                + icon.map_or(0, Icon::bytes)
         });
         let items: usize = items.sum();
         size_of::<Page>()

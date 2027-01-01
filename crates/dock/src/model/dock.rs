@@ -38,6 +38,8 @@ pub struct Dock {
     pub config: Option<Config>,
     pub screen: Option<Screen>,
     pub tiles: Vec<Tile>,
+    /// The dock is light, and symbolic icons on it dark.
+    pub light: bool,
     tiles_seen: bool,
     shown: bool,
     pub track: Track,

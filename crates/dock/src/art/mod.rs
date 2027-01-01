@@ -18,7 +18,7 @@ mod tests;
 
 use std::sync::Arc;
 
-use gpui::RenderImage;
+use gpui::{RenderImage, Rgba};
 use image::{Frame, RgbaImage};
 use resvg::tiny_skia::Pixmap;
 use smallvec::smallvec;
@@ -30,6 +30,17 @@ pub type Picture = Arc<RenderImage>;
 pub fn picture(mut img: RgbaImage) -> Picture {
     img.pixels_mut().for_each(|p| p.0.swap(0, 2));
     Arc::new(RenderImage::new(smallvec![Frame::new(img)]))
+}
+
+/// `art`'s shape, all of it in `color`.
+pub fn inked(art: &RenderImage, color: Rgba) -> Option<Picture> {
+    let size = art.size(0);
+    let byte = |part: f32| (part * 255.0).round() as u8;
+    let (r, g, b) = (byte(color.r), byte(color.g), byte(color.b));
+    let pixels = art.as_bytes(0)?.as_chunks::<4>().0;
+    let pixels = pixels.iter().flat_map(|p| [b, g, r, p[3]]).collect();
+    let img = RgbaImage::from_raw(size.width.0 as u32, size.height.0 as u32, pixels)?;
+    Some(Arc::new(RenderImage::new(smallvec![Frame::new(img)])))
 }
 
 /// A premultiplied pixmap as straight RGBA.

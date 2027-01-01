@@ -6,7 +6,7 @@ use image::{Rgba, RgbaImage};
 
 use super::cache::Cache;
 use super::face::stack_face;
-use super::icons::{self, load};
+use super::icons::{self, Icon, load};
 use super::page::{control_text, prepare};
 use super::text::{self, line, line_in, shorten, xml_text};
 use super::turn::turned;
@@ -109,12 +109,24 @@ fn normalizing_grows_an_icon_with_margins_and_draws_it_larger() {
 }
 
 #[test]
-fn a_symbolic_icon_is_white() {
-    let s = Scratch::new("symbolic");
+fn a_symbolic_icon_is_white_or_black_on_a_light_ground() {
+    let s = Scratch::new("shape");
     let path = s.png("a-symbolic.png", &square(16, 0, 16));
     let icon = load(&path, 16, false).unwrap();
     let (_, b) = bytes(&icon.image).unwrap();
     assert_eq!(&b[..4], &[255, 255, 255, 255]);
+    let on = |icon: &Icon, light| bytes(&icon.on(light)).unwrap().1[..4].to_vec();
+    assert_eq!(
+        (on(&icon, false), on(&icon, true)),
+        (vec![255; 4], vec![0, 0, 0, 255])
+    );
+    assert_eq!(icon.bytes(), 2 * 16 * 16 * 4);
+    let own = load(&s.png("a.png", &square(16, 0, 16)), 16, false).unwrap();
+    assert_eq!(
+        on(&own, false),
+        on(&own, true),
+        "any other has its own colours"
+    );
 }
 
 #[test]

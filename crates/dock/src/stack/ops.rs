@@ -72,12 +72,3 @@ impl Outline {
         }
     }
 }
-
-/// `c` (0xRRGGBBAA) with its alpha times `a`.
-pub fn alpha(c: u32, a: f64) -> Rgba {
-    let c = gpui::rgba(c);
-    Rgba {
-        a: c.a * a.clamp(0.0, 1.0) as f32,
-        ..c
-    }
-}

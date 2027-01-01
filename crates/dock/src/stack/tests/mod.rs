@@ -5,6 +5,7 @@ use image::{Rgba, RgbaImage};
 
 use super::Target;
 use super::fan::{FanBody, Slot};
+use super::glass::Glass;
 use super::grid::GridBody;
 use super::ops::{Op, Outline};
 use super::view::{Act, Body, View, first_body};
@@ -26,6 +27,7 @@ const TILE: (f64, f64) = (640.0, 766.0);
 
 fn icon() -> Option<Icon> {
     Some(Icon {
+        dark: None,
         image: picture(RgbaImage::from_pixel(69, 69, Rgba([1, 2, 3, 255]))),
         fit: Fit::NONE,
     })
@@ -105,14 +107,19 @@ fn a_fan_shows_what_fits_then_its_control_and_turns_its_icons_ahead() {
     assert_eq!(f.hit(row(0)), Some(0));
     assert_eq!(f.hit(row(items)), Some(items), "the control");
     assert_eq!(f.hit((0.0, 0.0)), None);
-    let (labels, icons) = f.ops(1.0, fan::opening(1000.0).1, Some(Target::Item(0)));
+    let (labels, icons) = f.ops(
+        1.0,
+        fan::opening(1000.0).1,
+        Some(Target::Item(0)),
+        &Glass::default(),
+    );
     assert_eq!(labels.len(), 3 * (items + 1));
     assert_eq!(
         icons.iter().filter(|o| matches!(o, Op::Image(..))).count(),
         items,
         "every icon was turned"
     );
-    let (_, moving) = f.ops(0.37, fan::opening(80.0).1, None);
+    let (_, moving) = f.ops(0.37, fan::opening(80.0).1, None, &Glass::default());
     assert_eq!(
         moving.iter().filter(|o| matches!(o, Op::Image(..))).count(),
         items,
@@ -135,7 +142,7 @@ fn a_fan_of_nothing_shows_its_note_which_cannot_be_pressed() {
     let f = FanBody::build(&p, TILE, &SCREEN);
     assert_eq!(f.rows().map(|(s, _)| s).collect::<Vec<_>>(), [Slot::Note]);
     assert_eq!((f.hit(row(0)), f.step(None, "up")), (None, None));
-    let _ = f.ops(0.5, fan::opening(100.0).1, None);
+    let _ = f.ops(0.5, fan::opening(100.0).1, None, &Glass::default());
 }
 
 #[test]

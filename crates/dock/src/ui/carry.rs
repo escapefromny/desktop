@@ -2,6 +2,7 @@
 //! that takes no clicks, as the icon goes where the dock's own window does
 //! not reach. The button stays held on the dock's window, which hears every
 //! move and says where the icon is.
+use efnyui::theme::Theme;
 use gpui::{
     AnyWindowHandle, App, Bounds, Context, Pixels, Task, WeakEntity, Window,
     WindowBackgroundAppearance, WindowBounds, WindowDecorations, WindowHandle, WindowKind,
@@ -15,6 +16,7 @@ use crate::geometry::magnify::LABEL_OFFSET;
 use crate::geometry::rect;
 use crate::model::carry::Carried;
 use crate::protocol::Screen;
+use crate::stack::glass::Glass;
 
 /// What letting go would do.
 const REMOVE: &str = "Remove";
@@ -48,6 +50,7 @@ impl CarryView {
 
 impl Render for CarryView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let glass = Glass::of(&Theme::get(cx));
         if !self.placed {
             self.placed = true;
             window.set_input_region(Some(&[]));
@@ -61,10 +64,10 @@ impl Render for CarryView {
         let bottom = c.at.1 + self.dy - c.side / 2.0 - LABEL_OFFSET;
         div()
             .size_full()
-            .children(icon(c, self.dy).map(|i| paint::icons(vec![i])))
+            .children(icon(c, self.dy).map(|i| paint::icons(vec![i], glass)))
             .children(
                 c.removes
-                    .then(|| paint::label(REMOVE.into(), c.at.0, bottom)),
+                    .then(|| paint::label(REMOVE.into(), c.at.0, bottom, &glass)),
             )
     }
 }

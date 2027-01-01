@@ -1,4 +1,5 @@
 //! The grid: its panel, cells and title, and what it paints.
+use super::glass::Glass;
 use super::ops::{Op, Outline, Turn};
 use super::{ARROW, Target};
 use crate::art::icons::Icon;
@@ -84,6 +85,17 @@ impl GridBody {
         }
     }
 
+    /// With its words in `glass`'s colour. They are made white, and kept so
+    /// with the page, as it may be opened in another look.
+    pub fn inked(mut self, glass: &Glass) -> GridBody {
+        let labels = self.cells.iter_mut().map(|c| &mut c.label);
+        labels
+            .chain([&mut self.title])
+            .chain(&mut self.note)
+            .for_each(|l| l.inked(glass.text));
+        self
+    }
+
     pub fn cells(&self) -> usize {
         self.cells.len()
     }
@@ -154,7 +166,7 @@ impl GridBody {
 
     /// Everything, grown to `s` out of the panel's bottom edge above the
     /// tile.
-    pub fn ops(&self, s: f64, hot: Option<Target>) -> Vec<Op> {
+    pub fn ops(&self, s: f64, hot: Option<Target>, glass: &Glass) -> Vec<Op> {
         if s < 0.005 {
             return vec![];
         }
@@ -188,7 +200,7 @@ impl GridBody {
                 at: r,
                 key: key.into(),
                 svg: svg.into(),
-                color: gpui::rgba(0xFFFF_FFBF),
+                color: glass.sign,
                 turn,
             }
         };
@@ -201,9 +213,9 @@ impl GridBody {
             tip: (px, POINTER.0 / 2.0 * s, POINTER.1 * s),
         };
         let mut ops = vec![
-            Op::Panel(outline, None, gpui::rgba(0x2D2D_2DD1)),
-            Op::Panel(outline.inset(0.5 * s), Some(s), gpui::rgba(0x0000_0080)),
-            Op::Panel(outline.inset(1.5 * s), Some(s), gpui::rgba(0xFFFF_FF24)),
+            Op::Panel(outline, None, glass.panel),
+            Op::Panel(outline.inset(0.5 * s), Some(s), glass.edge),
+            Op::Panel(outline.inset(1.5 * s), Some(s), glass.shine),
         ];
         let title = &self.title.line;
         ops.extend(words(
@@ -217,7 +229,7 @@ impl GridBody {
                 ops.push(Op::Box(
                     at(x, y, BACK, BACK),
                     HIGHLIGHT_RADIUS * s,
-                    gpui::rgba(0xFFFF_FF26),
+                    glass.hover,
                 ));
             }
             ops.push(glyph(x + BACK / 2.0, y + BACK / 2.0, 16.0, "back", CHEVRON));
@@ -244,13 +256,13 @@ impl GridBody {
                 cells.push(Op::Box(
                     at(x + hx, y + hy, side, side),
                     HIGHLIGHT_RADIUS * s,
-                    gpui::rgba(0xFFFF_FF26),
+                    glass.hover,
                 ));
             }
             match &cell.icon {
                 Some(Some(icon)) => {
                     let (x, y, d) = icon.fit.centred(cx, cy, ICON);
-                    cells.push(Op::Image(at(x, y, d, d), icon.image.clone()));
+                    cells.push(Op::Image(at(x, y, d, d), icon.on(glass.light)));
                 }
                 Some(None) => {}
                 None => {
@@ -276,7 +288,7 @@ impl GridBody {
             ops.push(Op::Box(
                 at(l.width - 9.0, l.cells_top + 4.0 + down, 5.0, tall),
                 2.5 * s,
-                gpui::rgba(0xFFFF_FF4D),
+                glass.scrollbar,
             ));
         }
         ops

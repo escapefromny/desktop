@@ -29,9 +29,12 @@ fn a_grid_lays_out_hits_steps_and_scrolls() {
     assert_eq!(g.scrolled(), l.scroll_max());
     g.scroll(f64::NAN);
     assert_eq!(g.scrolled(), l.scroll_max());
-    assert!(g.ops(0.001, None).is_empty());
+    assert!(g.ops(0.001, None, &Glass::default()).is_empty());
     assert!(
-        matches!(g.ops(1.0, Some(Target::Item(3))).last(), Some(Op::Box(..))),
+        matches!(
+            g.ops(1.0, Some(Target::Item(3)), &Glass::default()).last(),
+            Some(Op::Box(..))
+        ),
         "the scroll bar"
     );
 }
@@ -47,7 +50,7 @@ fn a_grid_of_nothing_lays_out_without_failing() {
             let mut g = GridBody::build(&p, true, tile, &SCREEN);
             assert_eq!(g.cells(), 0);
             assert_eq!(g.step(None, "down"), None);
-            let _ = g.ops(1.0, Some(Target::Back));
+            let _ = g.ops(1.0, Some(Target::Back), &Glass::default());
         }
     }
 }
@@ -192,4 +195,29 @@ fn a_folder_that_arrives_counts_only_inside_an_open_grid() {
     assert!(!acts.is_empty());
     v.close(0.0);
     assert!(v.arrived(folder()).is_empty(), "closing: too late");
+}
+
+#[test]
+fn words_are_in_the_looks_colour_and_the_page_keeps_them_white() {
+    let p = page(3, false, false);
+    let light = Glass {
+        text: gpui::rgb(0x10_2030),
+        ..Glass::default()
+    };
+    let g = GridBody::build(&p, false, TILE, &SCREEN).inked(&light);
+    let inks = |ops: &[Op]| {
+        let mut seen = std::collections::HashSet::new();
+        for op in ops {
+            if let Op::Image(_, i) = op {
+                let pixels = i.as_bytes(0).unwrap().as_chunks::<4>().0.iter();
+                seen.extend(pixels.filter(|p| p[3] > 0).map(|p| [p[0], p[1], p[2]]));
+            }
+        }
+        seen
+    };
+    let title = &g.ops(1.0, None, &light)[3..4];
+    assert_eq!(inks(title), [[0x30, 0x20, 0x10]].into(), "as BGR");
+    let kept = p.items[0].label.bitmap.as_ref().unwrap();
+    let white = |p: &[u8; 4]| p[3] == 0 || p[..3] == [255; 3];
+    assert!(kept.as_bytes(0).unwrap().as_chunks().0.iter().all(white));
 }

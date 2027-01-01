@@ -143,6 +143,7 @@ pub fn stack_face(face: &Face, px: u32) -> Option<Icon> {
             .for_each(|p| p.0[3] = (f64::from(p.0[3]) * DIMMED).round() as u8);
     }
     Some(Icon {
+        dark: None,
         image: picture(img),
         fit: Fit::NONE,
     })
