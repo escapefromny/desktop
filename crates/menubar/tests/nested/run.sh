@@ -11,6 +11,7 @@
 #   DOCK_BIN  the dock, for FULL (default: the release build)
 #   DOCK=<folder of an extension that hosts the dock>, runs that beside it
 #   GDB=1  logs where the shell crashed, if it does, to shell.log
+#   LOOK=light, dark or kde has a portal say that the desktop looks so
 #   SOAK=1 only opens and closes menus, 150 times, and watches the memory
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -91,6 +92,7 @@ run() {
 run dbus-daemon --config-file="$N/bus.conf" --nofork --nopidfile > "$OUT/bus.log" 2>&1 &
 run dbus-daemon --config-file="$N/sys.conf" --nofork --nopidfile > "$OUT/sys.log" 2>&1 &
 sleep 1
+[ -z "${LOOK:-}" ] || run python3 "$HERE/portal.py" "$LOOK" > "$OUT/portal.log" 2>&1 &
 run "$SNAKE" > "$OUT/snake.log" 2>&1 &
 run ${GDB:+gdb -batch -ex 'handle SIGPIPE SIGUSR1 nostop noprint' -ex run -ex 'bt 40' --args} gnome-shell --headless --wayland --no-x11 --wayland-display=wl-menubar --virtual-monitor 1280x800 > "$OUT/shell.log" 2>&1 &
 SHELL_PID=$!
