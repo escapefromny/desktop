@@ -28,8 +28,7 @@ come from the desktop portal:
 | macOS | AppKit's own, for the appearance and accent that are set. Not yet tried on a Mac |
 | none of these | dark, as GNOME's |
 
-The bar over a wallpaper goes by that instead (`crates/menubar/src/ui/look.rs`),
-and the dock has see-through ones made of these (`crates/dock/src/stack/glass.rs`).
+The bar lets the wallpaper through (`crates/menubar/src/ui/look.rs`), and the dock has see-through ones made of these (`crates/dock/src/stack/glass.rs`).
 
 ## Menus
 

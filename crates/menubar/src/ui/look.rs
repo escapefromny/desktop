@@ -1,6 +1,6 @@
-//! What the bar is drawn in, as macOS had it up to Sequoia. The wallpaper
-//! shows through, and how bright that is decides between light and dark,
-//! whatever the desktop's own look is. Only a solid bar goes by that.
+//! What the bar is drawn in, as macOS had it up to Sequoia: the desktop's
+//! light or dark colour over the wallpaper, which shows through. What is on
+//! the bar is light or dark by how bright the two are together.
 use gpui::{rgb, rgba, Rgba};
 
 use efnyui::theme::color::{faded, mix, readable, text_on};
@@ -28,19 +28,14 @@ pub struct Look {
 }
 
 impl Look {
-    /// `opacity` is in percent. `behind`: the wallpaper there, if anyone says.
+    /// `opacity` is in percent: 0 is only the wallpaper, and 100 hides it.
+    /// `behind`: the wallpaper there, if anyone says.
     pub fn new(opacity: u8, behind: Option<Rgba>, theme: &Theme) -> Look {
         let black = rgb(0);
-        let (fill, ground, strong) = if opacity >= 100 {
-            (theme.bar, theme.bar, text_on(theme.bar))
-        } else {
-            let behind = behind.unwrap_or(black);
-            let strong = text_on(behind);
-            // Away from the text, so that more of it is easier to read on.
-            let tint = if strong == black { rgb(0xFF_FFFF) } else { black };
-            let part = f32::from(opacity) / 100.0;
-            (faded(tint, part), mix(behind, tint, part), strong)
-        };
+        let part = f32::from(opacity.min(100)) / 100.0;
+        let fill = faded(theme.bar, part);
+        let ground = mix(behind.unwrap_or(black), theme.bar, part);
+        let strong = text_on(ground);
         Look {
             fill,
             ground,
@@ -66,39 +61,56 @@ mod tests {
         Theme::of(&System { scheme, ..System::default() })
     }
 
+    /// On `wallpaper`, on a desktop that is `scheme`.
+    fn on(scheme: Scheme, opacity: u8, wallpaper: u32) -> Look {
+        Look::new(opacity, Some(rgb(wallpaper)), &theme(scheme))
+    }
+
     #[test]
-    fn the_wallpaper_decides_and_not_the_desktops_look() {
+    fn a_light_desktops_bar_is_light_on_a_dark_wallpaper_too() {
+        const NIGHT: u32 = 0x0A_0F1A;
+        for opacity in [75, 99, 100] {
+            let look = on(Scheme::Light, opacity, NIGHT);
+            assert!(look.light, "{opacity}");
+            assert_eq!(Rgba { a: 1.0, ..look.fill }, theme(Scheme::Light).bar);
+        }
+        assert!(!on(Scheme::Dark, 75, WHITE).light);
+    }
+
+    #[test]
+    fn with_nothing_over_it_the_wallpaper_decides() {
         for scheme in [Scheme::Light, Scheme::Dark] {
-            for opacity in [0, 50, 99] {
-                let on = |wallpaper| Look::new(opacity, Some(rgb(wallpaper)), &theme(scheme));
-                assert!(!on(0x10_2040).light && on(0xF0_E8D0).light, "{scheme:?} at {opacity}");
+            assert_eq!(on(scheme, 0, 0x10_2040).ground, rgb(0x10_2040));
+            assert!(!on(scheme, 0, 0x10_2040).light && on(scheme, 0, 0xF0_E8D0).light);
+        }
+    }
+
+    #[test]
+    fn it_goes_from_the_wallpaper_to_solid_without_a_jump() {
+        for (scheme, wallpaper) in [(Scheme::Light, 0), (Scheme::Light, WHITE), (Scheme::Dark, 0), (Scheme::Dark, WHITE)] {
+            for opacity in 0..100 {
+                let (a, b) = (on(scheme, opacity, wallpaper).ground, on(scheme, opacity + 1, wallpaper).ground);
+                assert!((a.r - b.r).abs() < 0.011, "{scheme:?} {wallpaper:x} at {opacity}");
+            }
+            assert_eq!(on(scheme, 100, wallpaper).ground, theme(scheme).bar);
+        }
+    }
+
+    #[test]
+    fn it_can_be_read_on_any_wallpaper() {
+        for wallpaper in (0..=0xFF).map(|v| v * 0x01_0101).chain([0xFF_0000, 0x00_FF00, 0x00_00FF, 0xFF_FF00]) {
+            for scheme in [Scheme::Light, Scheme::Dark] {
+                for opacity in [0, 25, 50, 75, 100] {
+                    let l = on(scheme, opacity, wallpaper);
+                    assert!(contrast(l.strong, l.ground) >= 3.0 && contrast(l.low, l.ground) >= 4.5, "{scheme:?} {wallpaper:x} at {opacity}");
+                }
             }
         }
     }
 
     #[test]
-    fn a_solid_bar_goes_by_the_desktops_look_and_not_the_wallpaper() {
-        for wallpaper in [0, WHITE] {
-            let on = |scheme| Look::new(100, Some(rgb(wallpaper)), &theme(scheme));
-            assert!(on(Scheme::Light).light && !on(Scheme::Dark).light);
-            assert_eq!((on(Scheme::Light).fill.a, on(Scheme::Dark).fill), (1.0, rgb(0)));
-        }
-    }
-
-    #[test]
-    fn it_can_be_read_on_any_wallpaper_and_the_better_the_more_of_it_there_is() {
-        for wallpaper in (0..=0xFF).map(|v| rgb(v * 0x01_0101)).chain([0xFF_0000, 0x00_FF00, 0x00_00FF, 0xFF_FF00].map(rgb)) {
-            let looks = [0, 25, 50, 75, 99].map(|o| Look::new(o, Some(wallpaper), &theme(Scheme::Dark)));
-            let reads = looks.map(|l| contrast(l.strong, l.ground));
-            assert!(reads[0] >= 3.0, "{wallpaper:?}: {reads:?}");
-            assert!(reads.is_sorted(), "{wallpaper:?}: {reads:?}");
-            assert!(looks.iter().all(|l| contrast(l.low, l.ground) >= 4.5), "{wallpaper:?}");
-        }
-    }
-
-    #[test]
-    fn without_a_word_of_the_wallpaper_it_is_as_it_always_was() {
-        let look = Look::new(50, None, &theme(Scheme::Light));
+    fn a_dark_desktops_is_as_it_always_was_without_a_word_of_the_wallpaper() {
+        let look = Look::new(50, None, &theme(Scheme::Dark));
         assert_eq!((look.fill, look.strong, look.low), (faded(rgb(0), 0.5), rgb(WHITE), rgba(LOW)));
     }
 }

@@ -35,16 +35,19 @@ export async function runLook(t, settings, sleep, until) {
     const near = (a, b) => Math.abs(a - b) <= 8;
     await t._move(640, 500);
 
-    settings.set_int('menubar-opacity', 50);
-    plain('#ffffff');
-    let l = await look();
-    t._check('on a white wallpaper the bar is white, and what is on it black', near(l.bar, 255) && l.dark < 40, l);
-    plain('#808080');
-    l = await look();
-    t._check('on a grey one it is darker than that, with white on it', near(l.bar, 64) && l.light > 215, l);
-    plain('#000000');
-    l = await look();
-    t._check('on a black one it is black, with white on it', near(l.bar, 0) && l.light > 215, l);
+    // The colour a solid bar has: a light desktop's is light, a dark one's black.
+    const solid = {light: 236, kde: 228}[GLib.getenv('PROBE_LOOK')] ?? 0;
+    let l;
+    for (const opacity of [50, 75, 100]) {
+        settings.set_int('menubar-opacity', opacity);
+        for (const [color, wallpaper] of [['#ffffff', 255], ['#808080', 128], ['#0a0f1a', 17]]) {
+            plain(color);
+            l = await look();
+            const bar = wallpaper + (solid - wallpaper) * opacity / 100;
+            t._check(`at ${opacity}% on ${color} it is that much of its own colour, and can be read`,
+                near(l.bar, bar) && (bar > 150 ? l.dark < 40 : l.light > 215), {...l, wanted: Math.round(bar)});
+        }
+    }
 
     settings.set_int('menubar-opacity', 0);
     plain('#ffe0c0');
@@ -56,15 +59,6 @@ export async function runLook(t, settings, sleep, until) {
     t._check('in the overview it has white on it whatever the wallpaper', l.light > 215, l);
     Main.overview.hide();
     await until(() => !Main.overview.visible);
-
-    // A light desktop's is light, and a dark one's black.
-    settings.set_int('menubar-opacity', 100);
-    const light = {light: [235, true], kde: [228, true]}[GLib.getenv('PROBE_LOOK')] ?? [0, false];
-    for (const color of ['#ffffff', '#000000']) {
-        plain(color);
-        l = await look();
-        t._check(`solid, it goes by the desktop and not by ${color}`, near(l.bar, light[0]) && (light[1] ? l.dark < 40 : l.light > 215), l);
-    }
 
     settings.set_int('menubar-opacity', 50);
     if (GLib.file_test(PICTURE, GLib.FileTest.EXISTS)) {
