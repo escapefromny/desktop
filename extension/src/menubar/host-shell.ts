@@ -1,7 +1,7 @@
 /**
  * The menu bar's host: runs `efny-menubar`, puts its window where the
- * panel is and the panel out of sight, blurs the wallpaper behind it, tells it of the screen and the
- * focused window, and does what only the shell can (quit, minimize, press
+ * panel is and the panel out of sight, tells it of the screen, the
+ * wallpaper and the focused window, and does what only the shell can (quit, minimize, press
  * a key). It asks snake for the menus itself.
  *
  * The panel is not taken apart: it is made invisible and unclickable, and

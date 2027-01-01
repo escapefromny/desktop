@@ -1,4 +1,5 @@
 // What the bar looks like on one wallpaper and another.
+import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
@@ -68,13 +69,22 @@ export async function runLook(t, settings, sleep, until) {
         await sleep(2500);
         await t._shot('look-picture');
     }
-    // Black to white from left to right, to see it blurred.
-    wallpaper.set_string('picture-options', 'none');
-    wallpaper.set_string('primary-color', '#d02060');
-    wallpaper.set_string('secondary-color', '#20c0f0');
-    wallpaper.set_string('color-shading-type', 'horizontal');
-    await sleep(1500);
-    await t._shot('look-colours');
+    // Stripes show through as they are: nothing is blurred.
+    const STRIPE = 8, {width, height} = Main.layoutManager.primaryMonitor;
+    const bytes = new Uint8Array(width * height * 3);
+    for (let i = 0; i < bytes.length; i++)
+        bytes[i] = Math.floor(Math.floor(i / 3) % width / STRIPE) % 2 * 255;
+    const file = `${GLib.getenv('PROBE_OUT')}/stripes.png`;
+    GdkPixbuf.Pixbuf.new_from_bytes(new GLib.Bytes(bytes), GdkPixbuf.Colorspace.RGB, false, 8, width, height, width * 3)
+        .savev(file, 'png', [], []);
+    wallpaper.set_string('picture-uri', `file://${file}`);
+    wallpaper.set_string('picture-uri-dark', `file://${file}`);
+    wallpaper.set_string('picture-options', 'zoom');
+    await sleep(2500);
+    const at = Math.floor(EMPTY[0] / STRIPE / 2) * STRIPE * 2;
+    const [black, white] = [await pixel(at + 4, EMPTY[1]), await pixel(at + STRIPE + 4, EMPTY[1])];
+    t._check('the wallpaper shows through the bar sharp', near(black, solid / 2) && near(white, (solid + 255) / 2), {black, white, solid});
+    await t._shot('look-stripes');
     for (const key of ['picture-options', 'primary-color', 'secondary-color', 'color-shading-type', 'picture-uri', 'picture-uri-dark'])
         wallpaper.reset(key);
     settings.reset('menubar-opacity');

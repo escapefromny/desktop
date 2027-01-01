@@ -1,8 +1,7 @@
 /**
- * The wallpaper behind the bar, blurred: a strip of it of our own, over the
- * real one and under every window. The bar's window is see-through, and
- * cannot blur what is behind it itself. The bar is told what colour the
- * strip is on the whole, to go by.
+ * What colour the wallpaper behind the bar is on the whole, which the bar is
+ * told, to go by. It is read from a strip of it of our own, over the real
+ * one, under every window and looking the same.
  *
  * The strip is drawn by the shell's own code for backgrounds, so it is right
  * for whatever picture, slideshow, zoom and monitor there is.
@@ -21,7 +20,6 @@ import type {Timers} from '../program/types.js';
 import {average, same, type Color} from './backdrop.js';
 import {BAR} from './window-shell.js';
 
-const RADIUS = 40;
 /** Once the shell has come to rest after a change. */
 const SETTLE_MS = 100;
 /** Until it is tried again, if it could not be seen. */
@@ -47,9 +45,7 @@ export class Backdrop {
     readonly #timers: Timers;
     readonly #log: LogOnce;
     readonly #strip = new St.Widget({name: 'efny-menubar-backdrop', reactive: false, clip_to_allocation: true, visible: false});
-    /** The wallpaper in it before it is blurred, drawn by way of a texture that can be looked at. */
-    readonly #plain = new St.Widget({reactive: false, clip_to_allocation: true});
-    /** Changes nothing: it is there for its texture. */
+    /** Changes nothing: it has the strip drawn by way of a texture that can be looked at. */
     readonly #drawn = new Clutter.DesaturateEffect({factor: 0});
     readonly #monitors: number;
     #manager: Manager | null = null;
@@ -62,9 +58,7 @@ export class Backdrop {
         this.#tell = tell;
         this.#timers = timers;
         this.#log = log;
-        this.#strip.add_effect(new Shell.BlurEffect({mode: Shell.BlurMode.ACTOR, radius: RADIUS, brightness: 1}));
-        this.#plain.add_effect(this.#drawn);
-        this.#strip.add_child(this.#plain);
+        this.#strip.add_effect(this.#drawn);
         const group = (Main.layoutManager as unknown as {_backgroundGroup: Clutter.Actor})._backgroundGroup;
         group.add_child(this.#strip);
         this.#monitors = Main.layoutManager.connect('monitors-changed', log.guard('failed:backdrop', 'laying out the backdrop', () => this.#layout()));
@@ -98,9 +92,8 @@ export class Backdrop {
         if (!m) return;
         this.#strip.set_position(m.x, m.y);
         this.#strip.set_size(m.width, BAR);
-        this.#plain.set_size(m.width, BAR);
         const manager = new (Background as unknown as {BackgroundManager: new (params: object) => Manager}).BackgroundManager({
-            container: this.#plain, monitorIndex: m.index, controlPosition: false,
+            container: this.#strip, monitorIndex: m.index, controlPosition: false,
         });
         this.#manager = manager;
         for (const signal of ['loaded', 'changed']) manager.connect(signal, () => this.#lookIn(SETTLE_MS));
