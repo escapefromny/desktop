@@ -99,6 +99,6 @@ mod tests {
     #[test]
     fn without_a_word_of_the_wallpaper_it_is_as_it_always_was() {
         let look = Look::new(50, None, &theme(Scheme::Light));
-        assert_eq!((look.fill, look.strong, look.low), (rgba(0x0000_0080), rgb(WHITE), rgba(LOW)));
+        assert_eq!((look.fill, look.strong, look.low), (faded(rgb(0), 0.5), rgb(WHITE), rgba(LOW)));
     }
 }
