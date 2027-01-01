@@ -48,6 +48,8 @@ pub enum Own {
 /// Colours by what they are for.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Theme {
+    /// A bar along the screen's edge, when it is solid.
+    pub bar: Rgba,
     /// A menu, and the line around it and between its rows.
     pub fill: Rgba,
     pub edge: Rgba,

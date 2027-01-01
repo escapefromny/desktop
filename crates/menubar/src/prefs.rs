@@ -82,16 +82,6 @@ impl Prefs {
     pub fn is_hidden(&self, icon: StatusIcon) -> bool {
         self.hidden_icons.contains(&icon)
     }
-
-    pub fn bar_fill(&self) -> u32 {
-        bar_fill(self.opacity)
-    }
-}
-
-/// Computes the RGBA bar background fill (`0x0000_00__`) for `opacity` (0..=100).
-pub fn bar_fill(opacity: u8) -> u32 {
-    let clamped = u32::from(opacity.min(100));
-    (clamped * 255 + 50) / 100
 }
 
 /// Parses `gsettings get` output for `menubar-opacity`, clamping to `0..=100`.

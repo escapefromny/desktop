@@ -24,6 +24,8 @@ pub enum Said {
     Window(u32, Option<Facts>),
     /// The overview is up, or no longer.
     Overview(bool),
+    /// Red, green and blue of the wallpaper behind the bar, on the whole.
+    Backdrop([u8; 3]),
     /// The shell is gone, and the bar should be.
     End,
 }
@@ -65,6 +67,7 @@ pub fn start(input: impl Read + Send + 'static, mut output: impl Write + Send + 
                 Ok(FromShell::Screen { width, height }) => Said::Screen(screen(width, height)),
                 Ok(FromShell::Window { id, facts }) => Said::Window(id, facts),
                 Ok(FromShell::Overview { shown }) => Said::Overview(shown),
+                Ok(FromShell::Backdrop { red, green, blue }) => Said::Backdrop([red, green, blue]),
                 Ok(FromShell::Hello { .. }) => continue,
                 Err(e) => {
                     log::line(format_args!("the shell makes no sense: {e}"));
@@ -80,7 +83,7 @@ pub fn start(input: impl Read + Send + 'static, mut output: impl Write + Send + 
     loop {
         match told.recv_blocking() {
             Ok(Said::Screen(screen)) => return Ok((ask, told, screen)),
-            Ok(Said::Window(..) | Said::Overview(_)) => {}
+            Ok(Said::Window(..) | Said::Overview(_) | Said::Backdrop(_)) => {}
             Ok(Said::End) | Err(_) => return Err("the shell went before it said how large the screen is".into()),
         }
     }
@@ -135,6 +138,8 @@ mod tests {
         shell.say("nonsense");
         shell.say(r#"{"type":"window","id":3,"facts":null}"#);
         assert_eq!(told.recv_blocking().unwrap(), Said::Window(3, None), "nonsense is passed over");
+        shell.say(r#"{"type":"backdrop","red":1,"green":2,"blue":255}"#);
+        assert_eq!(told.recv_blocking().unwrap(), Said::Backdrop([1, 2, 255]));
         ask.send_blocking(ToShell::Act { window: 3, act: WindowAct::Minimize }).unwrap();
         assert!(shell.hear().contains("minimize"));
         shell.0.get_ref().shutdown(std::net::Shutdown::Both).unwrap();

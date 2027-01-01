@@ -3,17 +3,6 @@ use std::time::{Duration, Instant};
 use super::*;
 
 #[test]
-fn bar_fill_clamps_and_rounds_alpha() {
-    assert_eq!(bar_fill(0), 0x0000_0000);
-    assert_eq!(bar_fill(25), 0x0000_0040);
-    assert_eq!(bar_fill(50), 0x0000_0080);
-    assert_eq!(bar_fill(75), 0x0000_00BF);
-    assert_eq!(bar_fill(100), 0x0000_00FF);
-    assert_eq!(bar_fill(150), 0x0000_00FF);
-    assert_eq!(bar_fill(u8::MAX), 0x0000_00FF);
-}
-
-#[test]
 fn opacity_parses_and_clamps_with_default_fallback() {
     assert_eq!(parse_opacity("0"), 0);
     assert_eq!(parse_opacity("100\n"), 100);
@@ -49,7 +38,6 @@ fn prefs_from_reads_keys_and_falls_back_to_defaults() {
     });
     assert_eq!(prefs.opacity, 60);
     assert_eq!(prefs.logo.as_deref(), Some(Path::new("/home/alice/logo.png")));
-    assert_eq!(prefs.bar_fill(), bar_fill(60));
     assert!(prefs.is_hidden(StatusIcon::Battery));
     assert!(prefs.is_hidden(StatusIcon::Bluetooth));
     assert!(!prefs.is_hidden(StatusIcon::Wifi));

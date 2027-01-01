@@ -2,7 +2,7 @@
 //! computer.
 use std::time::Duration;
 
-use gpui::{px, size, Context, Window};
+use gpui::{px, size, Context, Rgba, Window};
 
 use efnyui::menu::host::Host;
 
@@ -165,6 +165,11 @@ impl Bar {
                     self.dismiss(cx);
                     self.rearrange(cx);
                 }
+            }
+            Said::Backdrop([r, g, b]) => {
+                let part = |v: u8| f32::from(v) / 255.0;
+                self.behind = Some(Rgba { r: part(r), g: part(g), b: part(b), a: 1.0 });
+                cx.notify();
             }
             Said::End => cx.quit(),
         }

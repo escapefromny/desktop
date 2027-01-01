@@ -49,6 +49,8 @@ pub enum FromShell {
     Window { id: u32, facts: Option<Facts> },
     /// Whether the overview is up.
     Overview { shown: bool },
+    /// What the wallpaper behind the bar is on the whole.
+    Backdrop { red: u8, green: u8, blue: u8 },
     Ping { id: u64 },
 }
 

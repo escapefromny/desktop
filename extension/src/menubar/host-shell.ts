@@ -1,6 +1,6 @@
 /**
  * The menu bar's host: runs `efny-menubar`, puts its window where the
- * panel is and the panel out of sight, tells it of the screen and the
+ * panel is and the panel out of sight, blurs the wallpaper behind it, tells it of the screen and the
  * focused window, and does what only the shell can (quit, minimize, press
  * a key). It asks snake for the menus itself.
  *
@@ -26,6 +26,7 @@ import {refocus} from '../snake-bridge/index.js';
 import {shellWinEnv} from '../snake-bridge/window-actions.js';
 import type {Win} from '../snake-bridge/window-acts.js';
 import {BarActions} from './actions.js';
+import {Backdrop} from './backdrop-shell.js';
 import {Cover} from './cover.js';
 import {FocusedFacts} from './facts-shell.js';
 import {PROGRAM_PATH} from './program.js';
@@ -61,10 +62,13 @@ export function startMenubar(onGaveUp: (reason: string) => void): () => void {
 
         let supervisor: Supervisor<ToBar, FromBar> | null = null;
         let overview: ProgramInOverview | null = null;
+        const backdrop = new Backdrop(color => supervisor?.send({type: 'backdrop', ...color}), timers, log);
+        undo.push(() => backdrop.destroy());
         const placement = new BarPlacement({
             screen: (width, height) => supervisor?.send({type: 'screen', width, height}),
             shown: there => {
                 cover.bar(there);
+                backdrop.show(there);
                 // It listens by now, and hears of the app in front.
                 if (there) refocus();
             },
@@ -109,6 +113,7 @@ export function startMenubar(onGaveUp: (reason: string) => void): () => void {
                 ready: () => {
                     const screen = placement.screen();
                     if (screen) supervisor?.send({type: 'screen', ...screen});
+                    if (backdrop.color) supervisor?.send({type: 'backdrop', ...backdrop.color});
                     facts.again();
                     say();
                 },

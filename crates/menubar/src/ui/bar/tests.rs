@@ -57,7 +57,7 @@ fn the_users_logo_takes_the_skulls_place_and_gives_it_back(cx: &mut TestAppConte
                 bar.follow_prefs(Prefs { logo, ..bar.prefs.clone() }, cx);
                 window.refresh();
                 let first = &bar.menus.track.titles[0];
-                (first.art.clone(), first.rect, art::draw(&first.art, &bar.pictures).is_some())
+                (first.art.clone(), first.rect, art::draw(&first.art, &bar.pictures, &bar.look(cx)).is_some())
             })
             .unwrap()
     };

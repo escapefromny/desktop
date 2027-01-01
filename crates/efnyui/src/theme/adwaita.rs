@@ -14,13 +14,15 @@ const PARTS: [f32; 3] = [0.15, 0.55, 0.5];
 const CLEARER: [f32; 3] = [0.5, 0.9, 0.4];
 
 pub fn theme(system: &System) -> Theme {
-    let (fill, text): (Rgba, Rgba) = match system.scheme {
-        Scheme::Light => (rgb(0xFF_FFFF), rgba(0x0000_06CC)),
-        Scheme::Dark => (rgb(0x36_363A), rgb(0xFF_FFFF)),
+    // A light bar is as a sidebar is, and a dark one as the shell's panel.
+    let (bar, fill, text): (Rgba, Rgba, Rgba) = match system.scheme {
+        Scheme::Light => (rgb(0xEB_EBED), rgb(0xFF_FFFF), rgba(0x0000_06CC)),
+        Scheme::Dark => (rgb(0), rgb(0x36_363A), rgb(0xFF_FFFF)),
     };
     let [edge, faint, dim] = if system.contrast { CLEARER } else { PARTS };
     let hot = system.accent.unwrap_or_else(|| rgb(ACCENT));
     Theme {
+        bar,
         fill,
         edge: faded(text, edge),
         text,

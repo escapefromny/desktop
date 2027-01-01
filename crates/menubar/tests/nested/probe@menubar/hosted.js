@@ -5,6 +5,7 @@ import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {runDock} from './dock.js';
+import {runLook} from './look.js';
 
 const SKULL = 26, APP = 100, WINDOW = 337, MIDDLE = 16;
 
@@ -35,6 +36,7 @@ export async function runHosted(t, bars, all, sleep, until) {
     t._check('it is a dock on every workspace', t._bar.get_window_type() === Meta.WindowType.DOCK && t._bar.is_on_all_workspaces());
     t._check('and is not on the window list', t._bar.is_skip_taskbar());
     t._check('the panel is out of sight', covered());
+    await runLook(t, settings, sleep, until);
     await edit();
     const [app] = texts();
     app.maximize();

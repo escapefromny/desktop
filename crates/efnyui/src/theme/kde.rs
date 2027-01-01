@@ -54,6 +54,7 @@ impl Colors {
         let (edge, dim) = if system.contrast { (0.5, 0.6) } else { (0.2, 0.4) };
         Theme {
             // Some schemes have it see-through, which takes a blur behind it.
+            bar: Rgba { a: 1.0, ..self.window },
             fill: Rgba { a: 1.0, ..self.window },
             edge: mix(self.window, self.text, edge),
             text: self.text,

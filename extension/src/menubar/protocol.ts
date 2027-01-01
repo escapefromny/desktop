@@ -16,7 +16,9 @@ export type ToBar =
     /** The window that has the focus, or had it before the bar's own menu. */
     | {type: 'window'; id: number; facts: WindowFacts | null}
     /** Whether the overview is up: the windows the menus are for are out of sight then. */
-    | {type: 'overview'; shown: boolean};
+    | {type: 'overview'; shown: boolean}
+    /** What the wallpaper behind it is on the whole, each part from 0 to 255. */
+    | {type: 'backdrop'; red: number; green: number; blue: number};
 
 /** From the program. `window` is the one whose menus the bar showed. */
 export type FromBar =

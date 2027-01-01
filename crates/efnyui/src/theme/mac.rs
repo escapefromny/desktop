@@ -23,6 +23,7 @@ pub struct Colors {
 impl Colors {
     pub(super) fn theme(&self) -> Theme {
         Theme {
+            bar: self.window_background,
             fill: self.window_background,
             edge: self.separator,
             text: self.label,

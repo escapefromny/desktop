@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
 import {BarActions, PATIENCE_MS as MENU_PATIENCE_MS, type ActionPorts} from '../src/menubar/actions.js';
+import {average, same} from '../src/menubar/backdrop.js';
 import {Cover, PATIENCE_MS} from '../src/menubar/cover.js';
 import {MENUBAR_PROTOCOL} from '../src/menubar/protocol.js';
 import type {Win} from '../src/snake-bridge/window-acts.js';
@@ -27,6 +28,24 @@ test('and nothing else', () => {
         {type: 'keys', keys: 'a'},
     ];
     for (const m of bad) assert.equal(decode(m), null, JSON.stringify(m));
+});
+
+test('a picture is one colour on the whole, whatever is between its rows', () => {
+    // Two by two, with alpha, and two bytes that are no part of it per row.
+    const bytes = new Uint8Array([0, 10, 20, 255, 100, 30, 20, 255, 9, 9, 200, 50, 20, 0, 100, 70, 20, 0, 9, 9]);
+    assert.deepEqual(average({bytes, width: 2, height: 2, channels: 4, rowstride: 10}), {red: 100, green: 40, blue: 20});
+    assert.deepEqual(average({bytes: new Uint8Array([1, 2, 3]), width: 1, height: 1, channels: 3, rowstride: 3}), {red: 1, green: 2, blue: 3});
+});
+
+test('of nothing, or less than it says, there is no colour', () => {
+    assert.equal(average({bytes: new Uint8Array(), width: 0, height: 0, channels: 4, rowstride: 0}), null);
+    assert.equal(average({bytes: new Uint8Array([1, 2, 3]), width: 2, height: 1, channels: 3, rowstride: 6}), null);
+});
+
+test('only another colour is another', () => {
+    const c = {red: 1, green: 2, blue: 3};
+    assert.ok(same(c, {...c}) && same(null, null));
+    assert.ok(!same(c, {...c, blue: 4}) && !same(c, null) && !same(null, c));
 });
 
 function cover() {

@@ -4,9 +4,10 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use async_channel::Sender;
-use gpui::{div, prelude::*, px, rgba, App, Context, Task, Window, WindowTextSystem};
+use gpui::{div, prelude::*, px, App, Context, Rgba, Task, Window, WindowTextSystem};
 use jiff::civil::Weekday;
 
+use super::look::Look;
 use super::menu;
 use super::sources::Doors;
 use super::style::{self, BAR, DROP, START};
@@ -19,6 +20,7 @@ use efnyui::geometry::{rect, Spot};
 use crate::host::{Facts, ToShell};
 use efnyui::menu::host::{Host, Menus};
 use efnyui::menu::listen::listen;
+use efnyui::theme::Theme;
 use crate::power::Power;
 use crate::prefs::Prefs;
 use crate::rows::{Act, Source};
@@ -71,6 +73,8 @@ pub struct Bar {
     focused: (u32, Option<Facts>),
     /// The overview is up, and the app's windows out of sight.
     overview: bool,
+    /// The wallpaper behind the bar, if the shell says.
+    behind: Option<Rgba>,
 }
 
 impl Bar {
@@ -89,7 +93,7 @@ impl Bar {
         let passwd = run::output(&["getent", "passwd", &login]);
         let system = Source::Rows(system::rows(system::store(), system::person(&passwd)));
         let mut bar = Bar {
-            menus: Menus::new(Track::new(metrics), font, settings.animate), doors, text, system, shown: None, focused: (0, None), overview: false, settings, prefs, logo, time: String::new(), ticking: Task::ready(()), week_start: clock::local_week_start(),
+            menus: Menus::new(Track::new(metrics), font, settings.animate), doors, text, system, shown: None, focused: (0, None), overview: false, behind: None, settings, prefs, logo, time: String::new(), ticking: Task::ready(()), week_start: clock::local_week_start(),
             power: Power::default(), tray: vec![], pictures: art::Pictures::default(), sound: None, net: Net::default(), bluetooth: None, scanned: false,
             width: f32::from(window.bounds().size.width),
         };
@@ -97,6 +101,11 @@ impl Bar {
         bar.tell_time();
         bar.keep_time(cx);
         bar
+    }
+
+    fn look(&self, cx: &App) -> Look {
+        // The overview has the shell's own background, which is always dark.
+        Look::new(self.prefs.opacity, self.behind.filter(|_| !self.overview), &Theme::get(cx))
     }
 
     /// Who knows about submenu `id`.
@@ -203,6 +212,7 @@ impl Host for Bar {
 
 impl Render for Bar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let look = self.look(cx);
         let width = f32::from(window.bounds().size.width);
         if width != self.width {
             self.width = width;
@@ -214,10 +224,10 @@ impl Render for Bar {
             let r = t.rect;
             let cell = div().absolute().left(px(r.x)).top(px(3.)).w(px(r.w)).h(px(r.h - 6.)).rounded(px(6.))
                 .flex().items_center().justify_center().whitespace_nowrap()
-                .when(open == Some(i), |d| d.bg(rgba(style::TITLE_HOT)));
-            let art = art::draw(&t.art, &self.pictures);
+                .when(open == Some(i), |d| d.bg(look.hot));
+            let art = art::draw(&t.art, &self.pictures, &look);
             match i {
-                1 if self.in_front().is_some() => cell.text_color(gpui::white()).child(
+                1 if self.in_front().is_some() => cell.text_color(look.strong).child(
                     div().relative().child(t.label.clone())
                         .child(div().absolute().top_0().left(px(style::BOLDER)).child(t.label.clone())),
                 ),
@@ -225,8 +235,8 @@ impl Render for Bar {
                 _ => cell.gap(px(style::GAP)).children((!t.label.is_empty()).then(|| t.label.clone())).children(art),
             }
         }).collect::<Vec<_>>();
-        div().size_full().relative().bg(rgba(self.prefs.bar_fill())).font(self.menus.font.clone())
-            .text_size(px(style::TITLE_SIZE)).text_color(rgba(style::TITLE_TEXT))
+        div().size_full().relative().bg(look.fill).font(self.menus.font.clone())
+            .text_size(px(style::TITLE_SIZE)).text_color(look.text)
             .children(titles)
             .child(listen(cx.entity(), 0.0, true))
     }

@@ -1,4 +1,4 @@
-//! The bar's own sizes, colours and pictures, and those it shares.
+//! The bar's own sizes and pictures, and those it shares.
 pub use efnyui::style::*;
 
 pub const SKULL: &str = "skull.svg";
@@ -26,10 +26,6 @@ pub const PAD: f32 = 10.0;
 pub const GAP: f32 = 6.0;
 
 pub const TITLE_SIZE: f32 = 16.0;
-
-pub const BAR_FILL: u32 = 0x0000_00FF;
-pub const TITLE_HOT: u32 = 0xFFFF_FF33;
-pub const TITLE_TEXT: u32 = 0xFFFF_FFE6;
 
 /// How far apart the app name is drawn twice. gpui draws a variable font at
 /// its default weight only, and the interface font is one, so it has no bold.

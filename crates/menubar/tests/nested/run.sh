@@ -87,7 +87,7 @@ run() {
         XDG_DATA_HOME="$N/data" XDG_CACHE_HOME="$N/cache" XDG_RUNTIME_DIR="$N/run" \
         DBUS_SESSION_BUS_ADDRESS="unix:path=$N/run/bus" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$N/run/sys" \
         GIO_USE_VFS=local GIO_USE_VOLUME_MONITOR=unix XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME \
-        GSETTINGS_BACKEND=keyfile GTK_A11Y=none PROBE_OUT="$OUT" PROBE_BIN="$BIN" PROBE_INDICATOR="$HERE/indicator.py" ${SOAK:+PROBE_SOAK=1} ${HOSTED:+PROBE_HOSTED=1} ${FULL:+PROBE_FULL=1} ${DOCK:+PROBE_DOCK=1} "$@"
+        GSETTINGS_BACKEND=keyfile GTK_A11Y=none PROBE_OUT="$OUT" PROBE_BIN="$BIN" PROBE_INDICATOR="$HERE/indicator.py" ${SOAK:+PROBE_SOAK=1} ${HOSTED:+PROBE_HOSTED=1} ${FULL:+PROBE_FULL=1} ${LOOK:+PROBE_LOOK=$LOOK} ${DOCK:+PROBE_DOCK=1} "$@"
 }
 run dbus-daemon --config-file="$N/bus.conf" --nofork --nopidfile > "$OUT/bus.log" 2>&1 &
 run dbus-daemon --config-file="$N/sys.conf" --nofork --nopidfile > "$OUT/sys.log" 2>&1 &
