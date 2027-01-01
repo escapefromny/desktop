@@ -25,15 +25,13 @@ export type ProgramMessage =
     | {readonly type: 'arrange'; readonly key: string; readonly before: string | null}
     /** A tile was dragged off the dock. */
     | {readonly type: 'remove'; readonly key: string}
-    /** Where the dock's background is in its window now. */
-    | {readonly type: 'shape'; readonly x: number; readonly y: number; readonly width: number; readonly height: number}
     | {readonly type: 'pong'; readonly id: number};
 
 export type ProgramType = ProgramMessage['type'];
 
 export const PROGRAM_TYPES: readonly ProgramType[] = [
     'hello', 'click', 'drop-files', 'ask-menu', 'command', 'open-item', 'enter-folder', 'show-folder', 'show-apps',
-    'arrange', 'remove', 'shape', 'pong',
+    'arrange', 'remove', 'pong',
 ];
 
 function read(map: JsonObject): ProgramMessage {
@@ -51,9 +49,6 @@ function read(map: JsonObject): ProgramMessage {
     case 'show-apps': return {type};
     case 'arrange': return {type, key: o.key('key'), before: o.nullableKey('before')};
     case 'remove': return {type, key: o.key('key')};
-    case 'shape': return {
-        type, x: o.number('x', 0, false), y: o.number('y', 0, false), width: o.number('width', 0, false), height: o.number('height', 0, true),
-    };
     case 'pong': return {type, id: o.uint('id')};
     default: return unknownType(type, 'program to host');
     }
@@ -77,7 +72,6 @@ function fields(m: ProgramMessage): JsonObject {
     case 'enter-folder': return {key: m.key, uri: m.uri, title: m.title};
     case 'show-folder': return {uri: m.uri};
     case 'show-apps': return {};
-    case 'shape': return {x: m.x, y: m.y, width: m.width, height: m.height};
     case 'pong': return {id: m.id};
     }
 }

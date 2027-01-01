@@ -137,13 +137,8 @@ impl Shown {
         cx.update(|cx| cx.windows().len())
     }
 
-    /// Closes the dock; the lines it wrote, but for those about its shape.
+    /// Closes the dock; the lines it wrote.
     fn said(self, cx: &mut TestAppContext) -> Vec<String> {
-        let all = self.all_said(cx).into_iter();
-        all.filter(|l| !l.contains(r#""type":"shape""#)).collect()
-    }
-
-    fn all_said(self, cx: &mut TestAppContext) -> Vec<String> {
         let Shown {
             dock,
             window,
@@ -160,18 +155,6 @@ impl Shown {
         let text = String::from_utf8(bytes).unwrap();
         text.lines().map(Into::into).collect()
     }
-}
-
-#[gpui::test]
-fn the_host_hears_of_its_shape_once(cx: &mut TestAppContext) {
-    let s = shown(cx);
-    s.window
-        .update(cx, |_, window, _| window.refresh())
-        .unwrap();
-    cx.run_until_parked();
-    let said = s.all_said(cx);
-    assert_eq!(said.len(), 1, "{said:?}");
-    assert!(said[0].contains(r#""type":"shape""#));
 }
 
 #[gpui::test]

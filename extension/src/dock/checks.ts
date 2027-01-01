@@ -86,7 +86,6 @@ export class Sent {
         switch (m.type) {
         case 'hello':
         case 'pong':
-        case 'shape':
         case 'show-apps':
             return null;
         case 'click':

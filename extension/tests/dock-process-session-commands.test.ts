@@ -52,7 +52,7 @@ describe('dock host: the command ceiling', () => {
 
     test('exactly the messages the host carries out on the shell count', () => {
         assert.deepEqual([...SHELL_COMMANDS].sort(), ['arrange', 'click', 'command', 'drop-files', 'open-item', 'remove', 'show-apps', 'show-folder']);
-        for (const t of ['hello', 'pong', 'ask-menu', 'enter-folder', 'shape'] as const) assert.ok(!SHELL_COMMANDS.has(t), t);
+        for (const t of ['hello', 'pong', 'ask-menu', 'enter-folder'] as const) assert.ok(!SHELL_COMMANDS.has(t), t);
         for (const t of SHELL_COMMANDS) assert.ok(PROGRAM_TYPES.includes(t), t);
     });
 

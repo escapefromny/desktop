@@ -101,7 +101,6 @@ fn every_message_has_a_good_line() {
         "show-apps",
         "arrange",
         "remove",
-        "shape",
         "pong",
     ];
     assert_eq!(types("host"), host.iter().map(|s| s.to_string()).collect());

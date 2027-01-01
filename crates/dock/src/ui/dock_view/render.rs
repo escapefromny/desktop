@@ -1,6 +1,5 @@
 //! The dock window's frame and the pointer on it.
 use super::super::carry;
-use super::shape::Tell;
 use super::*;
 use crate::stack::glass::Glass;
 use efnyui::theme::Theme;
@@ -56,13 +55,6 @@ impl Render for DockView {
         if self.region != Some(frame.region) {
             self.region = Some(frame.region);
             window.set_input_region(Some(&[frame.region]));
-        }
-        if let Some(back) = frame.back {
-            match self.shape.drawn(back, self.now()) {
-                Tell::Now(message) => self.outbox.send(&message),
-                Tell::Later => window.request_animation_frame(),
-                Tell::Nothing => {}
-            }
         }
         let label = frame.label.clone();
         div()

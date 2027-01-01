@@ -39,13 +39,6 @@ pub enum ProgramMessage {
     Arrange { key: String, before: Option<String> },
     /// A tile was dragged off the dock.
     Remove { key: String },
-    /// Where the dock's background is in its window now.
-    Shape {
-        x: f64,
-        y: f64,
-        width: f64,
-        height: f64,
-    },
     /// Everything before the `ping` with this id is handled.
     Pong { id: u32 },
 }
@@ -84,12 +77,6 @@ pub fn decode_program(line: &[u8]) -> Result<ProgramMessage, DecodeError> {
             before: o.nullable_key("before")?,
         },
         "remove" => ProgramMessage::Remove { key: o.key("key")? },
-        "shape" => ProgramMessage::Shape {
-            x: o.number("x", 0.0, false)?,
-            y: o.number("y", 0.0, false)?,
-            width: o.number("width", 0.0, false)?,
-            height: o.number("height", 0.0, true)?,
-        },
         "pong" => ProgramMessage::Pong {
             id: o.uint("id", 0, u32::MAX)?,
         },
@@ -112,7 +99,6 @@ impl ProgramMessage {
             ProgramMessage::ShowApps => "show-apps",
             ProgramMessage::Arrange { .. } => "arrange",
             ProgramMessage::Remove { .. } => "remove",
-            ProgramMessage::Shape { .. } => "shape",
             ProgramMessage::Pong { .. } => "pong",
         }
     }
@@ -132,12 +118,6 @@ impl ProgramMessage {
             }
             ProgramMessage::ShowFolder { uri } => json!({"uri": uri}),
             ProgramMessage::ShowApps => json!({}),
-            ProgramMessage::Shape {
-                x,
-                y,
-                width,
-                height,
-            } => json!({"x": x, "y": y, "width": width, "height": height}),
             ProgramMessage::Pong { id } => json!({"id": id}),
         }
     }
