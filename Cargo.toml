@@ -35,6 +35,6 @@ strip = "symbols"
 # (https://github.com/zed-industries/gpui/issues/56). The three together, so
 # that every gpui crate comes from the same place. Goes once a release has both.
 [patch.crates-io]
-gpui = { git = "https://github.com/escapefromny/gpui", rev = "c1dc5eb0798fa7932ffd08c5f24c6eccef06cf61" }
-gpui_platform = { git = "https://github.com/escapefromny/gpui", rev = "c1dc5eb0798fa7932ffd08c5f24c6eccef06cf61" }
-gpui_platform_linux = { git = "https://github.com/escapefromny/gpui", rev = "c1dc5eb0798fa7932ffd08c5f24c6eccef06cf61" }
+gpui = { git = "https://github.com/escapefromny/gpui", rev = "e017877932386b5e1a5afee7f64ee3e2ea7b2046" }
+gpui_platform = { git = "https://github.com/escapefromny/gpui", rev = "e017877932386b5e1a5afee7f64ee3e2ea7b2046" }
+gpui_platform_linux = { git = "https://github.com/escapefromny/gpui", rev = "e017877932386b5e1a5afee7f64ee3e2ea7b2046" }
