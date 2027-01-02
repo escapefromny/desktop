@@ -214,7 +214,7 @@ impl GridBody {
         };
         let mut ops = vec![
             Op::Panel(outline, None, glass.panel),
-            Op::Panel(outline.inset(0.5 * s), Some(s), glass.edge),
+            Op::Panel(outline.inset(0.5 * s), Some(s), glass.panel_edge),
             Op::Panel(outline.inset(1.5 * s), Some(s), glass.shine),
         ];
         let title = &self.title.line;

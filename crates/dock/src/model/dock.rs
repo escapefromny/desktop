@@ -83,7 +83,7 @@ impl Dock {
         magnify::thick(self.icon_size())
     }
 
-    /// Of the background, in percent (there is none before any config).
+    /// Of the dock's background and the grid's, in percent (0 before any config).
     pub fn opacity(&self) -> u32 {
         self.config.map_or(0, |c| c.opacity)
     }

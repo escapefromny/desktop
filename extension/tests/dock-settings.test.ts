@@ -106,12 +106,12 @@ describe('dock settings: schema', () => {
         assert.equal(MAGNIFICATION_DEFAULT, 88);
     });
 
-    test('dock-opacity: 0 to 100, default 55', () => {
+    test('dock-opacity: 0 to 100, default 80', () => {
         const k = keyBlock(OPACITY_KEY);
         assert.match(k, /type=i/);
         assert.match(k, new RegExp(`<range min="0" max="${OPACITY_MAX}"/>`));
         assert.match(k, new RegExp(`<default>${OPACITY_DEFAULT}</default>`));
-        assert.equal(OPACITY_DEFAULT, 55);
+        assert.equal(OPACITY_DEFAULT, 80);
     });
 
     test('dock-show-indicators and dock-animate-opening are booleans, on by default', () => {

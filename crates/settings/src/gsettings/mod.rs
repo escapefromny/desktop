@@ -183,7 +183,7 @@ impl Default for DesktopSettings {
 
             dock_icon_size: 48,
             dock_magnification: 88,
-            dock_opacity: 55,
+            dock_opacity: 80,
             dock_show_indicators: true,
             dock_animate_opening: true,
             dock_show_recent: true,

@@ -30,7 +30,8 @@ pub struct Config {
     pub show_indicators: bool,
     /// Bounce an app's tile while it starts.
     pub animate_opening: bool,
-    /// Of the dock's background, in percent: 0 is none of it, 100 hides what is behind.
+    /// Of the dock's background and the grid's, in percent: 0 is none of
+    /// them, 100 hides what is behind.
     pub opacity: u32,
 }
 

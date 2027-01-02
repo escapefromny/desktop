@@ -191,7 +191,7 @@ impl FanBody {
                     at,
                     format!("edge {w}"),
                     edge,
-                    faded(glass.edge, a),
+                    faded(glass.pill_edge, a),
                     turn,
                 );
                 let text = rect(

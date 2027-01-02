@@ -72,5 +72,5 @@ pub const MAGNIFICATION_MIN: u32 = 16;
 /// The largest magnified icon size.
 pub const MAGNIFICATION_MAX: u32 = 128;
 
-/// The dock's background is solid (as the extension's `clampOpacity`).
+/// The dock's background and the grid's are solid (as the extension's `clampOpacity`).
 pub const OPACITY_MAX: u32 = 100;

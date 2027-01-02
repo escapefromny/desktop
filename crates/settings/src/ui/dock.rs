@@ -53,7 +53,7 @@ impl SettingsView {
             .into_any_element(),
             action_row(
                 "Dock Opacity",
-                Some("Background transparency from fully clear to solid opaque"),
+                Some("Background of the dock and its grids, from fully clear to solid opaque"),
                 self.render_slider(SliderKind::DockOpacity, s.dock_opacity, cx),
                 &palette,
             )

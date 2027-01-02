@@ -20,11 +20,12 @@ pub struct Glass {
     pub bubble: Rgba,
     /// The grid's panel, its edge, and the lighter line inside that.
     pub panel: Rgba,
-    pub edge: Rgba,
+    pub panel_edge: Rgba,
     pub shine: Rgba,
-    /// A row of the fan, and with the pointer on it.
+    /// A row of the fan, with the pointer on it, and its edge.
     pub pill: Rgba,
     pub pill_hot: Rgba,
+    pub pill_edge: Rgba,
     pub text: Rgba,
     /// Arrows and rings.
     pub sign: Rgba,
@@ -44,6 +45,7 @@ impl Glass {
         let black = rgb(0);
         // Black around a light panel is a hard line.
         let light = ink.r + ink.g + ink.b < 1.5;
+        let edge = faded(black, if light { 0.2 } else { 0.5 });
         Glass {
             light,
             dock: theme.fill,
@@ -51,11 +53,12 @@ impl Glass {
             dot: faded(ink, 0.85),
             separator: faded(ink, 0.3),
             bubble: faded(theme.fill, 0.9),
-            panel: faded(theme.fill, 0.82),
-            edge: faded(black, if light { 0.2 } else { 0.5 }),
+            panel: theme.fill,
+            panel_edge: edge,
             shine: faded(rgb(0xFF_FFFF), if light { 0.5 } else { 0.14 }),
             pill: faded(theme.fill, 0.8),
             pill_hot: faded(mix(theme.fill, ink, 0.15), 0.92),
+            pill_edge: edge,
             text: faded(ink, 0.9),
             sign: faded(ink, 0.75),
             hover: faded(ink, 0.15),
@@ -63,21 +66,19 @@ impl Glass {
         }
     }
 
-    /// With the dock's background at `percent`: 100 is solid, and at 0 there
-    /// is neither that nor its edge.
-    pub fn with_dock(self, percent: u32) -> Glass {
+    /// With the backgrounds of the dock and the grid at `percent`: 100 is
+    /// solid, and at 0 there is neither them nor their edges.
+    pub fn at(self, percent: u32) -> Glass {
         let part = percent.min(100) as f32 / 100.0;
-        let edge = self.dock_edge;
+        let back = |c: Rgba| Rgba { a: part, ..c };
+        // All of it from a quarter on, and no jump on the way there.
+        let edge = |c: Rgba| faded(c, (part * 4.0).min(1.0));
         Glass {
-            dock: Rgba {
-                a: part,
-                ..self.dock
-            },
-            // All of it from a quarter on, and no jump on the way there.
-            dock_edge: Rgba {
-                a: edge.a * (part * 4.0).min(1.0),
-                ..edge
-            },
+            dock: back(self.dock),
+            dock_edge: edge(self.dock_edge),
+            panel: back(self.panel),
+            panel_edge: edge(self.panel_edge),
+            shine: edge(self.shine),
             ..self
         }
     }
@@ -105,19 +106,37 @@ mod tests {
     }
 
     #[test]
-    fn only_the_dock_itself_goes_by_its_opacity() {
+    fn the_dock_and_the_grid_go_by_the_opacity_and_nothing_else_does() {
         let g = Glass::default();
-        let (none, half, solid) = (g.with_dock(0), g.with_dock(50), g.with_dock(100));
-        assert_eq!((none.dock.a, none.dock_edge.a), (0.0, 0.0));
-        assert_eq!((half.dock.a, half.dock_edge), (0.5, g.dock_edge));
-        assert_eq!((solid.dock.a, solid.dock_edge), (1.0, g.dock_edge));
-        assert_eq!(g.with_dock(900), solid);
+        let (none, half, solid) = (g.at(0), g.at(50), g.at(100));
+        let backs = |g: Glass| [g.dock.a, g.panel.a];
+        let edges = |g: Glass| [g.dock_edge, g.panel_edge, g.shine];
+        assert_eq!(
+            (backs(none), edges(none).map(|c| c.a)),
+            ([0.0; 2], [0.0; 3])
+        );
+        assert_eq!((backs(half), edges(half)), ([0.5; 2], edges(g)));
+        assert_eq!((backs(solid), edges(solid)), ([1.0; 2], edges(g)));
+        assert_eq!(g.at(900), solid);
         let rest = Glass {
             dock: g.dock,
             dock_edge: g.dock_edge,
+            panel: g.panel,
+            panel_edge: g.panel_edge,
+            shine: g.shine,
             ..none
         };
         assert_eq!(rest, g);
+    }
+
+    /// What the opacity is until it is set, as the extension's schema has it.
+    fn default_opacity() -> u32 {
+        let schema = include_str!(
+            "../../../../extension/schemas/org.gnome.shell.extensions.escapefromny.gschema.xml"
+        );
+        let key = schema.split("\"dock-opacity\"").nth(1).unwrap();
+        let value = key.split("<default>").nth(1).unwrap();
+        value.split('<').next().unwrap().parse().unwrap()
     }
 
     #[test]
@@ -128,7 +147,8 @@ mod tests {
                     scheme,
                     own,
                     ..System::default()
-                }));
+                }))
+                .at(default_opacity());
                 for wallpaper in [0, 0x80_8080, 0xFF_FFFF].map(rgb) {
                     for back in [g.bubble, g.panel, g.pill, g.pill_hot] {
                         let back = over(back, wallpaper);

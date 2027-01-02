@@ -80,7 +80,7 @@ impl DockView {
         let Some(parent) = self.window else { return };
         self.dismiss(cx);
         let (page, tile, screen) = (request.page.clone(), request.tile, request.screen);
-        let glass = Glass::of(&Theme::get(cx));
+        let glass = Glass::of(&Theme::get(cx)).at(self.dock.opacity());
         // Its text and turned icons take a while: made off the UI thread.
         let body = cx
             .background_executor()

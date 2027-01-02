@@ -41,7 +41,7 @@ export async function runDock(t, settings, texts, all, sleep, until) {
     await t._key(Clutter.KEY_Escape);
     t._check('Escape closes it', await until(() => popups().length === 0, 1500));
 
-    await opacity(t, settings, tile, height, sleep);
+    await opacity(t, settings, tile, height, sleep, popups, until);
 
     // Past the separator: the applications, and the downloads.
     for (const [name, at] of [['applications', 66], ['downloads', 121]]) {
@@ -94,8 +94,8 @@ export async function runDock(t, settings, texts, all, sleep, until) {
     await t._move(width / 2, height / 3);
 }
 
-/** The dock's background lets through as much as its setting says, the moment that changes. */
-async function opacity(t, settings, tile, height, sleep) {
+/** The dock's background lets through as much as its setting says, the moment that changes, and the grid's as it opens. */
+async function opacity(t, settings, tile, height, sleep, popups, until) {
     const pixel = (x, y) => new Promise(res => new Shell.Screenshot().pick_color(x, y, (o, r) => {
         const [, c] = o.pick_color_finish(r);
         res(Math.round((c.red + c.green + c.blue) / 3));
@@ -125,6 +125,22 @@ async function opacity(t, settings, tile, height, sleep) {
         solids.push(seen[100]);
     }
     t._check('a solid dock is the same on any wallpaper', near(solids[0], solids[1]), solids);
+    // Of the last wallpaper, in the grid's top left corner, where it has nothing.
+    const seen = {};
+    for (const percent of [100, 50, 0]) {
+        settings.set_int('dock-opacity', percent);
+        const x = tile.x + tile.width / 2 + 66;
+        await t._move(x, height - 35);
+        await sleep(400);
+        await t._click(x, height - 35);
+        await until(() => popups().length === 1, 3000);
+        await sleep(1000);
+        seen[percent] = await pixel(240, 600);
+        await t._shot(`dock-5-grid-${percent}`);
+        await t._key(Clutter.KEY_Escape);
+        await until(() => popups().length === 0, 2500);
+    }
+    t._check('and so is the grid', near(seen[100], solids[0]) && near(seen[50], (seen[100] + 176) / 2) && near(seen[0], 176), seen);
     settings.reset('dock-opacity');
     for (const key of ['picture-options', 'primary-color'])
         wallpaper.reset(key);
