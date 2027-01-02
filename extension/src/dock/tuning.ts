@@ -31,9 +31,10 @@ export const MAGNIFICATION_MIN = 16;
 export const MAGNIFICATION_MAX = 128;
 export const MAGNIFICATION_DEFAULT = 88;
 
-/** The opacity of the dock's background and a grid's (`dock-opacity`) in percent. */
+/** The opacity of the dock's background (`dock-opacity`) and of a grid's (`dock-grid-opacity`) in percent. */
 export const OPACITY_MAX = 100;
 export const OPACITY_DEFAULT = 80;
+export const GRID_OPACITY_DEFAULT = 82;
 
 /** How many recent apps the dock keeps and shows. */
 export const RECENT_MAX = 3;

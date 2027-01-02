@@ -132,7 +132,9 @@ async function opacity(t, settings, tile, height, sleep, popups, until) {
     // Of the last wallpaper, in the grid's top left corner, where it has nothing.
     const seen = {};
     for (const percent of [100, 50, 0]) {
-        settings.set_int('dock-opacity', percent);
+        settings.set_int('dock-grid-opacity', percent);
+        // Which is not to matter.
+        settings.set_int('dock-opacity', 100 - percent);
         const x = tile.x + tile.width / 2 + 66;
         await t._move(x, height - 35);
         await sleep(400);
@@ -144,8 +146,9 @@ async function opacity(t, settings, tile, height, sleep, popups, until) {
         await t._key(Clutter.KEY_Escape);
         await until(() => popups().length === 0, 2500);
     }
-    t._check('and so is the grid', near(seen[100], solids[0]) && near(seen[50], (seen[100] + 176) / 2) && near(seen[0], 176), seen);
+    t._check('the grid is solid, half and gone by its own setting', near(seen[100], solids[0]) && near(seen[50], (seen[100] + 176) / 2) && near(seen[0], 176), seen);
     settings.reset('dock-opacity');
+    settings.reset('dock-grid-opacity');
     for (const key of ['picture-options', 'primary-color'])
         wallpaper.reset(key);
     await sleep(800);

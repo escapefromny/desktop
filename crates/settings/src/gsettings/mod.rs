@@ -37,6 +37,7 @@ pub mod keys {
     pub const DOCK_ICON_SIZE: &str = "dock-icon-size";
     pub const DOCK_MAGNIFICATION: &str = "dock-magnification";
     pub const DOCK_OPACITY: &str = "dock-opacity";
+    pub const DOCK_GRID_OPACITY: &str = "dock-grid-opacity";
     pub const DOCK_SHOW_INDICATORS: &str = "dock-show-indicators";
     pub const DOCK_ANIMATE_OPENING: &str = "dock-animate-opening";
     pub const DOCK_SHOW_RECENT: &str = "dock-show-recent";
@@ -149,6 +150,7 @@ pub struct DesktopSettings {
     pub dock_icon_size: i32,
     pub dock_magnification: i32,
     pub dock_opacity: i32,
+    pub dock_grid_opacity: i32,
     pub dock_show_indicators: bool,
     pub dock_animate_opening: bool,
     pub dock_show_recent: bool,
@@ -184,6 +186,7 @@ impl Default for DesktopSettings {
             dock_icon_size: 48,
             dock_magnification: 88,
             dock_opacity: 80,
+            dock_grid_opacity: 82,
             dock_show_indicators: true,
             dock_animate_opening: true,
             dock_show_recent: true,

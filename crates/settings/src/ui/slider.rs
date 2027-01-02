@@ -21,19 +21,23 @@ pub enum SliderKind {
     DockIconSize,
     DockMagnification,
     DockOpacity,
+    DockGridOpacity,
 }
 
 impl SliderKind {
     pub fn min(self) -> i32 {
         match self {
             Self::DockIconSize => 16,
-            Self::MenubarOpacity | Self::DockMagnification | Self::DockOpacity => 0,
+            Self::MenubarOpacity
+            | Self::DockMagnification
+            | Self::DockOpacity
+            | Self::DockGridOpacity => 0,
         }
     }
 
     pub fn max(self) -> i32 {
         match self {
-            Self::MenubarOpacity | Self::DockOpacity => 100,
+            Self::MenubarOpacity | Self::DockOpacity | Self::DockGridOpacity => 100,
             Self::DockIconSize | Self::DockMagnification => 128,
         }
     }
@@ -44,6 +48,7 @@ impl SliderKind {
             Self::DockIconSize => "slider-dock-icon-size",
             Self::DockMagnification => "slider-dock-magnification",
             Self::DockOpacity => "slider-dock-opacity",
+            Self::DockGridOpacity => "slider-dock-grid-opacity",
         }
     }
 
@@ -53,6 +58,7 @@ impl SliderKind {
             Self::DockIconSize => keys::DOCK_ICON_SIZE,
             Self::DockMagnification => keys::DOCK_MAGNIFICATION,
             Self::DockOpacity => keys::DOCK_OPACITY,
+            Self::DockGridOpacity => keys::DOCK_GRID_OPACITY,
         }
     }
 
@@ -62,6 +68,7 @@ impl SliderKind {
             Self::DockIconSize => settings.dock_icon_size,
             Self::DockMagnification => settings.dock_magnification,
             Self::DockOpacity => settings.dock_opacity,
+            Self::DockGridOpacity => settings.dock_grid_opacity,
         }
     }
 
@@ -71,12 +78,13 @@ impl SliderKind {
             Self::DockIconSize => &mut settings.dock_icon_size,
             Self::DockMagnification => &mut settings.dock_magnification,
             Self::DockOpacity => &mut settings.dock_opacity,
+            Self::DockGridOpacity => &mut settings.dock_grid_opacity,
         }
     }
 
     pub fn format_value(self, value: i32) -> String {
         match self {
-            Self::MenubarOpacity | Self::DockOpacity => format!("{value}%"),
+            Self::MenubarOpacity | Self::DockOpacity | Self::DockGridOpacity => format!("{value}%"),
             Self::DockIconSize => format!("{value} px"),
             Self::DockMagnification => {
                 if value <= 0 {
@@ -96,6 +104,7 @@ pub struct SliderState {
     pub icon_size_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub mag_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub dock_opacity_bounds: Rc<Cell<Bounds<Pixels>>>,
+    pub grid_opacity_bounds: Rc<Cell<Bounds<Pixels>>>,
     pub active: Option<SliderKind>,
     writer: SliderWriter,
 }
@@ -107,6 +116,7 @@ impl SliderState {
             icon_size_bounds: Rc::default(),
             mag_bounds: Rc::default(),
             dock_opacity_bounds: Rc::default(),
+            grid_opacity_bounds: Rc::default(),
             active: None,
             writer: SliderWriter::new(store),
         }
@@ -118,6 +128,7 @@ impl SliderState {
             SliderKind::DockIconSize => &self.icon_size_bounds,
             SliderKind::DockMagnification => &self.mag_bounds,
             SliderKind::DockOpacity => &self.dock_opacity_bounds,
+            SliderKind::DockGridOpacity => &self.grid_opacity_bounds,
         }
     }
 
@@ -128,6 +139,7 @@ impl SliderState {
             SliderKind::DockIconSize,
             SliderKind::DockMagnification,
             SliderKind::DockOpacity,
+            SliderKind::DockGridOpacity,
         ] {
             if self.active == Some(kind) {
                 *kind.slot_in(fresh) = kind.value_in(current);
@@ -321,13 +333,20 @@ mod tests {
     }
 
     #[test]
-    fn the_docks_opacity_is_its_own_and_goes_as_far_as_the_bars() {
-        let (dock, bar) = (SliderKind::DockOpacity, SliderKind::MenubarOpacity);
-        assert_eq!((dock.min(), dock.max()), (bar.min(), bar.max()));
-        assert_eq!(dock.format_value(55), "55%");
+    fn each_opacity_is_its_own_and_goes_as_far_as_the_others() {
+        let all = [
+            (SliderKind::MenubarOpacity, "menubar-opacity", 10),
+            (SliderKind::DockOpacity, "dock-opacity", 20),
+            (SliderKind::DockGridOpacity, "dock-grid-opacity", 30),
+        ];
         let mut s = DesktopSettings::default();
-        *dock.slot_in(&mut s) = 20;
-        assert_eq!((dock.value_in(&s), bar.value_in(&s)), (20, 100));
-        assert_eq!(dock.key(), "dock-opacity");
+        for (kind, key, value) in all {
+            assert_eq!((kind.key(), kind.min(), kind.max()), (key, 0, 100));
+            assert_eq!(kind.format_value(55), "55%");
+            *kind.slot_in(&mut s) = value;
+        }
+        for (kind, _, value) in all {
+            assert_eq!(kind.value_in(&s), value);
+        }
     }
 }

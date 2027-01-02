@@ -8,7 +8,7 @@ the program as a private Wayland client and owns its stdin and stdout:
 - program to host: the program's stdout. stderr is the program's log and
   carries no messages.
 
-The protocol version is **5**. Both ends carry it as a constant (Rust
+The protocol version is **6**. Both ends carry it as a constant (Rust
 `protocol::VERSION`, TypeScript `PROTOCOL_VERSION` in `protocol.ts`), and
 `protocol-fixtures.jsonl` beside this file carries it in its header; each
 end's tests compare its constant with the header, so neither can change
@@ -85,7 +85,7 @@ faster writer is held back by the full pipe, never the shell.
 Each end's first line is `hello`, written at once, without waiting for the
 other's:
 
-    {"type":"hello","version":5}
+    {"type":"hello","version":6}
 
 `hello` never changes shape, so ends of different versions read each
 other's. The program writes its `hello` before anything slow (before opening
@@ -93,13 +93,13 @@ a display), and must read the host's `hello` as its first line.
 
 - **The host** waits up to **10 s** for the program's first line, writing
   nothing after its own `hello` meanwhile (it queues no state until then).
-  A `hello` of version 5: it sends the whole state. A `hello` of another
+  A `hello` of version 6: it sends the whole state. A `hello` of another
   version, any other first line, or no line in 10 s: the program does not
   speak this protocol. The host logs that once (with both versions when it
   has them), kills the program and gives up: no restart, and no dock until
   `dock-enabled` is turned off and on or the next login. An upgraded binary beside an extension that
   has not been reloaded lands here, by design.
-- **The program**, if the host's first line is not `hello` of version 5,
+- **The program**, if the host's first line is not `hello` of version 6,
   writes one line on stderr saying what it got and exits with status **3**
   without opening any window. The host, seeing status 3, gives up as for a
   mismatch. Before the host's `hello`, the program sends nothing but its own.
@@ -119,7 +119,7 @@ program starts with nothing open.
 | `type` | Fields | Kind |
 |---|---|---|
 | `hello` | `version` integer | first line |
-| `config` | `iconSize` integer, 16 to 128; `magnification` integer, 0 (none) or 16 to 128; `showIndicators` bool; `animateOpening` bool; `opacity` integer, 0 to 100 | state |
+| `config` | `iconSize` integer, 16 to 128; `magnification` integer, 0 (none) or 16 to 128; `showIndicators` bool; `animateOpening` bool; `opacity` integer, 0 to 100; `gridOpacity` integer, 0 to 100 | state |
 | `screen` | `width`, `height`, `scale` numbers > 0; `work` [x, y, width, height], numbers, width and height >= 0 | state |
 | `tiles` | `tiles` [Tile], in dock order; the program shows at most the first **500** and drops the rest (logged) | state |
 | `stack` | `view` `fan`, `grid` or `list` (`list` opens as a grid for now); `display` `folder` or `stack`; `page` Page | state per `page.key` |

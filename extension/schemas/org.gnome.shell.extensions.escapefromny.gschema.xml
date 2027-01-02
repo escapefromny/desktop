@@ -70,7 +70,14 @@
       <range min="0" max="100"/>
       <default>80</default>
       <summary>Dock background opacity</summary>
-      <description>Opacity percentage of the dock's background, and of a stack's when it opens as a grid (0 = fully transparent, 100 = solid opaque).</description>
+      <description>Dock background opacity percentage (0 = fully transparent, 100 = solid opaque).</description>
+    </key>
+
+    <key name="dock-grid-opacity" type="i">
+      <range min="0" max="100"/>
+      <default>82</default>
+      <summary>Grid background opacity</summary>
+      <description>Background opacity percentage of a stack that opens as a grid (0 = fully transparent, 100 = solid opaque).</description>
     </key>
 
     <key name="dock-animate-opening" type="b">

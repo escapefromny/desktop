@@ -15,6 +15,7 @@ export class FakeDockSettings {
         ['dock-magnification', 88],
         ['dock-animate-opening', true],
         ['dock-opacity', 55],
+        ['dock-grid-opacity', 82],
         ['dock-show-apps-button', true],
     ]);
     handlers = new Map<number, {signal: string; callback: () => void}>();

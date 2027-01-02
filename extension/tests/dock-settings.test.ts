@@ -4,13 +4,13 @@ import {readFileSync} from 'node:fs';
 
 import {skipped} from '../src/dock/icon-fit.js';
 import {
-    ANIMATE_OPENING_KEY, clampIconSize, clampMagnification, clampOpacity, CONFIG_KEYS, ENABLED_KEY, ICON_KEYS,
+    ANIMATE_OPENING_KEY, clampIconSize, clampMagnification, clampOpacity, CONFIG_KEYS, ENABLED_KEY, GRID_OPACITY_KEY, ICON_KEYS,
     ICON_NORMALIZE_SKIP_KEY, ICON_SIZE_KEY, ITEM_KEYS, MAGNIFICATION_KEY, OPACITY_KEY, readConfig, SHOW_APPS_BUTTON_KEY,
     SHOW_INDICATORS_KEY,
 } from '../src/dock/settings.js';
 import {
     ICON_SIZE_DEFAULT, ICON_SIZE_MAX, ICON_SIZE_MIN, MAGNIFICATION_DEFAULT, MAGNIFICATION_MAX, MAGNIFICATION_MIN,
-    OPACITY_DEFAULT, OPACITY_MAX,
+    GRID_OPACITY_DEFAULT, OPACITY_DEFAULT, OPACITY_MAX,
 } from '../src/dock/tuning.js';
 import {FakeDockSettings} from './dock-fakes.js';
 
@@ -30,9 +30,11 @@ describe('dock settings: parsing', () => {
         s.values.set(MAGNIFICATION_KEY, 300);
         s.values.set(ANIMATE_OPENING_KEY, false);
         s.values.set(OPACITY_KEY, 300);
+        s.values.set(GRID_OPACITY_KEY, -5);
         s.values.set(SHOW_APPS_BUTTON_KEY, false);
         assert.deepEqual(readConfig(s), {
-            iconSize: 64, showIndicators: false, magnification: 128, animateOpening: false, opacity: 100, showAppsButton: false,
+            iconSize: 64, showIndicators: false, magnification: 128, animateOpening: false, opacity: 100, gridOpacity: 0,
+            showAppsButton: false,
         });
     });
 
@@ -63,10 +65,11 @@ describe('dock settings: parsing', () => {
     test('opacity is clamped to 0-100 and rounded', () => {
         for (const [value, is] of [[-4, 0], [0, 0], [54.6, 55], [100, 100], [101, OPACITY_MAX], [Number.NaN, OPACITY_DEFAULT]])
             assert.equal(clampOpacity(value), is, `${value}`);
+        assert.equal(clampOpacity(Number.NaN, GRID_OPACITY_DEFAULT), GRID_OPACITY_DEFAULT);
     });
 
     test('key groups stay disjoint', () => {
-        assert.deepEqual([...CONFIG_KEYS], [ICON_SIZE_KEY, MAGNIFICATION_KEY, SHOW_INDICATORS_KEY, ANIMATE_OPENING_KEY, OPACITY_KEY]);
+        assert.deepEqual([...CONFIG_KEYS], [ICON_SIZE_KEY, MAGNIFICATION_KEY, SHOW_INDICATORS_KEY, ANIMATE_OPENING_KEY, OPACITY_KEY, GRID_OPACITY_KEY]);
         assert.deepEqual([...ICON_KEYS], [ICON_NORMALIZE_SKIP_KEY]);
         for (const k of CONFIG_KEYS) {
             assert.ok(!(ITEM_KEYS as readonly string[]).includes(k));
@@ -112,6 +115,14 @@ describe('dock settings: schema', () => {
         assert.match(k, new RegExp(`<range min="0" max="${OPACITY_MAX}"/>`));
         assert.match(k, new RegExp(`<default>${OPACITY_DEFAULT}</default>`));
         assert.equal(OPACITY_DEFAULT, 80);
+    });
+
+    test('dock-grid-opacity: 0 to 100, default 82', () => {
+        const k = keyBlock(GRID_OPACITY_KEY);
+        assert.match(k, /type=i/);
+        assert.match(k, new RegExp(`<range min="0" max="${OPACITY_MAX}"/>`));
+        assert.match(k, new RegExp(`<default>${GRID_OPACITY_DEFAULT}</default>`));
+        assert.equal(GRID_OPACITY_DEFAULT, 82);
     });
 
     test('dock-show-indicators and dock-animate-opening are booleans, on by default', () => {

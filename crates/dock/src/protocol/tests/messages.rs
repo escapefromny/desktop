@@ -30,16 +30,17 @@ fn encoding_refuses_what_the_other_end_would_reject() {
             "{width}"
         );
     }
-    let config_at = |icon_size, magnification, opacity| {
+    let config_at = |icon_size, magnification, opacity, grid_opacity| {
         HostMessage::Config(Config {
             icon_size,
             magnification,
             show_indicators: true,
             animate_opening: true,
             opacity,
+            grid_opacity,
         })
     };
-    let config = |icon_size, magnification| config_at(icon_size, magnification, 55);
+    let config = |icon_size, magnification| config_at(icon_size, magnification, 55, 82);
     for bad in [0, 1, 15, 129, u32::MAX] {
         assert_eq!(
             rejected(&config(bad, 88)).at.as_deref(),
@@ -62,13 +63,21 @@ fn encoding_refuses_what_the_other_end_would_reject() {
     }
     for bad in [101, u32::MAX] {
         assert_eq!(
-            rejected(&config_at(48, 88, bad)).at.as_deref(),
+            rejected(&config_at(48, 88, bad, 82)).at.as_deref(),
             Some("opacity"),
+            "{bad}"
+        );
+        assert_eq!(
+            rejected(&config_at(48, 88, 55, bad)).at.as_deref(),
+            Some("gridOpacity"),
             "{bad}"
         );
     }
     for good in [0, 55, 100] {
-        assert!(config_at(48, 88, good).encode().is_ok(), "{good}");
+        assert!(
+            config_at(48, 88, good, 100 - good).encode().is_ok(),
+            "{good}"
+        );
     }
     let tile = |key: &str| Tile::Separator { key: key.into() };
     assert_eq!(

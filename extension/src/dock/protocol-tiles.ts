@@ -27,8 +27,10 @@ export interface Config {
     readonly magnification: number;
     readonly showIndicators: boolean;
     readonly animateOpening: boolean;
-    /** Of the background, in percent, 0 to OPACITY_MAX (`clampOpacity`). */
+    /** Of the dock's background, in percent, 0 to OPACITY_MAX (`clampOpacity`). */
     readonly opacity: number;
+    /** The same of a stack's that opens as a grid. */
+    readonly gridOpacity: number;
 }
 
 export const APP_STATES = ['stopped', 'starting', 'running'] as const;
@@ -90,14 +92,14 @@ export function readConfig(o: Obj): Config {
     }
     return {
         iconSize, magnification, showIndicators: o.bool('showIndicators'), animateOpening: o.bool('animateOpening'),
-        opacity: o.uint('opacity', 0, OPACITY_MAX),
+        opacity: o.uint('opacity', 0, OPACITY_MAX), gridOpacity: o.uint('gridOpacity', 0, OPACITY_MAX),
     };
 }
 
 export function configJson(c: Config): JsonObject {
     return {
         iconSize: c.iconSize, magnification: c.magnification, showIndicators: c.showIndicators,
-        animateOpening: c.animateOpening, opacity: c.opacity,
+        animateOpening: c.animateOpening, opacity: c.opacity, gridOpacity: c.gridOpacity,
     };
 }
 

@@ -10,8 +10,10 @@ import {encodeHost} from './protocol-host.js';
 import type {Display, Does, Item, Page, PageKind, View} from './protocol-page.js';
 import type {AppState, Config, Drag, Face, Layer, Tile} from './protocol-tiles.js';
 import {
-    ANIMATE_OPENING_KEY, clampIconSize, clampMagnification, clampOpacity, ICON_SIZE_KEY, MAGNIFICATION_KEY, OPACITY_KEY, SHOW_INDICATORS_KEY,
+    ANIMATE_OPENING_KEY, clampIconSize, clampMagnification, clampOpacity, GRID_OPACITY_KEY,
+    ICON_SIZE_KEY, MAGNIFICATION_KEY, OPACITY_KEY, SHOW_INDICATORS_KEY,
 } from './settings.js';
+import {GRID_OPACITY_DEFAULT} from './tuning.js';
 import {glyphRect} from './stacks/apps-model.js';
 import type {FolderStatus} from './stacks/folder-state.js';
 import {EMPTY_LABEL, isBrokenLink, statusNote, type FileFacts} from './stacks/list-model.js';
@@ -70,6 +72,7 @@ export function configOf(settings: {get_int(key: string): number; get_boolean(ke
         showIndicators: settings.get_boolean(SHOW_INDICATORS_KEY),
         animateOpening: settings.get_boolean(ANIMATE_OPENING_KEY),
         opacity: clampOpacity(settings.get_int(OPACITY_KEY)),
+        gridOpacity: clampOpacity(settings.get_int(GRID_OPACITY_KEY), GRID_OPACITY_DEFAULT),
     };
 }
 
