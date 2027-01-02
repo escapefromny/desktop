@@ -2,9 +2,12 @@
 //! header bar, drag regions, error banner, and scrollable content pane.
 
 use gpui::{
-    Context, Corners, Div, FontWeight, IntoElement, KeyDownEvent, MouseButton, MouseDownEvent,
-    ParentElement, Pixels, Render, SharedString, Styled, Window, div, prelude::*, px,
+    AnyElement, Context, Corners, Div, FontWeight, IntoElement, KeyDownEvent, MouseButton,
+    MouseDownEvent, ParentElement, Pixels, Render, SharedString, Styled, Window, WindowButton, div,
+    prelude::*, px,
 };
+
+use efnyui::buttons::{self, Ends};
 
 use super::controls::{ButtonTone, button};
 use super::{Section, SettingsView};
@@ -13,6 +16,10 @@ use crate::window_frame::WindowFrame;
 
 const SIDEBAR_WIDTH: Pixels = px(210.0);
 const CONTENT_MAX_WIDTH: Pixels = px(660.0);
+
+fn window_buttons(end: &[WindowButton], dark: bool, window: &Window) -> Option<AnyElement> {
+    buttons::draw(end, dark, window, |window, _| window.remove_window())
+}
 
 impl SettingsView {
     fn render_sidebar(
@@ -24,13 +31,8 @@ impl SettingsView {
         let palette = self.palette();
         let active = window.is_window_active();
         let hoverable = title_bar::mouse_is_inside(window);
-        let lights = title_bar::traffic_lights(
-            &title_bar::left_buttons(window),
-            active,
-            hoverable,
-            palette.trough,
-            |window, _| window.remove_window(),
-        );
+        let ends = Ends::of(window, cx);
+        let lights = window_buttons(&ends.left, palette.dark, window);
 
         let header = div()
             .id("sidebar-titlebar")
@@ -45,6 +47,7 @@ impl SettingsView {
                     window.start_window_move();
                 }
             })
+            .px(title_bar::BUTTONS_INSET)
             .children(lights);
 
         let nav_row = |section: Section, cx: &mut Context<Self>| {
@@ -130,8 +133,11 @@ impl SettingsView {
     ) -> Div {
         let palette = self.palette();
         let hoverable = title_bar::mouse_is_inside(window);
+        let ends = Ends::of(window, cx);
+        let lights = window_buttons(&ends.right, palette.dark, window);
         let header = div()
             .id("content-headerbar")
+            .relative()
             .flex()
             .flex_none()
             .items_center()
@@ -153,7 +159,16 @@ impl SettingsView {
                     .text_color(palette.window_fg)
                     .when(!window.is_window_active(), |title| title.opacity(0.5))
                     .child(self.section.title()),
-            );
+            )
+            .children(lights.map(|lights| {
+                div()
+                    .absolute()
+                    .right(title_bar::BUTTONS_INSET)
+                    .h_full()
+                    .flex()
+                    .items_center()
+                    .child(lights)
+            }));
 
         let error = self.error_banner.as_ref().map(|msg| {
             div()

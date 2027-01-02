@@ -56,6 +56,7 @@ fn text_can_be_read_on_every_desktop() {
         assert!(contrast(over(t.faint, t.fill), t.fill) >= 3.0, "{system:?}");
         assert!(contrast(over(t.edge, t.fill), t.fill) > 1.1, "{system:?}");
         assert_eq!((t.fill.a, t.app.window.a), (1.0, 1.0));
+        assert_eq!(t.dark(), system.scheme == Scheme::Dark, "{system:?}");
         for (text, ground) in [(t.app.text, t.app.window), (t.app.sidebar_text, t.app.sidebar), (t.app.text, over(t.app.card, t.app.window))] {
             assert!(contrast(over(text, ground), ground) >= 7.0, "{system:?}");
         }

@@ -136,6 +136,12 @@ impl Theme {
         }
     }
 
+    /// What is written in a window is lighter than the window.
+    pub fn dark(&self) -> bool {
+        let sum = |c: Rgba| c.r + c.g + c.b;
+        sum(self.app.text) > sum(self.app.window)
+    }
+
     /// A switch's background. On a highlighted row it has to differ from the
     /// highlight, which has the same colour.
     pub fn switch(&self, on: bool, hot: bool) -> Rgba {

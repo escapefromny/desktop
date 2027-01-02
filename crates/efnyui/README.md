@@ -9,6 +9,7 @@ behaves the same in each. A gpui library; no program of its own.
 | `theme` | the colours everything is drawn in, which are the desktop's |
 | `style`, `art`, `assets` | the sizes and pictures those are made of |
 | `geometry` | points and rectangles |
+| `buttons` | the buttons of a window that draws its own title bar, where the desktop has them and as the extension has GTK draw them |
 | `thrift` | keeps a gpui program's memory small |
 
 The menu bar (`crates/menubar`), the dock (`crates/dock`) and Settings

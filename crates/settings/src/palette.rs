@@ -8,6 +8,8 @@ use gpui::{Hsla, Rgba, rgb, transparent_black};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
+    /// What is written is lighter than what it is on.
+    pub dark: bool,
     pub window_bg: Hsla,
     pub window_fg: Hsla,
     /// Around the whole window.
@@ -48,6 +50,7 @@ impl From<Theme> for Palette {
         let app = theme.app;
         let of = |color: Rgba, part: f32| Hsla::from(faded(color, part));
         Self {
+            dark: theme.dark(),
             window_bg: app.window.into(),
             window_fg: app.text.into(),
             window_border: of(app.edge, 0.5),

@@ -133,7 +133,7 @@ impl SettingsView {
         font_family: String,
         settings: DesktopSettings,
         monitor: Option<Monitor>,
-        _window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let palette = Palette::from(Theme::get(cx));
@@ -162,6 +162,7 @@ impl SettingsView {
 
         let theme_sub =
             cx.observe_global::<Theme>(|view, cx| view.set_palette(Theme::get(cx).into(), cx));
+        let buttons_sub = cx.observe_button_layout_changed(window, |_, _, cx| cx.notify());
 
         let sliders = SliderState::new(store.clone());
         let mut view = Self {
@@ -186,7 +187,7 @@ impl SettingsView {
             folder_error: None,
             error_banner: None,
             _monitor: monitor,
-            _subscriptions: vec![tray_sub, folder_sub, theme_sub],
+            _subscriptions: vec![tray_sub, folder_sub, theme_sub, buttons_sub],
         };
         view.refresh_health(cx);
         view.refresh_tray_items(cx);
