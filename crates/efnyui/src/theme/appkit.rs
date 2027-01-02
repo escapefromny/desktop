@@ -37,6 +37,9 @@ fn colors() -> Option<Colors> {
         selected_menu_item_text: plain(&NSColor::selectedMenuItemTextColor())?,
         link: plain(&NSColor::linkColor())?,
         text_background: plain(&NSColor::textBackgroundColor())?,
+        system_red: plain(&NSColor::systemRedColor())?,
+        system_green: plain(&NSColor::systemGreenColor())?,
+        system_orange: plain(&NSColor::systemOrangeColor())?,
     })
 }
 

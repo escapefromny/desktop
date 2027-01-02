@@ -2,6 +2,7 @@
 // And a window minimizes into its tile there.
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -125,6 +126,9 @@ async function opacity(t, settings, tile, height, sleep, popups, until) {
         solids.push(seen[100]);
     }
     t._check('a solid dock is the same on any wallpaper', near(solids[0], solids[1]), solids);
+    // As run.sh has it in the user's gtk.css, which libadwaita reads.
+    if (GLib.getenv('PROBE_LOOK') === 'dark')
+        t._check('the dock is in the colour that GNOME apps have for menus', near(solids[0], 80), solids);
     // Of the last wallpaper, in the grid's top left corner, where it has nothing.
     const seen = {};
     for (const percent of [100, 50, 0]) {

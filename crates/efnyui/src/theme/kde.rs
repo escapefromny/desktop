@@ -2,7 +2,7 @@
 use gpui::{rgb, Rgba};
 
 use super::color::{faded, mix};
-use super::{Scheme, System, Theme};
+use super::{Scheme, Surfaces, System, Theme};
 
 /// Those of a scheme's colours that ours are made of.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -15,6 +15,9 @@ pub struct Colors {
     pub view: Rgba,
     pub selection: Rgba,
     pub selected: Rgba,
+    pub negative: Rgba,
+    pub positive: Rgba,
+    pub neutral: Rgba,
 }
 
 /// Which group of a scheme has them.
@@ -30,7 +33,7 @@ impl Colors {
             Scheme::Dark => [0x20_2326, 0xFC_FCFC, 0xA1_A9B1, 0x1D_99F3, 0x14_1618, 0xFC_FCFC],
         }
         .map(rgb);
-        Colors { window, text, inactive, link, view, selection: rgb(0x3D_AEE9), selected }
+        Colors { window, text, inactive, link, view, selection: rgb(0x3D_AEE9), selected, negative: rgb(0xDA_4453), positive: rgb(0x27_AE60), neutral: rgb(0xF6_7400) }
     }
 
     /// The scheme whose entries `get` gives, by group and key. KDE writes no
@@ -47,16 +50,21 @@ impl Colors {
             view: of(VIEW, "BackgroundNormal", breeze.view),
             selection: of(SELECTION, "BackgroundNormal", breeze.selection),
             selected: of(SELECTION, "ForegroundNormal", breeze.selected),
+            negative: of(VIEW, "ForegroundNegative", breeze.negative),
+            positive: of(VIEW, "ForegroundPositive", breeze.positive),
+            neutral: of(VIEW, "ForegroundNeutral", breeze.neutral),
         }
     }
 
     pub(super) fn theme(&self, system: &System) -> Theme {
         let (edge, dim) = if system.contrast { (0.5, 0.6) } else { (0.2, 0.4) };
+        let (window, view) = (Rgba { a: 1.0, ..self.window }, Rgba { a: 1.0, ..self.view });
+        let line = mix(self.window, self.text, edge);
         Theme {
             // Some schemes have it see-through, which takes a blur behind it.
-            bar: Rgba { a: 1.0, ..self.window },
-            fill: Rgba { a: 1.0, ..self.window },
-            edge: mix(self.window, self.text, edge),
+            bar: window,
+            fill: window,
+            edge: line,
             text: self.text,
             faint: self.inactive,
             dim: faded(self.text, dim),
@@ -67,6 +75,23 @@ impl Colors {
             hover: faded(self.text, 0.1),
             trough: faded(self.text, 0.2),
             knob: rgb(0xFF_FFFF),
+            app: Surfaces {
+                window,
+                text: self.text,
+                faint: self.inactive,
+                edge: line,
+                view,
+                // As in System Settings.
+                sidebar: view,
+                sidebar_away: view,
+                sidebar_text: self.text,
+                sidebar_edge: line,
+                card: view,
+                card_edge: line,
+                danger: self.negative,
+                good: self.positive,
+                warn: self.neutral,
+            },
         }
     }
 }

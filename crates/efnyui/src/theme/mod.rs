@@ -3,14 +3,17 @@
 //! A [`System`] is what the desktop says of its look: dark or light, the
 //! accent colour, whether it wants more contrast, and on KDE and macOS their
 //! own colours. A [`Theme`] is what ours have from that, by what it is for. A
-//! program calls [`follow`] once as it starts, and draws with [`Theme::get`].
+//! program calls [`answer`] first of all and [`follow`] once as it starts, and
+//! draws with [`Theme::get`].
 //!
 //! Without the desktop's word it is dark, as the bar is.
-mod adwaita;
+pub mod adwaita;
 #[cfg(target_os = "macos")]
 mod appkit;
 pub mod color;
 pub mod kde;
+#[cfg(target_os = "linux")]
+mod libadwaita;
 pub mod mac;
 #[cfg(target_os = "linux")]
 pub mod portal;
@@ -41,6 +44,7 @@ pub struct System {
 /// A desktop's own colours.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Own {
+    Adwaita(adwaita::Colors),
     Kde(kde::Colors),
     Mac(mac::Colors),
 }
@@ -71,6 +75,33 @@ pub struct Theme {
     pub trough: Rgba,
     /// What is moved on those.
     pub knob: Rgba,
+    /// What a window of a program's own is made of.
+    pub app: Surfaces,
+}
+
+/// The colours of a window and what is in it. The rest is as in menus.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Surfaces {
+    pub window: Rgba,
+    pub text: Rgba,
+    /// Text beside the main one.
+    pub faint: Rgba,
+    /// Around what can be clicked.
+    pub edge: Rgba,
+    /// Behind a list or a text of some length.
+    pub view: Rgba,
+    pub sidebar: Rgba,
+    /// The sidebar while another window is in use.
+    pub sidebar_away: Rgba,
+    pub sidebar_text: Rgba,
+    pub sidebar_edge: Rgba,
+    /// A group of rows, and the lines between them.
+    pub card: Rgba,
+    pub card_edge: Rgba,
+    /// Text that says so: something is lost or wrong, well, or nearly.
+    pub danger: Rgba,
+    pub good: Rgba,
+    pub warn: Rgba,
 }
 
 impl Global for Theme {}
@@ -84,10 +115,11 @@ impl Default for Theme {
 impl Theme {
     pub fn of(system: &System) -> Theme {
         match &system.own {
+            Some(Own::Adwaita(colors)) => colors.theme(system),
             Some(Own::Kde(colors)) => colors.theme(system),
             Some(Own::Mac(colors)) => colors.theme(),
             // GNOME's, which also do for a desktop that has none to tell of.
-            None => adwaita::theme(system),
+            None => adwaita::Colors::documented(system).theme(system),
         }
     }
 
@@ -116,6 +148,17 @@ impl Theme {
     }
 }
 
+/// Call it first of all in a program that is to have GNOME's colours: it is
+/// started once more to ask for them, and ends here then (`libadwaita.rs`).
+pub fn answer() {
+    #[cfg(target_os = "linux")]
+    libadwaita::answer();
+}
+
+/// How long a program waits to hear of its colours before it goes on without.
+#[cfg(target_os = "linux")]
+const FIRST: std::time::Duration = std::time::Duration::from_secs(1);
+
 /// Has the program look as the desktop does, and change when it does. What
 /// goes wrong is said to `log`.
 pub fn follow(log: fn(std::fmt::Arguments<'_>), cx: &mut App) {
@@ -123,8 +166,21 @@ pub fn follow(log: fn(std::fmt::Arguments<'_>), cx: &mut App) {
     #[cfg(target_os = "linux")]
     {
         let (tell, heard) = async_channel::unbounded();
-        // Asking may take a while, if the portal is yet to start.
-        std::thread::spawn(move || portal::follow(move |system| tell.send_blocking(system).is_ok(), log));
+        let (known, first) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let tell = move |system| {
+                let told = tell.send_blocking(system).is_ok();
+                let _ = known.send(());
+                told
+            };
+            portal::follow(tell, log);
+        });
+        // So that the first window is not in other colours for a moment. It is
+        // longer if the portal is yet to start.
+        let _ = first.recv_timeout(FIRST);
+        if let Ok(system) = heard.try_recv() {
+            Theme::of(&system).set(cx);
+        }
         cx.spawn(async move |cx| {
             while let Ok(system) = heard.recv().await {
                 cx.update(|cx| Theme::of(&system).set(cx));

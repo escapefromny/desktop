@@ -3,7 +3,7 @@
 use gpui::{rgb, Rgba};
 
 use super::color::faded;
-use super::Theme;
+use super::{Surfaces, Theme};
 
 /// By AppKit's names for them.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -18,6 +18,9 @@ pub struct Colors {
     pub selected_menu_item_text: Rgba,
     pub link: Rgba,
     pub text_background: Rgba,
+    pub system_red: Rgba,
+    pub system_green: Rgba,
+    pub system_orange: Rgba,
 }
 
 impl Colors {
@@ -36,6 +39,22 @@ impl Colors {
             hover: faded(self.label, 0.1),
             trough: faded(self.label, 0.2),
             knob: rgb(0xFF_FFFF),
+            app: Surfaces {
+                window: self.window_background,
+                text: self.label,
+                faint: self.secondary_label,
+                edge: self.separator,
+                view: self.text_background,
+                sidebar: self.window_background,
+                sidebar_away: self.window_background,
+                sidebar_text: self.label,
+                sidebar_edge: self.separator,
+                card: faded(self.label, 0.05),
+                card_edge: self.separator,
+                danger: self.system_red,
+                good: self.system_green,
+                warn: self.system_orange,
+            },
         }
     }
 }

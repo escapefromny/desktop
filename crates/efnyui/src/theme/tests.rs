@@ -24,6 +24,9 @@ fn mac(scheme: Scheme) -> mac::Colors {
         selected_menu_item_text: rgb(0xFF_FFFF),
         link: rgb(0x00_68DA),
         text_background,
+        system_red: rgb(0xFF_3B30),
+        system_green: rgb(0x34_C759),
+        system_orange: rgb(0xFF_9500),
     }
 }
 
@@ -52,7 +55,11 @@ fn text_can_be_read_on_every_desktop() {
         assert!(contrast(over(t.text, t.fill), t.fill) >= 7.0, "{system:?}");
         assert!(contrast(over(t.faint, t.fill), t.fill) >= 3.0, "{system:?}");
         assert!(contrast(over(t.edge, t.fill), t.fill) > 1.1, "{system:?}");
-        assert_eq!(t.fill.a, 1.0);
+        assert_eq!((t.fill.a, t.app.window.a), (1.0, 1.0));
+        for (text, ground) in [(t.app.text, t.app.window), (t.app.sidebar_text, t.app.sidebar), (t.app.text, over(t.app.card, t.app.window))] {
+            assert!(contrast(over(text, ground), ground) >= 7.0, "{system:?}");
+        }
+        assert!(contrast(over(t.app.faint, t.app.window), t.app.window) >= 3.0, "{system:?}");
     }
 }
 

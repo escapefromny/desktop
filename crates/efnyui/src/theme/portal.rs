@@ -9,12 +9,15 @@ use zbus::zvariant::OwnedValue;
 use zbus::MatchRule;
 
 use super::kde::{self, Colors};
-use super::{Own, Scheme, System};
+use super::{adwaita, libadwaita, Own, Scheme, System};
 
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const PATH: &str = "/org/freedesktop/portal/desktop";
 const SETTINGS: &str = "org.freedesktop.portal.Settings";
 const APPEARANCE: &str = "org.freedesktop.appearance";
+/// GNOME's own. libadwaita may go by the name of the theme as well.
+const INTERFACE: &str = "org.gnome.desktop.interface";
+const THEME: &str = "gtk-theme";
 /// Before the name of a group in KDE's settings.
 const KDE: &str = "org.kde.kdeglobals.";
 
@@ -55,15 +58,25 @@ fn system(settings: &Settings, plasma: bool) -> System {
     }
 }
 
-fn ask(bus: &Connection, plasma: bool) -> zbus::Result<System> {
-    let wanted = [APPEARANCE.to_string(), format!("{KDE}{}", kde::WINDOW), format!("{KDE}{}", kde::VIEW), format!("{KDE}{}", kde::SELECTION)];
+/// How it looks, and the theme's name.
+fn ask(bus: &Connection, plasma: bool) -> zbus::Result<(System, Option<String>)> {
+    let wanted = [APPEARANCE.to_string(), INTERFACE.to_string(), format!("{KDE}{}", kde::WINDOW), format!("{KDE}{}", kde::VIEW), format!("{KDE}{}", kde::SELECTION)];
     let reply = bus.call_method(Some(PORTAL), PATH, Some(SETTINGS), "ReadAll", &(&wanted[..],))?;
-    Ok(system(&reply.body().deserialize::<Settings>()?, plasma))
+    let settings = reply.body().deserialize::<Settings>()?;
+    let theme = settings.get(INTERFACE).and_then(|s| s.get(THEME)).and_then(|v| <&str>::try_from(v).ok()).map(String::from);
+    Ok((system(&settings, plasma), theme))
 }
 
 /// Gives `tell` how the desktop on `bus` looks, and again whenever that is
-/// different, until it returns false or the bus is gone.
-pub fn listen(bus: &Connection, plasma: bool, tell: impl Fn(System) -> bool, log: fn(std::fmt::Arguments<'_>)) -> zbus::Result<()> {
+/// different, until it returns false or the bus is gone. `apps` says what
+/// GNOME's apps are drawn in, and is asked when that may be something else.
+pub fn listen(
+    bus: &Connection,
+    plasma: bool,
+    apps: impl Fn() -> Option<adwaita::Colors>,
+    tell: impl Fn(System) -> bool,
+    log: fn(std::fmt::Arguments<'_>),
+) -> zbus::Result<()> {
     let rule = MatchRule::builder()
         .msg_type(zbus::message::Type::Signal)
         .interface(SETTINGS)?
@@ -75,9 +88,11 @@ pub fn listen(bus: &Connection, plasma: bool, tell: impl Fn(System) -> bool, log
     let mut last = None;
     // True if there is still someone to tell.
     let mut look = || match ask(bus, plasma) {
-        Ok(now) if last != Some(now) => {
+        Ok(now) if last.as_ref() != Some(&now) => {
+            let mut system = now.0;
             last = Some(now);
-            tell(now)
+            system.own = system.own.or_else(|| apps().map(Own::Adwaita));
+            tell(system)
         }
         Ok(_) => true,
         Err(e) => {
@@ -91,10 +106,11 @@ pub fn listen(bus: &Connection, plasma: bool, tell: impl Fn(System) -> bool, log
     for message in heard {
         let message = message?;
         let body = message.body();
-        let Ok((namespace, ..)) = body.deserialize::<(&str, &str, zbus::zvariant::Value<'_>)>() else { continue };
+        let Ok((namespace, key, _)) = body.deserialize::<(&str, &str, zbus::zvariant::Value<'_>)>() else { continue };
         // KDE says only that the scheme is another, not each of its colours,
         // so all of it is asked for again.
-        if (namespace == APPEARANCE || namespace.starts_with(KDE)) && !look() {
+        let theirs = namespace == APPEARANCE || namespace.starts_with(KDE) || (namespace == INTERFACE && key == THEME);
+        if theirs && !look() {
             break;
         }
     }
@@ -104,7 +120,7 @@ pub fn listen(bus: &Connection, plasma: bool, tell: impl Fn(System) -> bool, log
 /// [`listen`], on the desktop this runs in.
 pub(super) fn follow(tell: impl Fn(System) -> bool, log: fn(std::fmt::Arguments<'_>)) {
     let plasma = std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|d| d.split(':').any(|d| d == "KDE"));
-    if let Err(e) = Connection::session().and_then(|bus| listen(&bus, plasma, tell, log)) {
+    if let Err(e) = Connection::session().and_then(|bus| listen(&bus, plasma, || libadwaita::ask(log), tell, log)) {
         log(format_args!("no longer hears how the desktop looks: {e}"));
     }
 }

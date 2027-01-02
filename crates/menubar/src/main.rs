@@ -6,6 +6,7 @@ use std::io::Write;
 use efny_menubar::ui::{self, Mode};
 
 fn main() {
+    efnyui::theme::answer();
     if std::env::args().nth(1).is_some_and(|a| a == "--version") {
         // What the installer holds the build to.
         let _ = writeln!(std::io::stdout(), "efny-menubar {}", env!("CARGO_PKG_VERSION"));

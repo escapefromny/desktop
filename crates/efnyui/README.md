@@ -11,22 +11,31 @@ behaves the same in each. A gpui library; no program of its own.
 | `geometry` | points and rectangles |
 | `thrift` | keeps a gpui program's memory small |
 
-The menu bar (`crates/menubar`) and the dock (`crates/dock`) use it.
+The menu bar (`crates/menubar`), the dock (`crates/dock`) and Settings
+(`crates/settings`) use it.
 
 ## Colours
 
-No colour is written into what draws. A program calls `theme::follow` once as
-it starts, and draws with `Theme::get`; when the desktop changes, every window
-is drawn again. On Linux they
-come from the desktop portal:
+No colour is written into what draws. A program calls `theme::answer` first of
+all in `main` and `theme::follow` once as it starts, and draws with
+`Theme::get`; when the desktop changes, every window is drawn again.
+`Theme::app` has what a program's own windows are made of. On Linux the desktop
+portal says what is set and when that changes, and the colours come from:
 
 | Desktop | Colours |
 |---|---|
-| GNOME | libadwaita's, dark or light, with the accent and contrast that are set |
+| GNOME | the installed libadwaita, as in GNOME's own apps: a distribution's colours and the user's `gtk.css` are in them |
 | KDE | its colour scheme's, with the accent; Breeze's until a scheme is chosen |
 | any other with a portal | as GNOME's |
+| one without libadwaita 1.6 | those of libadwaita's documentation, with the accent and contrast that are set |
 | macOS | AppKit's own, for the appearance and accent that are set. Not yet tried on a Mac |
 | none of these | dark, as GNOME's |
+
+Only libadwaita knows what it draws in, and it comes with all of GTK. So
+`follow` starts the program once more, as `<program> --efnyui-colours`: `answer`
+loads it there, prints the colours and ends, in about a tenth of a second
+(`src/theme/libadwaita.rs`). That is done again when the portal says that
+something changed. To see what it says, run that by hand.
 
 The bar lets the wallpaper through (`crates/menubar/src/ui/look.rs`), and the dock has see-through ones made of these (`crates/dock/src/stack/glass.rs`).
 

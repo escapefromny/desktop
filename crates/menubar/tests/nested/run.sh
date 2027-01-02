@@ -58,6 +58,12 @@ enable-hot-corners=false
 color-scheme='prefer-dark'
 INI
 
+if [ "${LOOK:-}" = dark ]; then
+    # A colour that only libadwaita can tell of: dock.js looks for it.
+    mkdir -p "$N/cfg/gtk-4.0"
+    echo ':root { --popover-bg-color: #305070; }' > "$N/cfg/gtk-4.0/gtk.css"
+fi
+
 if [ -n "${HOSTED:-}" ]; then
     # The installed one's resources, with this checkout's code in it.
     cp -rL "$EFNY" "$N/efny"

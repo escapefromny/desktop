@@ -45,6 +45,7 @@ NODE = Gio.DBusNodeInfo.new_for_xml(
     """<node><interface name="org.freedesktop.portal.Settings">
 <method name="ReadAll"><arg type="as" direction="in"/><arg type="a{sa{sv}}" direction="out"/></method>
 <method name="ReadOne"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="v" direction="out"/></method>
+<method name="Read"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="v" direction="out"/></method>
 <signal name="SettingChanged"><arg type="s"/><arg type="s"/><arg type="v"/></signal>
 </interface></node>"""
 )
@@ -60,6 +61,8 @@ def call(_bus, _sender, _path, _interface, method, args, invocation):
     if value is None:
         invocation.return_dbus_error("org.freedesktop.portal.Error.NotFound", "no such setting")
     else:
+        # The old one, which libadwaita calls, has a variant in a variant.
+        value = GLib.Variant("v", value) if method == "Read" else value
         invocation.return_value(GLib.Variant("(v)", (value,)))
 
 

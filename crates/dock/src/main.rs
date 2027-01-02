@@ -15,6 +15,7 @@ use efny_dock::protocol::{LineReader, OUTBOX_LEN};
 use efny_dock::{art, log, ui};
 
 fn main() -> ExitCode {
+    efnyui::theme::answer();
     match cli::parse(std::env::args_os().skip(1)) {
         Ok(Command::Run) => {
             // Before the clock, the hello and any thread.

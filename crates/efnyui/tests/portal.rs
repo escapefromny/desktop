@@ -15,6 +15,7 @@ use common::{next, Bus};
 
 const PATH: &str = "/org/freedesktop/portal/desktop";
 const APPEARANCE: &str = "org.freedesktop.appearance";
+const INTERFACE: &str = "org.gnome.desktop.interface";
 
 type Settings = HashMap<String, HashMap<String, OwnedValue>>;
 
@@ -39,6 +40,8 @@ struct Desktop {
     portal: Portal,
     bus: Connection,
     heard: Receiver<System>,
+    /// Something for each time that GNOME's apps were asked about.
+    asked: Receiver<()>,
     _daemon: Bus,
 }
 
@@ -49,10 +52,15 @@ impl Desktop {
         let serve = || Builder::address(daemon.1.as_str())?.serve_at(PATH, portal.clone())?.name("org.freedesktop.portal.Desktop")?.build();
         let bus = serve().unwrap();
         let (tell, heard) = async_channel::unbounded();
+        let (asks, asked) = async_channel::unbounded();
         let mine = daemon.connect();
-        let desktop = Desktop { portal, bus, heard, _daemon: daemon };
+        let desktop = Desktop { portal, bus, heard, asked, _daemon: daemon };
         settings.iter().for_each(|(n, k, v)| desktop.set(n, k, v));
-        std::thread::spawn(move || portal::listen(&mine, plasma, |s| tell.send_blocking(s).is_ok(), |_| ()));
+        let apps = move || {
+            let _ = asks.send_blocking(());
+            None
+        };
+        std::thread::spawn(move || portal::listen(&mine, plasma, apps, |s| tell.send_blocking(s).is_ok(), |_| ()));
         desktop
     }
 
@@ -100,6 +108,7 @@ fn follows_kdes_scheme_which_only_says_its_name() {
     d.set("org.kde.kdeglobals.Colors:Window", "BackgroundNormal", &Value::from("253,246,227"));
     d.say("org.kde.kdeglobals.General", "ColorScheme");
     assert_eq!(Theme::of(&next(&d.heard)).fill, rgb(0xFD_F6E3));
+    assert!(d.asked.is_empty(), "it has its own");
 }
 
 #[test]
@@ -108,7 +117,7 @@ fn says_nothing_of_other_settings_or_if_nothing_is_different() {
     next(&d.heard);
     // Were it to ask now, it would hear of this.
     d.set(APPEARANCE, "color-scheme", &Value::from(2u32));
-    d.say("org.gnome.desktop.interface", "clock-format");
+    d.say(INTERFACE, "clock-format");
     std::thread::sleep(std::time::Duration::from_millis(100));
     assert!(d.heard.is_empty());
     d.say(APPEARANCE, "color-scheme");
@@ -132,4 +141,20 @@ fn a_portal_that_cannot_answer_at_first_is_still_heard() {
     d.set(APPEARANCE, "color-scheme", &Value::from(2u32));
     d.say(APPEARANCE, "color-scheme");
     assert_eq!(next(&d.heard).scheme, Scheme::Light);
+}
+
+#[test]
+fn asks_about_gnomes_apps_again_only_if_they_may_look_different() {
+    let d = Desktop::new(false, &[(APPEARANCE, "color-scheme", Value::from(1u32)), (INTERFACE, "gtk-theme", Value::from("One"))]);
+    next(&d.heard);
+    assert_eq!(d.asked.len(), 1);
+    // Said twice, as the portal's parts each do, and nothing is different.
+    d.say(APPEARANCE, "color-scheme");
+    d.say(INTERFACE, "gtk-theme");
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    assert_eq!(d.asked.len(), 1);
+    d.set(INTERFACE, "gtk-theme", &Value::from("Another"));
+    d.say(INTERFACE, "gtk-theme");
+    next(&d.heard);
+    assert_eq!(d.asked.len(), 2);
 }
