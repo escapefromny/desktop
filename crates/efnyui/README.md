@@ -10,6 +10,8 @@ behaves the same in each. A gpui library; no program of its own.
 | `style`, `art`, `assets` | the sizes and pictures those are made of |
 | `geometry` | points and rectangles |
 | `buttons` | the buttons of a window that draws its own title bar, where the desktop has them and as the extension has GTK draw them |
+| `app_menu` | the menus a program gives gpui, behind one button in its title bar, for where no menu bar shows them |
+| `keys` | how a shortcut is written |
 | `thrift` | keeps a gpui program's memory small |
 
 The menu bar (`crates/menubar`), the dock (`crates/dock`) and Settings
@@ -43,7 +45,10 @@ The bar lets the wallpaper through (`crates/menubar/src/ui/look.rs`), and the do
 ## Menus
 
 Not on macOS yet: gpui has no popups there that belong to a window, so `view::open`
-fails.
+fails. `app_menu` needs none: it draws the menu in the program's own window,
+which also works on X11. A program makes an `AppMenu` for each window, has
+`app_menu::button` make one of its own buttons the menu's, and gives gpui
+`assets::Assets`.
 
 A program says what choosing a row does with a type of its own, which
 implements `menu::rows::Acts`, and has a `menu::host::Host`:

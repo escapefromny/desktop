@@ -20,18 +20,25 @@ pub struct Menus<A: Acts> {
     /// The menu that just closed, on its way out.
     pub leaving: Option<Leaving<A>>,
     popup: Option<AnyWindowHandle>,
+    /// They are drawn in the window with the titles, and have no popup.
+    inside: bool,
     /// A menu is scrolling under a resting pointer.
     creeping: bool,
 }
 
 impl<A: Acts> Menus<A> {
     pub fn new(track: Track<A>, font: Font, animate: bool) -> Self {
-        Menus { track, font, animate, leaving: None, popup: None, creeping: false }
+        Menus { track, font, animate, leaving: None, popup: None, inside: false, creeping: false }
     }
 
-    /// Whether their popup is there, or not yet or no longer.
+    /// For a window that draws them itself, with [`super::view::drawn`].
+    pub fn inside(track: Track<A>, font: Font, animate: bool) -> Self {
+        Menus { inside: true, ..Menus::new(track, font, animate) }
+    }
+
+    /// Whether they can be seen: their popup may not be there yet, or no longer.
     pub fn up(&self) -> bool {
-        self.popup.is_some()
+        self.inside || self.popup.is_some()
     }
 }
 
@@ -52,6 +59,9 @@ pub trait Host: Sized + 'static {
 
     /// Something was done with the menu left open, and may show in it.
     fn said(&mut self, _cx: &mut Context<Self>) {}
+
+    /// The open menu just closed, and what was chosen is yet to be done.
+    fn closed(&mut self, _cx: &mut Context<Self>) {}
 
     /// The menus may be in another state now.
     fn stirred(&mut self) {}
@@ -99,6 +109,7 @@ pub trait Host: Sized + 'static {
 
     /// Lets the menu that just closed blink and fade, and does `act` between.
     fn see_out(&mut self, act: Option<Self::Act>, cx: &mut Context<Self>) {
+        self.closed(cx);
         let menus = self.menus_mut();
         let shown = menus.animate && menus.up();
         let Some(menu) = menus.track.take_closed().filter(|_| shown) else {

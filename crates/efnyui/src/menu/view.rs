@@ -5,13 +5,13 @@
 use std::time::Instant;
 
 use gpui::{
-    div, popup::PopupOptions, prelude::*, px, size, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, Pixels, Task, Window,
+    div, popup::PopupOptions, prelude::*, px, size, AnyElement, App, Bounds, Context, Entity, FocusHandle, KeyDownEvent, Pixels, Task, Window,
     WindowBackgroundAppearance, WindowBounds, WindowDecorations, WindowHandle, WindowKind, WindowOptions,
 };
 
 use super::column::{Column, ARROW, FRAME};
 use super::head::Head;
-use super::host::Host;
+use super::host::{Host, Menus};
 use super::listen::listen;
 use super::row::row;
 use super::rows::Acts;
@@ -67,21 +67,37 @@ fn panel<A: Acts>(column: &Column<A>, top: f32, lit: bool, theme: &Theme) -> imp
         .when(below, |d| d.child(arrow(style::DOWN, theme).bottom_0().rounded_b(px(FRAME + 5.))))
 }
 
+/// The open menus, and the one on its way out, in a window or a popup with its
+/// top at `top`.
+pub(crate) fn drawn<A: Acts>(menus: &Menus<A>, top: f32, theme: &Theme, window: &mut Window) -> Vec<AnyElement> {
+    let mut all: Vec<_> = menus.track.columns().iter().map(|c| panel(c, top, true, theme).into_any_element()).collect();
+    if let Some(l) = &menus.leaving {
+        window.request_animation_frame();
+        let look = l.look(Instant::now());
+        // Only the chosen row blinks, not the rows that led to it.
+        let panels = l.menu.columns.iter().enumerate().map(|(i, c)| panel(c, top, look.lit || l.menu.chosen != Some(i), theme));
+        all.push(div().absolute().size_full().opacity(look.opacity).children(panels.collect::<Vec<_>>()).into_any_element());
+    }
+    all
+}
+
+/// Has the menus do what a key does in them.
+pub(crate) fn typed<H: Host>(host: &Entity<H>, e: &KeyDownEvent, cx: &mut App) {
+    let (key, m) = (&e.keystroke, e.keystroke.modifiers);
+    if (m.control || m.platform) && key.key == "v" {
+        if let Some(text) = cx.read_from_clipboard().and_then(|c| c.text()) {
+            host.update(cx, |host, cx| host.paste(&text, cx));
+        }
+    } else if !(m.control || m.alt || m.platform) {
+        host.update(cx, |host, cx| host.key(&key.key, key.key_char.as_deref(), cx));
+    }
+}
+
 impl<H: Host> Render for MenuView<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::get(cx);
         let (menus, top) = (self.host.read(cx).menus(), self.top);
         let columns = menus.track.columns();
-        let leaving = menus.leaving.as_ref();
-        if leaving.is_some() {
-            window.request_animation_frame();
-        }
-        let ghost = leaving.map(|l| {
-            let look = l.look(Instant::now());
-            // Only the chosen row blinks, not the rows that led to it.
-            let panels = l.menu.columns.iter().enumerate().map(|(i, c)| panel(c, top, look.lit || l.menu.chosen != Some(i), &theme));
-            div().absolute().size_full().opacity(look.opacity).children(panels.collect::<Vec<_>>())
-        });
         let whole = window.bounds().size;
         // All of it while something is held: the compositor closes a popup
         // when the button is let go outside of where it takes the pointer.
@@ -91,21 +107,12 @@ impl<H: Host> Render for MenuView<H> {
             window.set_input_region(Some(&region.iter().copied().map(bounds).collect::<Vec<_>>()));
             self.region = Some(region);
         }
+        let panels = drawn(menus, top, &theme, window);
         div().size_full().relative().track_focus(&self.focus).font(menus.font.clone())
             .text_size(px(style::MENU_SIZE)).text_color(theme.text)
-            .children(columns.iter().map(|c| panel(c, top, true, &theme)).collect::<Vec<_>>())
-            .children(ghost)
+            .children(panels)
             .child(listen(self.host.clone(), top, false))
-            .on_key_down(cx.listener(|view, e: &KeyDownEvent, _, cx| {
-                let (key, m) = (&e.keystroke, e.keystroke.modifiers);
-                if (m.control || m.platform) && key.key == "v" {
-                    if let Some(text) = cx.read_from_clipboard().and_then(|c| c.text()) {
-                        view.host.update(cx, |host, cx| host.paste(&text, cx));
-                    }
-                } else if !(m.control || m.alt || m.platform) {
-                    view.host.update(cx, |host, cx| host.key(&key.key, key.key_char.as_deref(), cx));
-                }
-            }))
+            .on_key_down(cx.listener(|view, e: &KeyDownEvent, _, cx| typed(&view.host, e, cx)))
     }
 }
 
