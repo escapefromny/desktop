@@ -21,7 +21,7 @@ impl SettingsView {
 
         let (cabbie_label, cabbie_color) = match self.health.as_ref().map(|h| &h.cabbie) {
             None => ("Checking cabbie…", palette.muted_fg),
-            Some(st) if !st.installed => ("cabbie not installed", palette.destructive_bg),
+            Some(st) if !st.installed => ("cabbie not installed", palette.destructive_fg),
             Some(st) if st.service_active => ("cabbie active", palette.success_fg),
             Some(_) => ("cabbie inactive", palette.warning_fg),
         };
@@ -127,13 +127,13 @@ impl SettingsView {
             .bg(if recording {
                 palette.accent_bg
             } else {
-                palette.input_bg
+                palette.control_bg
             })
             .border_1()
             .border_color(if recording {
                 palette.accent_bg
             } else {
-                palette.card_border
+                palette.control_border
             })
             .text_size(px(12.0))
             .font_weight(if recording {
@@ -150,7 +150,7 @@ impl SettingsView {
             })
             .cursor_pointer()
             .when(hoverable && !recording, |el| {
-                el.hover(move |s| s.bg(palette.card_hover))
+                el.hover(move |s| s.bg(palette.control_hover))
             })
             .on_mouse_down(MouseButton::Left, |_, window, cx| {
                 window.prevent_default();

@@ -6,7 +6,7 @@ use gpui::{
     ParentElement, SharedString, Stateful, Styled, Window, div, prelude::*, px,
 };
 
-use crate::adwaita::Palette;
+use crate::palette::Palette;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ButtonTone {
@@ -107,10 +107,10 @@ pub fn switch(
     palette: &Palette,
     on_toggle: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    let track = if on {
-        palette.accent_bg
+    let (track, knob) = if on {
+        (palette.accent_bg, gpui::white())
     } else {
-        palette.switch_off
+        (palette.trough, palette.knob_off)
     };
     div()
         .id(id)
@@ -129,7 +129,7 @@ pub fn switch(
             cx.stop_propagation();
         })
         .on_click(on_toggle)
-        .child(div().size(px(18.0)).rounded_full().bg(gpui::white()))
+        .child(div().size(px(18.0)).rounded_full().bg(knob))
 }
 
 /// Libadwaita pill/rounded button.
@@ -142,10 +142,10 @@ pub fn button(
 ) -> Stateful<Div> {
     let (bg, fg, border, hover_bg) = match tone {
         ButtonTone::Normal => (
-            palette.input_bg,
+            palette.control_bg,
             palette.window_fg,
-            palette.card_border,
-            palette.card_hover,
+            palette.control_border,
+            palette.control_hover,
         ),
         ButtonTone::Accent => (
             palette.accent_bg,
@@ -154,10 +154,10 @@ pub fn button(
             palette.accent_bg.opacity(0.88),
         ),
         ButtonTone::Destructive => (
-            palette.destructive_bg.opacity(0.14),
-            palette.destructive_bg,
-            palette.destructive_bg.opacity(0.32),
-            palette.destructive_bg.opacity(0.24),
+            palette.destructive_fg.opacity(0.14),
+            palette.destructive_fg,
+            palette.destructive_fg.opacity(0.32),
+            palette.destructive_fg.opacity(0.24),
         ),
     };
     div()
@@ -196,14 +196,14 @@ pub fn icon_button(
     let fg = if disabled {
         palette.muted_fg.opacity(0.45)
     } else if destructive {
-        palette.destructive_bg
+        palette.destructive_fg
     } else {
         palette.window_fg
     };
     let hover = if destructive {
-        palette.destructive_bg.opacity(0.16)
+        palette.destructive_fg.opacity(0.16)
     } else {
-        palette.card_hover
+        palette.control_hover
     };
     div()
         .id(id)
@@ -213,9 +213,9 @@ pub fn icon_button(
         .justify_center()
         .size(px(26.0))
         .rounded(px(6.0))
-        .bg(palette.input_bg)
+        .bg(palette.control_bg)
         .border_1()
-        .border_color(palette.card_border)
+        .border_color(palette.control_border)
         .text_size(px(12.0))
         .text_color(fg)
         .when(!disabled, |el| {

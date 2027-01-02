@@ -104,7 +104,7 @@ impl SettingsView {
             ComponentState::Healthy => palette.success_fg,
             ComponentState::Disabled => palette.muted_fg,
             ComponentState::Warning => palette.warning_fg,
-            ComponentState::Error => palette.destructive_bg,
+            ComponentState::Error => palette.destructive_fg,
         };
         action_row(
             item.name.clone(),
@@ -132,7 +132,7 @@ impl SettingsView {
                         "All Passed".to_owned()
                     },
                     if !status.installed || status.failed > 0 {
-                        palette.destructive_bg
+                        palette.destructive_fg
                     } else if status.warnings > 0 {
                         palette.warning_fg
                     } else {
@@ -148,7 +148,7 @@ impl SettingsView {
             let (tag, color) = match check.level {
                 CheckLevel::Pass => ("PASS", palette.success_fg),
                 CheckLevel::Warn => ("WARN", palette.warning_fg),
-                CheckLevel::Fail => ("FAIL", palette.destructive_bg),
+                CheckLevel::Fail => ("FAIL", palette.destructive_fg),
             };
             let detail = (!check.detail.is_empty()).then_some(check.detail.as_str());
             let row = div()

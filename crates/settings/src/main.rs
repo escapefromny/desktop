@@ -5,6 +5,7 @@ use std::io::Write;
 use efny_settings::cli::{self, Action};
 
 fn main() {
+    efnyui::theme::answer();
     match cli::parse(std::env::args().skip(1)) {
         Action::Print(text) => {
             let _ = writeln!(std::io::stdout(), "{text}");

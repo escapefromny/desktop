@@ -95,7 +95,7 @@ impl SettingsView {
             .children(self.folder_error.as_ref().map(|msg| {
                 div()
                     .text_size(px(11.5))
-                    .text_color(palette.destructive_bg)
+                    .text_color(palette.destructive_fg)
                     .child(msg.clone())
             }));
         rows.push(add_row.into_any_element());

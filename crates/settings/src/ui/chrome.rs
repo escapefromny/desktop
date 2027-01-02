@@ -28,7 +28,7 @@ impl SettingsView {
             &title_bar::left_buttons(window),
             active,
             hoverable,
-            palette.switch_off,
+            palette.trough,
             |window, _| window.remove_window(),
         );
 
@@ -67,7 +67,7 @@ impl SettingsView {
                 .cursor_pointer()
                 .when(selected, |el| el.bg(palette.sidebar_selected))
                 .when(!selected && hoverable, |el| {
-                    el.hover(move |s| s.bg(palette.card_hover))
+                    el.hover(move |s| s.bg(palette.sidebar_hover))
                 })
                 .on_click(cx.listener(move |view, _, _, cx| {
                     view.section = section;
@@ -93,7 +93,11 @@ impl SettingsView {
             .h_full()
             .rounded_tl(corners.top_left)
             .rounded_bl(corners.bottom_left)
-            .bg(palette.sidebar_bg)
+            .bg(if active {
+                palette.sidebar_bg
+            } else {
+                palette.sidebar_away_bg
+            })
             .border_r_1()
             .border_color(palette.sidebar_border)
             .child(header)
@@ -135,10 +139,6 @@ impl SettingsView {
             .h(title_bar::HEIGHT)
             .w_full()
             .px(px(16.0))
-            .rounded_tr(corners.top_right)
-            .bg(palette.headerbar_bg)
-            .border_b_1()
-            .border_color(palette.headerbar_border)
             .on_mouse_down(MouseButton::Left, |event: &MouseDownEvent, window, _| {
                 if event.click_count == 2 {
                     title_bar::double_click(window);
@@ -150,7 +150,8 @@ impl SettingsView {
                 div()
                     .text_size(px(14.5))
                     .font_weight(FontWeight::BOLD)
-                    .text_color(palette.headerbar_fg)
+                    .text_color(palette.window_fg)
+                    .when(!window.is_window_active(), |title| title.opacity(0.5))
                     .child(self.section.title()),
             );
 
@@ -163,11 +164,11 @@ impl SettingsView {
                 .px(px(14.0))
                 .py(px(10.0))
                 .rounded(px(10.0))
-                .bg(palette.destructive_bg.opacity(0.14))
+                .bg(palette.destructive_fg.opacity(0.14))
                 .border_1()
-                .border_color(palette.destructive_bg.opacity(0.4))
+                .border_color(palette.destructive_fg.opacity(0.4))
                 .text_size(px(12.5))
-                .text_color(palette.destructive_bg)
+                .text_color(palette.destructive_fg)
                 .child(div().flex_1().min_w_0().child(msg.clone()))
                 .child(
                     button(
@@ -263,6 +264,6 @@ impl Render for SettingsView {
             .child(self.render_sidebar(corners, window, cx))
             .child(self.render_content(corners, window, cx));
 
-        frame.wrap(shell, palette.card_border, window)
+        frame.wrap(shell, palette.window_border, window)
     }
 }

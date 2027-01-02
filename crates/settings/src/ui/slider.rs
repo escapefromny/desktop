@@ -175,7 +175,7 @@ impl SettingsView {
                     .absolute()
                     .size_full(),
             )
-            .child(bar(TRACK_WIDTH).bg(palette.slider_track))
+            .child(bar(TRACK_WIDTH).bg(palette.trough))
             .child(bar(filled).bg(palette.accent_bg))
             .child(
                 div()

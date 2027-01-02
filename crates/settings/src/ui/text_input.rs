@@ -10,7 +10,7 @@ use gpui::{
 
 use super::text_edit::{EditText, Motion};
 use super::text_input_element::TextInputElement;
-use crate::adwaita::Palette;
+use crate::palette::Palette;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextInputEvent {
@@ -207,7 +207,7 @@ impl Render for TextInput {
         let border = if focused {
             self.palette.accent_bg
         } else {
-            self.palette.input_border
+            self.palette.control_border
         };
         div()
             .id(self.id.clone())
@@ -220,7 +220,7 @@ impl Render for TextInput {
             .h(px(30.0))
             .px(px(9.0))
             .rounded(px(6.0))
-            .bg(self.palette.input_bg)
+            .bg(self.palette.control_bg)
             .border_1()
             .border_color(border)
             .text_size(px(12.5))

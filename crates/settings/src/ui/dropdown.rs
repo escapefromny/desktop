@@ -48,17 +48,19 @@ impl SettingsView {
             .min_w(px(128.0))
             .px(px(10.0))
             .rounded(px(6.0))
-            .bg(palette.input_bg)
+            .bg(palette.control_bg)
             .border_1()
             .border_color(if is_open {
                 palette.accent_bg
             } else {
-                palette.card_border
+                palette.control_border
             })
             .text_size(px(12.0))
             .text_color(palette.window_fg)
             .cursor_pointer()
-            .when(hoverable, |el| el.hover(move |s| s.bg(palette.card_hover)))
+            .when(hoverable, |el| {
+                el.hover(move |s| s.bg(palette.control_hover))
+            })
             .on_mouse_down(MouseButton::Left, |_, window, cx| {
                 window.prevent_default();
                 cx.stop_propagation();
@@ -94,9 +96,9 @@ impl SettingsView {
                         .text_size(px(12.5))
                         .text_color(palette.window_fg)
                         .cursor_pointer()
-                        .when(is_chosen, |row| row.bg(palette.sidebar_selected))
+                        .when(is_chosen, |row| row.bg(palette.popover_hover))
                         .when(hoverable && !is_chosen, |row| {
-                            row.hover(move |s| s.bg(palette.card_hover))
+                            row.hover(move |s| s.bg(palette.popover_hover))
                         })
                         .on_mouse_down(MouseButton::Left, |_, window, cx| {
                             window.prevent_default();
@@ -121,10 +123,10 @@ impl SettingsView {
                 .p(px(4.0))
                 .rounded(px(10.0))
                 .border_1()
-                .border_color(palette.card_border)
-                .bg(palette.view_bg)
+                .border_color(palette.popover_border)
+                .bg(palette.popover_bg)
                 .shadow_lg()
-                .text_color(palette.view_fg)
+                .text_color(palette.popover_fg)
                 .children(rows);
 
             let backdrop = div()

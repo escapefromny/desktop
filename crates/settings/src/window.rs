@@ -7,7 +7,7 @@ use gpui::{
     WindowDecorations, WindowOptions, prelude::*, px, size,
 };
 
-use crate::adwaita;
+use crate::font;
 use crate::gsettings::Store;
 use crate::title_bar;
 use crate::tray_config;
@@ -20,11 +20,11 @@ pub const APP_ID: &str = "org.escapefromny.Settings";
 pub const DEFAULT_SIZE: Size<Pixels> = size(px(860.0), px(640.0));
 pub const MIN_SIZE: Size<Pixels> = size(px(720.0), px(520.0));
 
-/// Opens the main Settings window and subscribes it to live appearance and
-/// GSettings updates.
+/// Opens the main Settings window and subscribes it to live font and
+/// GSettings updates. Its colours follow the desktop's by themselves.
 pub fn open_window(store: Store, tray_path: PathBuf, cx: &mut App) {
-    let appearance = adwaita::read_appearance();
-    let appearance_rx = adwaita::watch_appearance();
+    let font_family = font::read();
+    let font_rx = font::watch();
     let tray_rx = tray_config::watch_live_items();
     let monitor = store.watch().ok();
     let monitor_rx = monitor.as_ref().map(|m| m.receiver().clone());
@@ -52,7 +52,7 @@ pub fn open_window(store: Store, tray_path: PathBuf, cx: &mut App) {
         },
         move |window, cx| {
             cx.new(|cx| {
-                SettingsView::new(store, tray_path, appearance, initial, monitor, window, cx)
+                SettingsView::new(store, tray_path, font_family, initial, monitor, window, cx)
             })
         },
     );
@@ -67,12 +67,12 @@ pub fn open_window(store: Store, tray_path: PathBuf, cx: &mut App) {
             return;
         };
 
-        // Live portal appearance watcher (color-scheme, accent-color, font).
-        let appearance_window = window;
+        // Live interface font watcher.
+        let font_window = window;
         cx.spawn(async move |cx| {
-            while let Ok(next) = appearance_rx.recv().await {
-                let updated = appearance_window.update(cx, |view, _, cx| {
-                    view.set_appearance(next, cx);
+            while let Ok(next) = font_rx.recv().await {
+                let updated = font_window.update(cx, |view, _, cx| {
+                    view.set_font_family(next, cx);
                 });
                 if updated.is_err() {
                     break;

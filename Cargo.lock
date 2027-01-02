@@ -1392,6 +1392,7 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "async-channel",
+ "efnyui",
  "gpui",
  "gpui_platform",
  "notify",

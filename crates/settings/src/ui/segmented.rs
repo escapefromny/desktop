@@ -7,7 +7,7 @@ use gpui::{
     prelude::*, px,
 };
 
-use crate::adwaita::Palette;
+use crate::palette::Palette;
 
 pub fn segmented(
     id_prefix: impl Into<SharedString>,
@@ -21,7 +21,7 @@ pub fn segmented(
     let on_pick = Rc::new(on_pick);
     let active_bg = palette.accent_bg;
     let active_fg = palette.accent_fg;
-    let hover_bg = palette.card_hover;
+    let hover_bg = palette.control_hover;
 
     let mut group = div()
         .flex()
@@ -30,9 +30,9 @@ pub fn segmented(
         .p(px(2.0))
         .gap(px(2.0))
         .rounded(px(7.0))
-        .bg(palette.input_bg)
+        .bg(palette.control_bg)
         .border_1()
-        .border_color(palette.card_border);
+        .border_color(palette.control_border);
 
     for &(value, label) in options {
         let is_selected = value == selected;

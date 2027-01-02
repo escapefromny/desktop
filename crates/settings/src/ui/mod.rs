@@ -1,12 +1,14 @@
 //! Top-level GPUI application entry point and [`SettingsView`] state container.
 
+use std::io::Write as _;
 use std::path::PathBuf;
 
+use efnyui::theme::{self, Theme};
 use gpui::{App, Context, Entity, FocusHandle, Subscription, Window, prelude::*};
 
-use crate::adwaita::{Appearance, Palette};
 use crate::gsettings::{DesktopSettings, Monitor, Store};
 use crate::health::HealthSnapshot;
+use crate::palette::Palette;
 use crate::tray_config::{self, LiveTrayItem, TrayConfig};
 use crate::window;
 
@@ -72,6 +74,7 @@ impl Section {
 /// Launches the GPUI Settings application and blocks until the window closes.
 pub fn run(store: Store, tray_path: PathBuf) -> anyhow::Result<()> {
     gpui_platform::application().run(move |cx: &mut App| {
+        theme::follow(say, cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
                 cx.quit();
@@ -84,11 +87,17 @@ pub fn run(store: Store, tray_path: PathBuf) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Says on stderr what went wrong.
+fn say(what: std::fmt::Arguments<'_>) {
+    let _ = writeln!(std::io::stderr(), "efny-settings: {what}");
+}
+
 /// Root GPUI view for EscapeFromNY Settings.
 pub struct SettingsView {
     pub(super) store: Store,
     tray_path: PathBuf,
-    appearance: Appearance,
+    palette: Palette,
+    font_family: String,
     pub(super) settings: DesktopSettings,
     pub(super) section: Section,
     pub(super) focus_handle: FocusHandle,
@@ -113,8 +122,7 @@ impl std::fmt::Debug for SettingsView {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("SettingsView")
             .field("section", &self.section)
-            .field("scheme", &self.appearance.palette.scheme)
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
@@ -122,13 +130,13 @@ impl SettingsView {
     pub fn new(
         store: Store,
         tray_path: PathBuf,
-        appearance: Appearance,
+        font_family: String,
         settings: DesktopSettings,
         monitor: Option<Monitor>,
         _window: &Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let palette = appearance.palette;
+        let palette = Palette::from(Theme::get(cx));
         let tray_config = TrayConfig::load_or_default(&tray_path);
         let tray_input =
             cx.new(|cx| TextInput::new("tray-app-input", "App name or tray ID…", palette, cx));
@@ -152,11 +160,15 @@ impl SettingsView {
             }
         });
 
+        let theme_sub =
+            cx.observe_global::<Theme>(|view, cx| view.set_palette(Theme::get(cx).into(), cx));
+
         let sliders = SliderState::new(store.clone());
         let mut view = Self {
             store,
             tray_path,
-            appearance,
+            palette,
+            font_family,
             settings,
             section: Section::General,
             focus_handle: cx.focus_handle(),
@@ -174,7 +186,7 @@ impl SettingsView {
             folder_error: None,
             error_banner: None,
             _monitor: monitor,
-            _subscriptions: vec![tray_sub, folder_sub],
+            _subscriptions: vec![tray_sub, folder_sub, theme_sub],
         };
         view.refresh_health(cx);
         view.refresh_tray_items(cx);
@@ -182,16 +194,20 @@ impl SettingsView {
     }
 
     pub(super) fn palette(&self) -> Palette {
-        self.appearance.palette
+        self.palette
     }
 
     pub(super) fn font_family(&self) -> String {
-        self.appearance.font_family.clone()
+        self.font_family.clone()
     }
 
-    pub fn set_appearance(&mut self, appearance: Appearance, cx: &mut Context<Self>) {
-        let palette = appearance.palette;
-        self.appearance = appearance;
+    pub fn set_font_family(&mut self, font_family: String, cx: &mut Context<Self>) {
+        self.font_family = font_family;
+        cx.notify();
+    }
+
+    fn set_palette(&mut self, palette: Palette, cx: &mut Context<Self>) {
+        self.palette = palette;
         self.tray_input
             .update(cx, |input, cx| input.set_palette(palette, cx));
         self.folder_input
